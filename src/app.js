@@ -1,4 +1,4 @@
-// 업무 친구 — 화면 동작
+// 업무메이트 — 화면 동작
 const $ = (s) => document.querySelector(s);
 const bridge = window.api || {};
 const KEY = "workmate.v2";
@@ -308,7 +308,7 @@ function checkAlerts(now) {
       state.alerted[id] = 1; save();
       const left = Math.ceil(ev.min - cur);
       say(`${left}분 뒤 ${ev.title}`, 60);
-      try { new Notification("업무 친구", { body: `${ev.time} ${ev.title} (${left}분 전)`, silent: false }); } catch {}
+      try { new Notification("업무메이트", { body: `${ev.time} ${ev.title} (${left}분 전)`, silent: false }); } catch {}
     }
   });
   // 지난 알림 기록 정리 (7일 지난 것)

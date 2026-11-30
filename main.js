@@ -1,7 +1,10 @@
-// 업무 친구 — Electron 창 (화면 끝 고정 · 넣었다 꺼내기 · 트레이 · 자동 실행)
+// 업무메이트 — Electron 창 (화면 끝 고정 · 넣었다 꺼내기 · 트레이 · 자동 실행)
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage } = require("electron");
 const path = require("path");
 const fs = require("fs");
+
+// 이름을 바꿔도 예전(업무 친구) 설정·메모가 그대로 남도록 저장 폴더 고정
+app.setPath("userData", path.join(app.getPath("appData"), "업무 친구"));
 
 const FULL = { width: 340, height: 600 };
 const FOLD = { width: 340, height: 304 };
@@ -56,7 +59,7 @@ function create() {
   win = new BrowserWindow({
     width: FULL.width, height: FULL.height, show: false,
     frame: false, transparent: true, resizable: false, maximizable: false, fullscreenable: false,
-    alwaysOnTop: true, skipTaskbar: true, hasShadow: false, title: "업무 친구",
+    alwaysOnTop: true, skipTaskbar: true, hasShadow: false, title: "업무메이트",
     icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
   });
@@ -86,7 +89,7 @@ function create() {
   const img = nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 });
   if (tray) return applyAutoStart();
   tray = new Tray(img);
-  tray.setToolTip("업무 친구");
+  tray.setToolTip("업무메이트");
   const menu = () => Menu.buildFromTemplate([
     { label: "꺼내기", click: () => setMode(lastOpen) },
     { label: "화면 끝에 넣기", click: () => setMode("tab") },

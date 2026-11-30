@@ -1,8 +1,8 @@
 {
   "name": "workmate",
-  "productName": "업무 친구",
-  "version": "1.0.0",
-  "description": "업무 친구",
+  "productName": "업무메이트",
+  "version": "1.0.3",
+  "description": "업무메이트",
   "main": "main.js",
   "author": "bitnalhee",
   "license": "UNLICENSED",
@@ -16,8 +16,8 @@
   },
   "build": {
     "appId": "com.bitnalhee.workmate",
-    "productName": "업무 친구",
-    "artifactName": "업무친구-${version}.exe",
+    "productName": "업무메이트",
+    "artifactName": "업무메이트-${version}.exe",
     "files": ["main.js", "preload.js", "src/**/*", "build/icon.png"],
     "win": { "target": "portable", "icon": "build/icon.png" },
     "directories": { "output": "dist" }
