@@ -705,12 +705,12 @@ bridge.onMode?.(applyMode);
 bridge.getMode?.().then(applyMode);
 function renderAuto(on) { if (bridge.setAutoStart) pills($("#sAuto"), [[1, "켜기"], [0, "끄기"]], on ? 1 : 0, (v) => bridge.setAutoStart(!!v)); }
 if (bridge.getAutoStart) { bridge.getAutoStart().then(renderAuto); bridge.onAutoStart?.(renderAuto); } else $("#autoRow").hidden = true;
-// 탭에는 "퇴근" + "6:11"처럼 가로로 짧게
+// 탭에는 "퇴근까지" + "371분"처럼 남은 분으로
 function updateTab() {
-  const ph = $("#phase").textContent.replace(/까지.*$/, "").trim();
+  const ph = $("#phase").textContent.trim();
   const t = $("#remain").textContent;
   const h = (t.match(/(\d+)\s*시간/) || [])[1], m = (t.match(/(\d+)\s*분/) || [])[1];
-  const time = h || m ? `${h || 0}:${String(m || 0).padStart(2, "0")}` : t.trim();
+  const time = h || m ? `${(+h || 0) * 60 + (+m || 0)}분` : t.trim();
   $("#etTime").innerHTML = `<b>${ph}</b><span>${time}</span>`;
 }
 setInterval(() => { if (document.body.classList.contains("tab")) updateTab(); }, 1000);

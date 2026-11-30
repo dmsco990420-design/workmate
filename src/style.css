@@ -246,5 +246,5 @@ body.tab #edgeTab { display: flex; flex-direction: column; align-items: center; 
   border-radius: 14px; -webkit-app-region: no-drag; }
 #edgeTab .et-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bg); }
 #etTime { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1; }
-#etTime b { font-weight: normal; font-size: 11px; opacity: .75; }
-#etTime span { font-size: 13px; }
+#etTime b { font-weight: normal; font-size: 10px; opacity: .75; white-space: nowrap; }
+#etTime span { font-size: 13px; white-space: nowrap; }

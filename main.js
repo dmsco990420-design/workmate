@@ -5,7 +5,7 @@ const fs = require("fs");
 
 const FULL = { width: 340, height: 600 };
 const FOLD = { width: 340, height: 304 };
-const TAB = { width: 34, height: 132 };
+const TAB = { width: 50, height: 132 };
 const GAP = 0; // 화면 끝과의 간격
 
 let win, tray;
