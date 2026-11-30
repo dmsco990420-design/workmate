@@ -1,0 +1,25 @@
+{
+  "name": "workmate",
+  "productName": "업무 친구",
+  "version": "1.0.0",
+  "description": "퇴근 카운터 + 오늘 번 돈 + 캘린더·메모·할 일 데스크 위젯",
+  "main": "main.js",
+  "author": "bitnalhee",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.bitnalhee.workmate",
+    "productName": "업무 친구",
+    "artifactName": "업무친구-${version}.exe",
+    "files": ["main.js", "preload.js", "src/**/*", "build/icon.png"],
+    "win": { "target": "portable", "icon": "build/icon.png" },
+    "directories": { "output": "dist" }
+  }
+}
