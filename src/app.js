@@ -685,7 +685,7 @@ $("#hDone").onclick = () => { $("#help").hidden = true; $("#btnHelp").classList.
 if (!state.seenHelp) { state.seenHelp = true; save(); setTimeout(() => $("#btnHelp").click(), 300); }
 
 /* ═════════ 창 버튼 ═════════ */
-$("#btnClose").onclick = () => (bridge.close ? bridge.close() : window.close());
+$("#btnClose").onclick = () => (bridge.close ? bridge.close() : (applyMode("tab"), updateTab()));
 $("#btnPin").onclick = () => { state.pinned = !state.pinned; save(); $("#btnPin").classList.toggle("on", state.pinned); bridge.setPinned?.(state.pinned); };
 $("#btnFold").onclick = () => {
   const folded = document.body.classList.toggle("folded");
@@ -694,8 +694,9 @@ $("#btnFold").onclick = () => {
 };
 
 /* ═════════ 화면 끝 넣기 · 자동 실행 ═════════ */
-$("#edgeTab").onclick = () => bridge.open?.();
+$("#edgeTab").onclick = () => (bridge.open ? bridge.open() : applyMode(document.body.dataset.last || "full"));
 function applyMode(m) {
+  if (m !== "tab") document.body.dataset.last = m;
   document.body.classList.toggle("tab", m === "tab");
   document.body.classList.toggle("folded", m === "fold");
   $("#btnFold").textContent = m === "fold" ? "펼치기" : "접기";
