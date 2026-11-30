@@ -2,7 +2,7 @@
   "name": "workmate",
   "productName": "업무 친구",
   "version": "1.0.0",
-  "description": "퇴근 카운터 + 오늘 번 돈 + 캘린더·메모·할 일 데스크 위젯",
+  "description": "업무 친구",
   "main": "main.js",
   "author": "bitnalhee",
   "license": "UNLICENSED",

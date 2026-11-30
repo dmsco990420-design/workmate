@@ -26,8 +26,7 @@ input, textarea { font: inherit; color: var(--ink); background: transparent; out
 #btnPin.on, #btnDark.on { color: var(--ink); }
 
 /* 메인 카드 */
-#card { margin: 0 16px; padding: 18px 20px 16px; border-radius: 18px; background: linear-gradient(160deg, var(--g1), var(--g2));
-  -webkit-app-region: drag; }
+#card { margin: 0 16px; padding: 18px 20px 16px; border-radius: 18px; background: linear-gradient(160deg, var(--g1), var(--g2)); }
 .big { font-size: 32px; line-height: 1.1; margin: 2px 0 4px; letter-spacing: -.5px; }
 .big small { font-size: 14px; color: var(--sub); margin: 0 6px 0 2px; letter-spacing: 0; }
 #track { position: relative; padding-top: 64px; }

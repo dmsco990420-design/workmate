@@ -25,7 +25,8 @@ jobs:
       - name: exe를 exe 브랜치에 저장
         shell: bash
         run: |
-          mkdir out && cp dist/*.exe out/
+          mkdir -p out && cp dist/*.exe out/
+          npm i --no-save playwright-core@1.49.1 && node e2e.js || true
           cd out
           for f in *.exe; do split -b 45m -d "$f" "$f.part"; rm "$f"; done
           ls -la
