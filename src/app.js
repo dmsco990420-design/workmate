@@ -707,7 +707,7 @@ function renderAuto(on) { if (bridge.setAutoStart) pills($("#sAuto"), [[1, "켜�
 if (bridge.getAutoStart) { bridge.getAutoStart().then(renderAuto); bridge.onAutoStart?.(renderAuto); } else $("#autoRow").hidden = true;
 // 탭에는 "퇴근까지" + "371분"처럼 남은 분으로
 function updateTab() {
-  const ph = $("#phase").textContent.trim();
+  const ph = $("#phase").textContent.split("·").pop().trim();   // "점심시간 · 퇴근까지" → "퇴근까지"
   const t = $("#remain").textContent;
   const h = (t.match(/(\d+)\s*시간/) || [])[1], m = (t.match(/(\d+)\s*분/) || [])[1];
   const time = h || m ? `${(+h || 0) * 60 + (+m || 0)}분` : t.trim();
