@@ -24,8 +24,9 @@ function applyAutoStart() {
   app.setLoginItemSettings({ openAtLogin: !!cfg.autoStart, path: exePath(), args: [] });
 }
 
+const alive = () => win && !win.isDestroyed();
 function area() {
-  const b = win ? win.getBounds() : null;
+  const b = alive() ? win.getBounds() : null;
   const d = b ? screen.getDisplayMatching(b) : screen.getPrimaryDisplay();
   return d.workArea;
 }
@@ -33,6 +34,7 @@ function sizeOf(m) { return m === "tab" ? TAB : m === "fold" ? FOLD : FULL; }
 
 // 화면 왼쪽/오른쪽 끝에 붙이기
 function place(m) {
+  if (!alive()) return;
   const wa = area(), s = sizeOf(m);
   const x = cfg.side === "left" ? wa.x + GAP : wa.x + wa.width - s.width - GAP;
   let y = cfg.y == null ? wa.y + 24 : cfg.y;
@@ -41,7 +43,7 @@ function place(m) {
 }
 
 function setMode(m) {
-  if (!win) return;
+  if (!alive()) return;
   if (m !== "tab") lastOpen = m;
   mode = m; cfg.mode = m; saveCfg();
   place(m);
@@ -59,6 +61,8 @@ function create() {
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
   });
   win.setAlwaysOnTop(true, "floating");
+  // Alt+F4 등으로 닫혀도 꺼지지 않고 화면 끝에 넣기 (완전히 끄기는 트레이 메뉴)
+  win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); setMode("tab"); } });
   win.loadFile(path.join(__dirname, "src", "index.html"));
   win.once("ready-to-show", () => {
     lastOpen = cfg.mode === "fold" ? "fold" : "full";
@@ -76,10 +80,11 @@ function create() {
       cfg.y = b.y; saveCfg(); place(mode);
     }, 120);
   });
-  screen.on("display-metrics-changed", () => win && place(mode));
+  screen.on("display-metrics-changed", () => alive() && place(mode));
 
   // 트레이 아이콘: 클릭하면 꺼내기/넣기
   const img = nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 });
+  if (tray) return applyAutoStart();
   tray = new Tray(img);
   tray.setToolTip("업무 친구");
   const menu = () => Menu.buildFromTemplate([
@@ -87,7 +92,7 @@ function create() {
     { label: "화면 끝에 넣기", click: () => setMode("tab") },
     { type: "separator" },
     { label: "컴퓨터 켜면 자동 실행", type: "checkbox", checked: !!cfg.autoStart,
-      click: (i) => { cfg.autoStart = i.checked; saveCfg(); applyAutoStart(); win.webContents.send("autostart", cfg.autoStart); } },
+      click: (i) => { cfg.autoStart = i.checked; saveCfg(); applyAutoStart(); if (alive()) win.webContents.send("autostart", cfg.autoStart); } },
     { type: "separator" },
     { label: "완전히 끄기", click: () => { app.isQuitting = true; app.quit(); } },
   ]);
@@ -99,7 +104,7 @@ function create() {
 
 ipcMain.on("close", () => setMode("tab"));                 // ✕ = 화면 끝에 넣기
 ipcMain.on("open", () => setMode(lastOpen));
-ipcMain.on("pin", (_e, on) => win && win.setAlwaysOnTop(!!on, "floating"));
+ipcMain.on("pin", (_e, on) => alive() && win.setAlwaysOnTop(!!on, "floating"));
 ipcMain.on("fold", (_e, folded) => setMode(folded ? "fold" : "full"));
 ipcMain.on("quit", () => { app.isQuitting = true; app.quit(); });
 ipcMain.handle("getAutoStart", () => !!cfg.autoStart);
@@ -109,7 +114,8 @@ ipcMain.handle("getMode", () => mode);
 // 두 번 실행해도 하나만 뜨고, 이미 떠 있는 창을 꺼냄
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on("second-instance", () => setMode(lastOpen));
+  app.on("second-instance", () => (alive() ? setMode(lastOpen) : create()));
   app.whenReady().then(create);
 }
-app.on("window-all-closed", () => { if (app.isQuitting) app.quit(); });
+app.on("before-quit", () => { app.isQuitting = true; });
+app.on("window-all-closed", () => app.quit());

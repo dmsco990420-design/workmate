@@ -4,7 +4,8 @@ const fs = require("fs"), path = require("path");
 (async () => {
   const exe = fs.readdirSync("dist/win-unpacked").find(f => f.endsWith(".exe"));
   const app = await _electron.launch({ executablePath: path.join("dist/win-unpacked", exe) });
-  const log = [];
+  const log = [], mainErr = [];
+  app.process().stderr?.on("data", (d) => { const t = String(d); if (/Error|Exception/.test(t)) mainErr.push(t.trim().slice(0, 200)); });
   const win = await app.firstWindow();
   win.on("console", m => log.push(`[${m.type()}] ${m.text()}`));
   win.on("pageerror", e => log.push(`[pageerror] ${e.message}`));
@@ -22,6 +23,11 @@ const fs = require("fs"), path = require("path");
   log.push("earned text: " + await win.evaluate(() => document.querySelector("#earned")?.textContent));
   log.push("autostart pills: " + await win.evaluate(() => document.querySelector("#sAuto").textContent));
   log.push("api: " + await win.evaluate(() => typeof window.api));
+  // Alt+F4처럼 창 닫기를 해도 꺼지지 않고 탭으로 들어가는지
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await win.waitForTimeout(500);
+  log.push("after close -> body: " + await win.evaluate(() => document.body.className));
+  log.push("main errors: " + mainErr.join(" | "));
   fs.writeFileSync("out/test/log.txt", log.join("\n"));
-  await app.close();
+  await app.evaluate(({ app }) => { app.isQuitting = true; app.quit(); }).catch(() => {});
 })().catch(e => { fs.mkdirSync("out/test", { recursive: true }); fs.writeFileSync("out/test/log.txt", "FATAL " + e.stack); });
