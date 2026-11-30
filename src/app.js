@@ -242,7 +242,7 @@ function tick() {
     label = "오늘은 연차"; big = "푹 쉬세요"; p = 0;
   } else {
     const leaveTag = c.leave === "am" ? "오전 반차 · " : c.leave === "pm" ? "오후 반차 · " : "";
-    label = leaveTag + { before: "출근까지", work: "퇴근까지", lunch: "점심시간 · 퇴근까지", done: "오늘 근무 끝", off: "오늘은 쉬는 날" }[st.phase];
+    label = leaveTag + { before: "출근까지", work: "퇴근까지", lunch: "퇴근까지", done: "오늘 근무 끝", off: "오늘은 쉬는 날" }[st.phase];
     big = st.phase === "before" ? hm(st.toStart) : st.phase === "done" ? (c.otMin ? `퇴근!<small>야근 ${Math.floor(c.otMin / 60)}시간 ${Math.floor(c.otMin % 60)}분</small>` : "퇴근!")
         : st.phase === "off" ? (pay === 0 ? "월급날!" : `D-${pay}<small>월급날까지</small>`) : hm(st.toEnd);
     const worked = Wage.workedMinutes(c.eff, now);
