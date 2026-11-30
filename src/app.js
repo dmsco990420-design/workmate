@@ -704,7 +704,16 @@ bridge.onMode?.(applyMode);
 bridge.getMode?.().then(applyMode);
 function renderAuto(on) { if (bridge.setAutoStart) pills($("#sAuto"), [[1, "켜기"], [0, "끄기"]], on ? 1 : 0, (v) => bridge.setAutoStart(!!v)); }
 if (bridge.getAutoStart) { bridge.getAutoStart().then(renderAuto); bridge.onAutoStart?.(renderAuto); } else $("#autoRow").hidden = true;
-setInterval(() => { if (document.body.classList.contains("tab")) $("#etTime").textContent = $("#remain").textContent.replace(/\s+/g, " ").trim(); }, 1000);
+// 탭에는 "퇴근" + "6:11"처럼 가로로 짧게
+function updateTab() {
+  const ph = $("#phase").textContent.replace(/까지.*$/, "").trim();
+  const t = $("#remain").textContent;
+  const h = (t.match(/(\d+)\s*시간/) || [])[1], m = (t.match(/(\d+)\s*분/) || [])[1];
+  const time = h || m ? `${h || 0}:${String(m || 0).padStart(2, "0")}` : t.trim();
+  $("#etTime").innerHTML = `<b>${ph}</b><span>${time}</span>`;
+}
+setInterval(() => { if (document.body.classList.contains("tab")) updateTab(); }, 1000);
+bridge.onMode?.((m) => m === "tab" && updateTab());
 
 /* ═════════ 시작 ═════════ */
 $("#btnPin").classList.toggle("on", state.pinned); bridge.setPinned?.(state.pinned);
