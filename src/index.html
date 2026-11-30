@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<button id="edgeTab" title="꺼내기"><span class="et-dot"></span><span id="etTime"></span></button>
 <div id="app">
   <header id="bar">
     <div class="ctrl">
@@ -17,7 +18,7 @@
       <button id="btnDark" title="다크 모드">다크</button>
       <button id="btnFold" title="작게 접기">접기</button>
       <button id="btnPin" title="항상 위에 표시" class="on">고정</button>
-      <button id="btnClose" title="닫기">✕</button>
+      <button id="btnClose" title="화면 끝에 넣기">✕</button>
     </div>
   </header>
 
@@ -99,6 +100,7 @@
     <div class="row"><label>월급날 (매월)<input id="sPayday" type="number" min="1" max="31"></label><label>올해 연차 (일)<input id="sLeave" type="number" min="0" step="0.5"></label></div>
     <div class="opt"><span class="cap">일정 알림</span><span class="pills" id="sAlert"></span></div>
     <div class="opt"><span class="cap">야근 수당</span><span class="pills" id="sOt"></span></div>
+    <div class="opt" id="autoRow"><span class="cap">컴퓨터 켜면 자동 실행</span><span class="pills" id="sAuto"></span></div>
     <div class="preview" id="calcPreview"></div>
     <div class="btns"><button id="sCancel" class="ghost">취소</button><button id="sSave">저장</button></div>
   </div>
@@ -155,7 +157,9 @@
 
       <h4>창</h4>
       <p><b>홈</b>: 열려 있는 설정·꾸미기를 닫고 오늘 날짜의 메인 화면으로 돌아가요.</p>
-      <p><b>고정</b>: 항상 다른 창 위에 표시 · <b>접기</b>: 카드만 남기기 · 빈 곳을 잡고 끌면 창이 움직여요.</p>
+      <p><b>고정</b>: 항상 다른 창 위에 표시 · <b>접기</b>: 카드만 남기기 · 맨 위 빈 곳을 잡고 끌면 위아래로 옮겨지고, 놓으면 가까운 화면 끝에 붙어요.</p>
+      <p><b>✕</b>: 화면 끝에 작은 탭으로 넣어요. 탭을 누르면 다시 꺼내져요. 오른쪽 아래 작업 표시줄의 아이콘을 눌러도 돼요. 완전히 끄려면 그 아이콘을 오른쪽 클릭 → 완전히 끄기.</p>
+      <p><b>자동 실행</b>: 설정에서 켜 두면 컴퓨터를 켤 때마다 저절로 떠요.</p>
       <p class="cap">입력한 내용은 이 컴퓨터에만 저장돼요.</p>
     </div>
     <div class="btns"><button id="hDone">닫기</button></div>

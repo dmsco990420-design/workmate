@@ -693,6 +693,19 @@ $("#btnFold").onclick = () => {
   bridge.setFolded?.(folded);
 };
 
+/* ═════════ 화면 끝 넣기 · 자동 실행 ═════════ */
+$("#edgeTab").onclick = () => bridge.open?.();
+function applyMode(m) {
+  document.body.classList.toggle("tab", m === "tab");
+  document.body.classList.toggle("folded", m === "fold");
+  $("#btnFold").textContent = m === "fold" ? "펼치기" : "접기";
+}
+bridge.onMode?.(applyMode);
+bridge.getMode?.().then(applyMode);
+function renderAuto(on) { if (bridge.setAutoStart) pills($("#sAuto"), [[1, "켜기"], [0, "끄기"]], on ? 1 : 0, (v) => bridge.setAutoStart(!!v)); }
+if (bridge.getAutoStart) { bridge.getAutoStart().then(renderAuto); bridge.onAutoStart?.(renderAuto); } else $("#autoRow").hidden = true;
+setInterval(() => { if (document.body.classList.contains("tab")) $("#etTime").textContent = $("#remain").textContent.replace(/\s+/g, " ").trim(); }, 1000);
+
 /* ═════════ 시작 ═════════ */
 $("#btnPin").classList.toggle("on", state.pinned); bridge.setPinned?.(state.pinned);
 applyFont(); applyTheme(); syncTimes(); setTab(state.tab); renderCal(); renderTodos(); tick();

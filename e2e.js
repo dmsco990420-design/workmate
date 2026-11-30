@@ -11,7 +11,7 @@ const fs = require("fs"), path = require("path");
   await win.waitForTimeout(2500);
   fs.mkdirSync("out/test", { recursive: true });
   await win.screenshot({ path: "out/test/1_start.png" });
-  const steps = ["#hDone", "#btnSettings", "#btnHome", "#btnColors", "#btnHome", "#btnHelp", "#btnHome", "#btnDark", "#btnFold", "#btnFold"];
+  const steps = ["#hDone", "#btnClose", "#edgeTab", "#btnSettings", "#btnHome", "#btnColors", "#btnHome", "#btnHelp", "#btnHome", "#btnDark", "#btnFold", "#btnFold"];
   for (const [i, sel] of steps.entries()) {
     try { if (await win.isVisible(sel)) await win.click(sel, { timeout: 3000 }); log.push(`click ${sel} ok`); }
     catch (e) { log.push(`click ${sel} FAIL ${e.message.split("\n")[0]}`); }
@@ -20,6 +20,7 @@ const fs = require("fs"), path = require("path");
   }
   log.push("settings open after click: " + await win.evaluate(() => { document.querySelector("#btnSettings").click(); return !document.querySelector("#settings").hidden; }));
   log.push("earned text: " + await win.evaluate(() => document.querySelector("#earned")?.textContent));
+  log.push("autostart pills: " + await win.evaluate(() => document.querySelector("#sAuto").textContent));
   log.push("api: " + await win.evaluate(() => typeof window.api));
   fs.writeFileSync("out/test/log.txt", log.join("\n"));
   await app.close();
