@@ -1,6 +1,6 @@
 // 업무 친구 — 화면 동작
 const $ = (s) => document.querySelector(s);
-const api = window.api || {};
+const bridge = window.api || {};
 const KEY = "workmate.v2";
 
 /* ═════════ 테마 · 색 ═════════ */
@@ -685,16 +685,16 @@ $("#hDone").onclick = () => { $("#help").hidden = true; $("#btnHelp").classList.
 if (!state.seenHelp) { state.seenHelp = true; save(); setTimeout(() => $("#btnHelp").click(), 300); }
 
 /* ═════════ 창 버튼 ═════════ */
-$("#btnClose").onclick = () => (api.close ? api.close() : window.close());
-$("#btnPin").onclick = () => { state.pinned = !state.pinned; save(); $("#btnPin").classList.toggle("on", state.pinned); api.setPinned?.(state.pinned); };
+$("#btnClose").onclick = () => (bridge.close ? bridge.close() : window.close());
+$("#btnPin").onclick = () => { state.pinned = !state.pinned; save(); $("#btnPin").classList.toggle("on", state.pinned); bridge.setPinned?.(state.pinned); };
 $("#btnFold").onclick = () => {
   const folded = document.body.classList.toggle("folded");
   $("#btnFold").textContent = folded ? "펼치기" : "접기";
-  api.setFolded?.(folded);
+  bridge.setFolded?.(folded);
 };
 
 /* ═════════ 시작 ═════════ */
-$("#btnPin").classList.toggle("on", state.pinned); api.setPinned?.(state.pinned);
+$("#btnPin").classList.toggle("on", state.pinned); bridge.setPinned?.(state.pinned);
 applyFont(); applyTheme(); syncTimes(); setTab(state.tab); renderCal(); renderTodos(); tick();
 loadUserFonts().then(() => { applyFont(); renderFonts(); });
 Promise.all([loadPackChars(), loadUserChars()]).then(() => { drawWalker(); if (!$("#settings").hidden) renderChars(); });

@@ -18,6 +18,8 @@ const fs = require("fs"), path = require("path");
     await win.waitForTimeout(400);
     await win.screenshot({ path: `out/test/${i + 2}_${sel.slice(1)}.png` });
   }
+  log.push("settings open after click: " + await win.evaluate(() => { document.querySelector("#btnSettings").click(); return !document.querySelector("#settings").hidden; }));
+  log.push("earned text: " + await win.evaluate(() => document.querySelector("#earned")?.textContent));
   log.push("api: " + await win.evaluate(() => typeof window.api));
   fs.writeFileSync("out/test/log.txt", log.join("\n"));
   await app.close();
