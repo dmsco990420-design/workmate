@@ -1,0 +1,36 @@
+name: 아이폰 앱 빌드 확인
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 프로젝트 만들기
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: 시뮬레이터용으로 빌드해서 오류 확인
+        run: |
+          cd ios
+          xcodebuild -project WorkMate.xcodeproj -scheme WorkMate -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*Swift|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: 만든 Xcode 프로젝트를 ios-project 브랜치에 저장
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp -R ios /tmp/out/ && rm -rf /tmp/out/ios/build
+          cd /tmp/out
+          git init -q -b ios-project
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Xcode 프로젝트 ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ios-project
