@@ -24,7 +24,8 @@ function saveCfg() { try { fs.writeFileSync(cfgPath(), JSON.stringify(cfg)); } c
 const exePath = () => process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
 function applyAutoStart() {
   if (!app.isPackaged) return;
-  app.setLoginItemSettings({ openAtLogin: !!cfg.autoStart, path: exePath(), args: [] });
+  if (process.platform === "darwin") app.setLoginItemSettings({ openAtLogin: !!cfg.autoStart });   // 맥: 로그인 항목
+  else app.setLoginItemSettings({ openAtLogin: !!cfg.autoStart, path: exePath(), args: [] });
 }
 
 const alive = () => win && !win.isDestroyed();
@@ -86,7 +87,7 @@ function create() {
   screen.on("display-metrics-changed", () => alive() && place(mode));
 
   // 트레이 아이콘: 클릭하면 꺼내기/넣기
-  const img = nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 });
+  const img = nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: process.platform === "darwin" ? 18 : 16, height: process.platform === "darwin" ? 18 : 16 });
   if (tray) return applyAutoStart();
   tray = new Tray(img);
   tray.setToolTip("학교메이트");
@@ -119,6 +120,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => (alive() ? setMode(lastOpen) : create()));
   app.whenReady().then(create);
+  // 맥: Dock 아이콘을 누르면 다시 꺼내기
+  app.on("activate", () => (alive() ? setMode(lastOpen) : create()));
 }
 app.on("before-quit", () => { app.isQuitting = true; });
 app.on("window-all-closed", () => app.quit());
