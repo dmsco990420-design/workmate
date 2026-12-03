@@ -109,7 +109,7 @@ function dayPeriods(day) {
 function uniNow(now) {
   const day = now.getDay(), cur = nowMin(now);
   const today = state.classes.filter((c) => c.days.includes(day)).map((c) => ({ ...c, s: toMin(c.start), e: toMin(c.end) })).sort((a, b) => a.s - b.s);
-  if (!state.classes.length) return { label: "시간표를 넣어주세요", big: "시간표 탭 →", p: 0, name: "", sub: "", left: "", right: "", walk: false };
+  if (!state.classes.length) return { label: "아직 시간표가 비어 있어요", big: `<button id="goTT">시간표 넣기</button>`, p: 0, name: "", sub: "", left: "", right: "", walk: false };
   if (!today.length) {
     const next = nextExamLike(now);
     return { label: "오늘은 수업 없는 날", big: next ? `${dLabel(next.d)}<small>${escapeHtml(next.name)}</small>` : "푹 쉬어요", p: 0, name: "", sub: "", left: "", right: "", walk: false };
@@ -214,6 +214,8 @@ function tick() {
   checkAlerts(now);
   placeBubble();
 }
+// 카드의 "시간표 넣기"를 누르면 시간표 탭으로
+$("#remain").addEventListener("click", (e) => { if (e.target.id === "goTT") { if (document.body.classList.contains("folded")) $("#btnFold").click(); setTab("tt"); $("#cName")?.focus(); } });
 $("#runBtn").onclick = () => {
   const now = new Date(), key = ymd(now);
   if (state.mode === "uni" && Number(state.wage) > 0) {

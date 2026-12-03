@@ -109,3 +109,5 @@
 
 /* 학생을 고르기 전에는 카드·탭 숨기기 */
 body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
+
+#goTT { font-size: 22px; padding: 2px 0; border-bottom: 1.5px solid var(--acc); -webkit-app-region: no-drag; }
