@@ -907,12 +907,26 @@ bridge.getMode?.().then(applyMode);
 function renderAuto(on) { if (bridge.setAutoStart) pills($("#sAuto"), [[1, "켜기"], [0, "끄기"]], on ? 1 : 0, (v) => bridge.setAutoStart(!!v)); }
 if (bridge.getAutoStart) { bridge.getAutoStart().then(renderAuto); bridge.onAutoStart?.(renderAuto); } else $("#autoRow").hidden = true;
 // 탭에는 "퇴근까지" + "371분"처럼 남은 분으로
+// 화면 끝 탭은 폭이 좁아서 짧게 줄여요 ("회계원리 끝까지" → "수업 끝", "5교시 끝까지" → "5교시 끝")
+function shortTabLabel(ph) {
+  if (/야자 시작까지/.test(ph)) return "야자까지";
+  if (/(교시|야자) 끝까지$/.test(ph)) return ph.replace(/ 끝까지$/, " 끝");
+  if (/끝까지$/.test(ph)) return "수업 끝";
+  if (/첫 수업까지/.test(ph)) return "첫 수업";
+  if (/다음 수업까지/.test(ph)) return "다음 수업";
+  if (/비어 있어요/.test(ph)) return "시간표";
+  if (/수업 없는 날/.test(ph)) return "수업 없음";
+  if (/오늘 수업 끝|하교!/.test(ph)) return "오늘 끝";
+  return ph.length > 6 ? ph.slice(0, 6) : ph;
+}
 function updateTab() {
-  const ph = $("#phase").textContent.split("·").pop().trim();   // "점심시간 · 퇴근까지" → "퇴근까지"
+  const ph = $("#phase").textContent.split("·").pop().trim();
   const t = $("#remain").textContent;
   const h = (t.match(/(\d+)\s*시간/) || [])[1], m = (t.match(/(\d+)\s*분/) || [])[1];
-  const time = h || m ? `${(+h || 0) * 60 + (+m || 0)}분` : t.trim();
-  $("#etTime").innerHTML = `<b>${ph}</b><span>${time}</span>`;
+  const lab = shortTabLabel(ph);
+  const time = h || m ? `${(+h || 0) * 60 + (+m || 0)}분`
+    : lab === "시간표" ? "넣기" : lab === "오늘 끝" ? "수고!" : (t.match(/D[-+]?\d+|D-DAY/i) || ["쉬어요"])[0];
+  $("#etTime").innerHTML = `<b>${lab}</b><span>${time}</span>`;
 }
 setInterval(() => { if (document.body.classList.contains("tab")) updateTab(); }, 1000);
 bridge.onMode?.((m) => m === "tab" && updateTab());
