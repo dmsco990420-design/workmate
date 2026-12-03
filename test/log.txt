@@ -1,0 +1,9 @@
+ok 대학생 고르기
+ok 사용법 닫기
+ok 시간표 탭
+ok 수업 추가
+ok 공부 시작
+ok 고등학생으로
+ok 시간표 칸
+ok 화면 끝 넣기
+body: tab / high
