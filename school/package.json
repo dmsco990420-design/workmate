@@ -42,7 +42,7 @@
       "gatekeeperAssess": false,
       "extendInfo": {
         "CFBundleDisplayName": "학교메이트",
-        "CFBundleName": "학교메이트"
+        "LSHasLocalizedDisplayName": true
       }
     },
     "dmg": {
