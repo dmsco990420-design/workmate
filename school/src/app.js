@@ -147,15 +147,17 @@ function highNow(now) {
   if (cur >= end) return { ...base, label: "하교!", big: "오늘도 수고했어", p: 100, name: "", sub: csatD >= 0 ? `수능 ${dLabel(csatD)}` : "", walk: false };
   const p = (cur - first) / (end - first) * 100;
   if (yaja && cur >= classEnd) {
-    if (cur < yS) return { ...base, label: goal, big: hm(end - cur), p, name: "저녁시간", sub: `야자 ${y.start}부터`, walk: true };
+    if (cur < yS) return { ...base, label: "야자 시작까지", big: hm(yS - cur), p, name: "저녁시간", sub: `야자 ${y.start}~${y.end}`, walk: true };
     return { ...base, label: goal, big: hm(end - cur), p, name: "야자 중", sub: `${y.start}~${y.end}`, walk: true };
   }
   const now_p = ps.find((x) => cur >= x.start && cur < x.end);
-  let name, sub;
-  if (now_p) { name = `지금 ${now_p.n}교시`; sub = subj(now_p) || ""; const nx = ps.find((x) => x.n === now_p.n + 1); if (nx) sub += (sub ? " · " : "") + (subj(nx) && subj(nx) === subj(now_p) ? "다음도 같은 과목" : `다음 ${subj(nx) || nx.n + "교시"}`); }
-  else if (ps.lunch && cur >= ps.lunch.start && cur < ps.lunch.end) { name = "점심시간"; const nx = ps.find((x) => x.start >= ps.lunch.end); sub = nx ? `다음 ${subj(nx) || nx.n + "교시"}` : ""; }
-  else { const nx = ps.find((x) => x.start > cur); name = "쉬는 시간"; sub = nx ? `다음 ${nx.n}교시 ${subj(nx)}` : ""; }
-  return { ...base, label: goal, big: hm(end - cur), p, name, sub, walk: true };
+  let name, sub, label = goal, big = hm(end - cur);
+  if (now_p) { label = `${now_p.n}교시 끝까지`; big = hm(now_p.end - cur); name = `지금 ${now_p.n}교시`; sub = subj(now_p) || ""; const nx = ps.find((x) => x.n === now_p.n + 1); if (nx) sub += (sub ? " · " : "") + (subj(nx) && subj(nx) === subj(now_p) ? "다음도 같은 과목" : `다음 ${subj(nx) || nx.n + "교시"}`); }
+  else if (ps.lunch && cur >= ps.lunch.start && cur < ps.lunch.end) { name = "점심시간"; const nx = ps.find((x) => x.start >= ps.lunch.end); sub = nx ? `다음 ${subj(nx) || nx.n + "교시"}` : "";
+    if (nx) { label = `${nx.n}교시까지`; big = hm(nx.start - cur); } }
+  else { const nx = ps.find((x) => x.start > cur); name = "쉬는 시간"; sub = nx ? `다음 ${nx.n}교시 ${subj(nx)}` : "";
+    if (nx) { label = `${nx.n}교시까지`; big = hm(nx.start - cur); } }
+  return { ...base, label, big, p, name, sub, walk: true };
 }
 function nextExamLike(now) {
   const list = (state.mode === "high" ? state.mocks : state.exams).filter((x) => !x.done).map((x) => ({ name: x.name, d: dayDiff(x.date, now) })).filter((x) => x.d >= 0);
@@ -246,7 +248,7 @@ function checkAlerts(now) {
 /* ═════════ 탭 ═════════ */
 const TABSETS = {
   uni: [["tt", "시간표"], ["hw", "과제"], ["exam", "시험"], ["gpa", "학점"]],
-  high: [["plan", "오늘 계획"], ["tt", "시간표"], ["exam", "모의고사"], ["meal", "급식"]],
+  high: [["tt", "시간표"], ["plan", "오늘 계획"], ["exam", "모의고사"], ["meal", "급식"]],
 };
 const ALL_PANELS = ["hw", "tt", "exam", "gpa", "plan", "meal"];
 function buildTabs() {
