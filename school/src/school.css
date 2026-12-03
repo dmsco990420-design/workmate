@@ -52,7 +52,7 @@
 .clsForm input { flex: 1; min-width: 0; border: 0; border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 13px; }
 .clsForm .short { flex: .6; }
 .clsForm .days { flex: 1; display: flex; gap: 4px; }
-.clsForm .days button { flex: 1; height: 26px; border-radius: 8px; border: 1px solid var(--line); color: var(--sub); font-size: 12px;
+.clsForm .days button { flex: 1; height: 26px; background: transparent; border-radius: 8px; border: 1px solid var(--line); color: var(--sub); font-size: 12px;
   display: inline-flex; align-items: center; justify-content: center; padding-top: 1px; }
 .clsForm .days button.on { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
 
@@ -134,3 +134,7 @@ body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
 /* 시간 글자가 없을 때도 출근선과 아래 구분선 사이 간격 유지 */
 .times { min-height: 19px; }
 .earn { border-top: 0; margin-top: 10px; padding-top: 4px; }
+.blk.sel { background: var(--acc); color: var(--onacc); }
+.editBtns { justify-content: flex-end; gap: 6px; }
+.clsForm .editBtns button.ghost { background: transparent; color: var(--sub); border: 1px solid var(--line2); }
+.clsForm .editBtns button.arm { color: var(--ink); border-color: var(--ink); }

@@ -307,7 +307,7 @@ $("#exForm").onsubmit = (e) => {
 };
 
 /* ═════════ 시간표 ═════════ */
-let ttDays = [1];
+let ttDays = [1], ttEditIdx = -1;
 function renderTT() { state.mode === "high" ? renderHighTT() : renderUniTT(); }
 function renderUniTT() {
   const days = state.classes.some((c) => c.days.includes(6)) ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
@@ -329,17 +329,21 @@ function renderUniTT() {
     html += `</div>`;
   });
   $("#ttGrid").innerHTML = html + `</div>`;
-  $("#ttGrid").querySelectorAll(".blk").forEach((b) => (b.onclick = () => {
-    const c = state.classes[+b.dataset.i];
-    if (confirmDel(b, `${c.name} 지울까요?`)) { state.classes.splice(+b.dataset.i, 1); save(); renderUniTT(); tick(); }
-  }));
+  $("#ttGrid").querySelectorAll(".blk").forEach((b) => {
+    if (+b.dataset.i === ttEditIdx) b.classList.add("sel");
+    b.onclick = () => { ttEditIdx = +b.dataset.i === ttEditIdx ? -1 : +b.dataset.i; renderUniTT(); if (ttEditIdx >= 0) $("#cName").focus(); };
+  });
+  const ed = ttEditIdx >= 0 ? state.classes[ttEditIdx] : null;
+  if (ed) ttDays = ed.days.slice();
   $("#ttEdit").innerHTML = `
     <form id="clsForm" class="clsForm">
       <div class="row"><input id="cName" placeholder="과목" autocomplete="off"><input id="cRoom" placeholder="강의실" autocomplete="off" class="short"></div>
       <div class="row"><span class="days" id="cDays"></span></div>
-      <div class="row"><input id="cStart" placeholder="시작 0900" inputmode="numeric" maxlength="5"><input id="cEnd" placeholder="끝 1015" inputmode="numeric" maxlength="5"><button>추가</button></div>
-      <div class="cap">수업 칸을 두 번 누르면 지워져요</div>
+      <div class="row"><input id="cStart" placeholder="시작 0900" inputmode="numeric" maxlength="5"><input id="cEnd" placeholder="끝 1015" inputmode="numeric" maxlength="5"><button>${ed ? "저장" : "추가"}</button></div>
+      ${ed ? `<div class="row editBtns"><button type="button" id="cDel" class="ghost">삭제</button><button type="button" id="cCancel" class="ghost">취소</button></div>`
+           : `<div class="cap">수업 칸을 누르면 고치거나 지울 수 있어요</div>`}
     </form>`;
+  if (ed) { $("#cName").value = ed.name; $("#cRoom").value = ed.room || ""; $("#cStart").value = ed.start; $("#cEnd").value = ed.end; }
   const box = $("#cDays");
   [1, 2, 3, 4, 5, 6].forEach((d) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = DOW[d]; b.className = ttDays.includes(d) ? "on" : "";
@@ -350,9 +354,18 @@ function renderUniTT() {
     e.preventDefault();
     const name = $("#cName").value.trim(), s = normTime($("#cStart").value), en = normTime($("#cEnd").value);
     if (!name || !s || !en || !ttDays.length || toMin(en) <= toMin(s)) { say("과목, 요일, 시작·끝 시간을 확인해 주세요", 4); return; }
-    state.classes.push({ id: Date.now().toString(36), name, room: $("#cRoom").value.trim(), days: ttDays.slice().sort(), start: s, end: en });
-    save(); renderUniTT(); tick(); say(`${name} 추가했어요`, 3);
+    const item = { name, room: $("#cRoom").value.trim(), days: ttDays.slice().sort(), start: s, end: en };
+    if (ed) { Object.assign(ed, item); ttEditIdx = -1; ttDays = [1]; say(`${name} 고쳤어요`, 3); }
+    else { state.classes.push({ id: Date.now().toString(36), ...item }); say(`${name} 추가했어요`, 3); }
+    save(); renderUniTT(); tick();
   };
+  if (ed) {
+    $("#cCancel").onclick = () => { ttEditIdx = -1; ttDays = [1]; renderUniTT(); };
+    $("#cDel").onclick = (e) => {
+      if (!confirmDel(e.target, `${ed.name} 지울까요?`)) return;
+      state.classes.splice(ttEditIdx, 1); ttEditIdx = -1; ttDays = [1]; save(); renderUniTT(); tick(); say(`${ed.name} 지웠어요`, 3);
+    };
+  }
 }
 // 두 번 눌러야 지워지게 (실수 방지)
 function confirmDel(el, msg) {
