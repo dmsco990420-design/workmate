@@ -45,7 +45,7 @@ const DEFAULT = {
   csat: "", mocks: [], plans: {}, school: null, // school: {office, code, name}
   yaja: { on: false, days: [1, 2, 3, 4, 5], start: "18:30", end: "21:30" },   // 야간 자율 학습
   // 공통
-  study: {}, studyRun: null, alertMin: 5, alerted: {},
+  study: {}, studyRun: null, alertMin: 5, alerted: {}, motion: "calm",
   tab: "", pinned: true, theme: "mono", custom: {}, dark: false, font: "corncorn", character: "",
 };
 let state;
@@ -200,7 +200,7 @@ function tick() {
   $("#trackFill").style.width = p + "%";
   $("#walker").dataset.p = p;
   $("#walker").style.left = `clamp(26px, ${p}%, calc(100% - 26px))`;
-  $("#walker").classList.toggle("step", !!r.walk || !!state.studyRun);
+  $("#walker").classList.toggle("step", state.motion !== "off" && (!!r.walk || !!state.studyRun));
 
   // 아래 줄: 순공시간 + 가까운 시험(수능) D-day
   const rb = $("#runBtn");
@@ -551,7 +551,7 @@ function setMode(m) {
 }
 document.querySelectorAll(".pickBtn").forEach((b) => (b.onclick = () => { $("#pick").hidden = true; setMode(b.dataset.mode); setTimeout(() => $("#btnHelp").click(), 300); }));
 
-let draftMode, draftAlert, draftYaja;
+let draftMode, draftAlert, draftYaja, draftMotion;
 function pills(box, opts, cur, onPick) {
   box.innerHTML = "";
   opts.forEach(([v, label]) => {
@@ -590,6 +590,8 @@ function openSettings() {
   draftMode = state.mode; draftAlert = Number(state.alertMin);
   pills($("#sMode"), [["uni", "대학생"], ["high", "고등학생"]], draftMode, (v) => { draftMode = v; showModeSettings(); });
   pills($("#sAlert"), [[0, "끔"], [5, "5분 전"], [10, "10분 전"]], draftAlert, (v) => (draftAlert = v));
+  draftMotion = state.motion || "calm";
+  pills($("#sMotion"), [["calm", "천천히"], ["off", "멈춤"]], draftMotion, (v) => (draftMotion = v));
   const p = state.period;
   $("#sP1").value = p.p1; $("#sLen").value = p.len; $("#sBrk").value = p.brk; $("#sLunchAfter").value = p.lunchAfter; $("#sLunchLen").value = p.lunchLen; $("#sCount").value = p.count;
   $("#sCsat").value = state.csat;
@@ -615,7 +617,7 @@ function commaInput(el) {
 $("#btnSettings").onclick = () => ($("#settings").hidden ? openSettings() : ($("#settings").hidden = true));
 $("#sCancel").onclick = () => ($("#settings").hidden = true);
 $("#sSave").onclick = () => {
-  state.period = readPeriod(); state.alertMin = draftAlert;
+  state.period = readPeriod(); state.alertMin = draftAlert; state.motion = draftMotion || "calm"; walkerFrame = 0; drawWalker();
   draftYaja.start = normTime($("#sYS").value) || draftYaja.start; draftYaja.end = normTime($("#sYE").value) || draftYaja.end; state.yaja = draftYaja;
   if ($("#sCsat").value) state.csat = $("#sCsat").value;
   const changed = draftMode !== state.mode;
@@ -684,11 +686,23 @@ function charHTML(c, frame = 0) {
   const src = c.frames[frame % c.frames.length];
   return `<img src="${src}" alt="">`;
 }
-function drawWalker() { $("#walker").innerHTML = charHTML(currentChar(), walkerFrame); }
+// 걷는 캐릭터: 컷을 모두 미리 겹쳐 두고 보이는 것만 바꿔요 (그림을 다시 불러오지 않아서 깜빡이지 않음)
+let walkerKey = "";
+function drawWalker() {
+  const c = currentChar(), w = $("#walker"), key = c.id + "|" + (c.frames || []).join("|");
+  if (c.fallback || !c.frames) { w.innerHTML = charHTML(c, 0); walkerKey = ""; return; }
+  if (walkerKey !== key) {
+    w.innerHTML = c.frames.map((src, i) => `<img class="wf${i === 0 ? " on" : ""}" src="${src}" alt="">`).join("");
+    walkerKey = key; walkerFrame = 0;
+  }
+  w.querySelectorAll(".wf").forEach((im, i) => im.classList.toggle("on", i === walkerFrame % c.frames.length));
+}
+// 움직임: calm = 천천히(1.2초마다 컷 바꿈) · off = 멈춤
 setInterval(() => {
   const c = currentChar();
-  if (c.frames && c.frames.length > 1) { walkerFrame = (walkerFrame + 1) % c.frames.length; drawWalker(); }
-}, 600);
+  if (state.motion === "off" || !c.frames || c.frames.length < 2) return;
+  walkerFrame = (walkerFrame + 1) % c.frames.length; drawWalker();
+}, 1200);
 
 // 사용자가 올린 그림 저장소 (글꼴과 같은 방식)
 const CDB = new Promise((res, rej) => {

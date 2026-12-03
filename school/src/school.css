@@ -158,3 +158,10 @@ html.web body.folded #app { height: auto; }
   html.web #app { zoom: 1.45; height: min(calc(100dvh / 1.45 - 24px), 680px); border-radius: 22px; box-shadow: 0 10px 40px #0000001a; }
 }
 @media (min-width: 1000px) and (min-height: 900px) { html.web #app { zoom: 1.7; height: min(calc(100dvh / 1.7 - 24px), 700px); } }
+
+/* 걷는 캐릭터: 컷을 겹쳐 두고 보이는 것만 바꾸기 */
+#walker { }
+#walker .wf { position: absolute; inset: 0; opacity: 0; }
+#walker .wf.on { opacity: 1; }
+#walker.step { animation-duration: 2.4s; }
+@keyframes step { 50% { transform: translateY(-1.5px); } }
