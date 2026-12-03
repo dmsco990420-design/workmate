@@ -250,18 +250,23 @@ body.tab #edgeTab { display: flex; flex-direction: column; align-items: center; 
 #etTime span { font-size: 13px; white-space: nowrap; }
 
 /* ═════════ 웹(아이패드 · 브라우저)에서 열었을 때 ═════════ */
-html.web, html.web body { background: var(--g2, #f2f2f0); }
-html.web body { display: flex; justify-content: center; align-items: flex-start; min-height: 100dvh;
+/* body 자체를 앱 한 칸(폭 420)으로 만들어서, 설정·사용법 창도 그 안에 뜨게 */
+html.web { background: var(--g2, #f2f2f0); height: 100%; }
+html.web body { position: relative; width: min(100vw, 420px); height: 100dvh; margin: 0 auto; background: transparent;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-html.web #app { width: min(100vw, 420px); height: 100dvh; max-height: 100dvh; border-radius: 0; }
+html.web #app { width: 100%; height: 100%; border-radius: 0; }
 html.web #btnClose, html.web #btnPin, html.web #edgeTab, html.web #autoRow { display: none !important; }
-html.web body.folded #app { height: auto; }
-/* 아이패드처럼 화면이 크면 크게 */
+html.web body.folded { height: auto; }
+/* 아이패드처럼 화면이 크면 통째로 크게 */
 @media (min-width: 700px) and (min-height: 700px) {
-  html.web body { align-items: center; }
-  html.web #app { zoom: 1.45; height: min(calc(100dvh / 1.45 - 24px), 680px); border-radius: 22px; box-shadow: 0 10px 40px #0000001a; }
+  html.web body { zoom: 1.45; width: 420px; height: min(calc(100dvh / 1.45 - 24px), 680px);
+    margin-top: calc((100dvh / 1.45 - min(calc(100dvh / 1.45 - 24px), 680px)) / 2); }
+  html.web #app { border-radius: 22px; box-shadow: 0 10px 40px #0000001a; }
 }
-@media (min-width: 1000px) and (min-height: 900px) { html.web #app { zoom: 1.7; height: min(calc(100dvh / 1.7 - 24px), 700px); } }
+@media (min-width: 1000px) and (min-height: 900px) {
+  html.web body { zoom: 1.7; height: min(calc(100dvh / 1.7 - 24px), 700px);
+    margin-top: calc((100dvh / 1.7 - min(calc(100dvh / 1.7 - 24px), 700px)) / 2); }
+}
 
 
 /* 걷는 캐릭터: 컷을 겹쳐 두고 보이는 것만 바꾸기 */
