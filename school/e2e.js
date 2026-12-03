@@ -9,6 +9,11 @@ const fs = require("fs"), path = require("path");
     const appDir = fs.readdirSync(path.join("dist", dir)).find((f) => f.endsWith(".app"));
     bin = path.join("dist", dir, appDir, "Contents", "MacOS", appDir.replace(/\.app$/, ""));
   } else bin = path.join("dist/win-unpacked", fs.readdirSync("dist/win-unpacked").find((f) => f.endsWith(".exe")));
+  if (process.platform === "darwin") {   // 실행 안 될 때 이유 남기기
+    try { require("child_process").execFileSync("codesign", ["-dv", bin], { stdio: "pipe" }); } catch (e) { fs.appendFileSync("out/test/sign.txt", String(e.stderr || e)); }
+    const r = require("child_process").spawnSync(bin, [], { timeout: 6000, encoding: "utf8" });
+    fs.writeFileSync("out/test/spawn.txt", `bin=${bin}\nstatus=${r.status} signal=${r.signal}\n${r.stderr || ""}\n${r.error || ""}`);
+  }
   const app = await _electron.launch({ executablePath: bin });
   const log = [];
   const win = await app.firstWindow();

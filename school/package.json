@@ -36,13 +36,14 @@
       "target": "dmg",
       "icon": "build/icon.png",
       "category": "public.app-category.education",
-      "identity": "-",
+      "identity": null,
       "artifactName": "학교메이트-${version}-mac.${ext}",
       "hardenedRuntime": false,
       "gatekeeperAssess": false
     },
     "dmg": {
       "title": "학교메이트"
-    }
+    },
+    "afterPack": "build/adhoc-sign.js"
   }
 }
