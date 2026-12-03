@@ -133,11 +133,22 @@ function charHTML(c, frame = 0) {
   const src = c.frames[frame % c.frames.length];
   return `<img src="${src}" alt="">`;
 }
-function drawWalker() { $("#walker").innerHTML = charHTML(currentChar(), walkerFrame); }
+// 걷는 캐릭터: 컷을 모두 미리 겹쳐 두고 보이는 것만 바꿔요 (그림을 다시 불러오지 않아서 깜빡이지 않음)
+let walkerKey = "";
+function drawWalker() {
+  const c = currentChar(), w = $("#walker"), key = c.id + "|" + (c.frames || []).join("|");
+  if (c.fallback || !c.frames) { w.innerHTML = charHTML(c, 0); walkerKey = ""; return; }
+  if (walkerKey !== key) {
+    w.innerHTML = c.frames.map((src, i) => `<img class="wf${i === 0 ? " on" : ""}" src="${src}" alt="">`).join("");
+    walkerKey = key; walkerFrame = 0;
+  }
+  w.querySelectorAll(".wf").forEach((im, i) => im.classList.toggle("on", i === walkerFrame % c.frames.length));
+}
 setInterval(() => {
   const c = currentChar();
-  if (c.frames && c.frames.length > 1) { walkerFrame = (walkerFrame + 1) % c.frames.length; drawWalker(); }
-}, 600);
+  if (!c.frames || c.frames.length < 2) return;
+  walkerFrame = (walkerFrame + 1) % c.frames.length; drawWalker();
+}, 1200);
 
 // 사용자가 올린 그림 저장소 (글꼴과 같은 방식)
 const CDB = new Promise((res, rej) => {

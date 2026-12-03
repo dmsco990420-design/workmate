@@ -36,3 +36,27 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "exe 빌드 ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" exe
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: 실제 앱 띄워서 점검 + dmg를 mac 브랜치에 저장
+        run: |
+          mkdir -p out && cp dist/*.dmg out/
+          npm i --no-save playwright-core@1.49.1 && node e2e.js || true
+          cat out/test/log.txt 2>/dev/null | tail -20 || true
+          cd out
+          for f in *.dmg; do split -b 45m "$f" "$f.part"; rm "$f"; done
+          git init -q -b mac
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "맥 빌드 ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" mac

@@ -2,8 +2,13 @@
 const { _electron } = require("playwright-core");
 const fs = require("fs"), path = require("path");
 (async () => {
-  const exe = fs.readdirSync("dist/win-unpacked").find(f => f.endsWith(".exe"));
-  const app = await _electron.launch({ executablePath: path.join("dist/win-unpacked", exe) });
+  let bin;
+  if (process.platform === "darwin") {
+    const dir = fs.readdirSync("dist").find((d) => d.startsWith("mac"));
+    const appDir = fs.readdirSync(path.join("dist", dir)).find((f) => f.endsWith(".app"));
+    bin = path.join("dist", dir, appDir, "Contents", "MacOS", appDir.replace(/\.app$/, ""));
+  } else bin = path.join("dist/win-unpacked", fs.readdirSync("dist/win-unpacked").find(f => f.endsWith(".exe")));
+  const app = await _electron.launch({ executablePath: bin });
   const log = [], mainErr = [];
   app.process().stderr?.on("data", (d) => { const t = String(d); if (/Error|Exception/.test(t)) mainErr.push(t.trim().slice(0, 200)); });
   const win = await app.firstWindow();

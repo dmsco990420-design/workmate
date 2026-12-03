@@ -8,7 +8,8 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win portable --x64 --publish never"
+    "build": "electron-builder --win portable --x64 --publish never",
+    "build:mac": "electron-builder --mac dmg --universal --publish never -c.productName=WorkMate"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -18,8 +19,35 @@
     "appId": "com.bitnalhee.workmate",
     "productName": "업무메이트",
     "artifactName": "업무메이트-${version}.exe",
-    "files": ["main.js", "preload.js", "src/**/*", "build/icon.png"],
-    "win": { "target": "portable", "icon": "build/icon.png" },
-    "directories": { "output": "dist" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.png"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "afterPack": "build/adhoc-sign.js",
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "업무메이트-${version}-mac.${ext}",
+      "extendInfo": {
+        "CFBundleDisplayName": "업무메이트",
+        "LSHasLocalizedDisplayName": true
+      }
+    },
+    "dmg": {
+      "title": "업무메이트"
+    }
   }
 }
