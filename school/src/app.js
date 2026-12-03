@@ -43,6 +43,7 @@ const DEFAULT = {
   period: { p1: "08:40", len: 50, brk: 10, lunchAfter: 4, lunchLen: 60, count: 7 },
   table: {},                        // table[요일][교시] = 과목
   csat: "", mocks: [], plans: {}, school: null, // school: {office, code, name}
+  yaja: { on: false, days: [1, 2, 3, 4, 5], start: "18:30", end: "21:30" },   // 야간 자율 학습
   // 공통
   study: {}, studyRun: null, alertMin: 5, alerted: {},
   tab: "", pinned: true, theme: "mono", custom: {}, dark: false, font: "corncorn", character: "",
@@ -51,6 +52,7 @@ let state;
 try { state = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY) || "{}")); }
 catch { state = structuredClone(DEFAULT); }
 state.period = Object.assign(structuredClone(DEFAULT.period), state.period);
+state.yaja = Object.assign(structuredClone(DEFAULT.yaja), state.yaja);
 ["custom", "alerted", "study", "plans", "table", "job"].forEach((k) => (state[k] = state[k] || {}));
 ["classes", "hw", "exams", "gpa", "mocks"].forEach((k) => (state[k] = state[k] || []));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
@@ -134,18 +136,26 @@ function highNow(now) {
   const csatD = dayDiff(state.csat, now);
   if (day === 0 || day === 6) return { label: "주말", big: csatD >= 0 ? `${dLabel(csatD)}<small>수능까지</small>` : "푹 쉬어요", p: 0, name: "", sub: "", left: "", right: "", walk: false };
   const ps = dayPeriods(day), row = state.table[day] || {};
-  const first = ps[0].start, end = ps[ps.length - 1].end;
+  const first = ps[0].start, classEnd = ps[ps.length - 1].end;
+  const y = state.yaja, yaja = y.on && y.days.includes(day) && toMin(y.end) > toMin(y.start);
+  const yS = toMin(y.start), yE = toMin(y.end);
+  const end = yaja ? Math.max(yE, classEnd) : classEnd;
   const subj = (p) => (row[p.n] || "").trim();
-  const base = { left: hhmm(first) + " 1교시", right: hhmm(end) + " 하교" };
-  if (cur < first) return { ...base, label: "1교시까지", big: hm(first - cur), p: 0, name: subj(ps[0]) || "1교시", sub: "등교 준비", walk: false };
+  const base = { left: hhmm(first) + " 1교시", right: yaja ? `${y.end} 야자 끝` : hhmm(end) + " 하교" };
+  const goal = yaja ? "야자 끝까지" : "하교까지";
+  if (cur < first) return { ...base, label: "1교시까지", big: hm(first - cur), p: 0, name: subj(ps[0]) || "1교시", sub: yaja ? `오늘 야자 ${y.start}~${y.end}` : "등교 준비", walk: false };
   if (cur >= end) return { ...base, label: "하교!", big: "오늘도 수고했어", p: 100, name: "", sub: csatD >= 0 ? `수능 ${dLabel(csatD)}` : "", walk: false };
   const p = (cur - first) / (end - first) * 100;
+  if (yaja && cur >= classEnd) {
+    if (cur < yS) return { ...base, label: goal, big: hm(end - cur), p, name: "저녁시간", sub: `야자 ${y.start}부터`, walk: true };
+    return { ...base, label: goal, big: hm(end - cur), p, name: "야자 중", sub: `${y.start}~${y.end}`, walk: true };
+  }
   const now_p = ps.find((x) => cur >= x.start && cur < x.end);
   let name, sub;
   if (now_p) { name = `지금 ${now_p.n}교시`; sub = subj(now_p) || ""; const nx = ps.find((x) => x.n === now_p.n + 1); if (nx) sub += (sub ? " · " : "") + `다음 ${subj(nx) || nx.n + "교시"}`; }
   else if (ps.lunch && cur >= ps.lunch.start && cur < ps.lunch.end) { name = "점심시간"; const nx = ps.find((x) => x.start >= ps.lunch.end); sub = nx ? `다음 ${subj(nx) || nx.n + "교시"}` : ""; }
   else { const nx = ps.find((x) => x.start > cur); name = "쉬는 시간"; sub = nx ? `다음 ${nx.n}교시 ${subj(nx)}` : ""; }
-  return { ...base, label: "하교까지", big: hm(end - cur), p, name, sub, walk: true };
+  return { ...base, label: goal, big: hm(end - cur), p, name, sub, walk: true };
 }
 function nextExamLike(now) {
   const list = (state.mode === "high" ? state.mocks : state.exams).filter((x) => !x.done).map((x) => ({ name: x.name, d: dayDiff(x.date, now) })).filter((x) => x.d >= 0);
@@ -235,7 +245,8 @@ function checkAlerts(now) {
   const key = ymd(now), cur = nowMin(now), day = now.getDay();
   let list = [];
   if (state.mode === "uni") list = state.classes.filter((c) => c.days.includes(day)).map((c) => ({ min: toMin(c.start), title: c.name + (c.room ? ` · ${c.room}` : "") }));
-  else if (day > 0 && day < 6) { const row = state.table[day] || {}; list = dayPeriods(day).filter((p) => (row[p.n] || "").trim()).map((p) => ({ min: p.start, title: `${p.n}교시 ${row[p.n]}` })); }
+  else if (day > 0 && day < 6) { const row = state.table[day] || {}; list = dayPeriods(day).filter((p) => (row[p.n] || "").trim()).map((p) => ({ min: p.start, title: `${p.n}교시 ${row[p.n]}` }));
+    if (state.yaja.on && state.yaja.days.includes(day)) list.push({ min: toMin(state.yaja.start), title: "야자 시작" }); }
   list.forEach((ev) => {
     const id = `${key} ${ev.min} ${ev.title}`;
     if (state.alerted[id] || !(cur >= ev.min - lead && cur < ev.min)) return;
@@ -317,8 +328,8 @@ function renderTT() { state.mode === "high" ? renderHighTT() : renderUniTT(); }
 function renderUniTT() {
   const days = state.classes.some((c) => c.days.includes(6)) ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
   const all = state.classes.flatMap((c) => [toMin(c.start), toMin(c.end)]);
-  const lo = Math.min(9 * 60, ...all), hi = Math.max(18 * 60, ...all);
-  const H = 190, k = H / (hi - lo);
+  const lo = Math.min(9 * 60, ...all), hi = Math.max(21 * 60, ...all);   // 기본 09:00~21:00
+  const H = 264, k = H / (hi - lo);
   let html = `<div class="ttU" style="grid-template-columns:22px repeat(${days.length},1fr)"><div></div>${days.map((d) => `<div class="cap tth">${DOW[d]}</div>`).join("")}`;
   html += `<div class="ttHours" style="height:${H}px">`;
   for (let h = Math.ceil(lo / 60); h * 60 <= hi; h += 2) html += `<span style="top:${(h * 60 - lo) * k}px">${h}</span>`;
@@ -375,8 +386,9 @@ function renderHighTT() {
     html += `</tr>`;
     if (p.n === +state.period.lunchAfter) html += `<tr class="lunch"><th></th><td colspan="5" class="cap">점심 ${hhmm(ps.lunch.start)}~${hhmm(ps.lunch.end)}</td></tr>`;
   });
+  if (state.yaja.on) html += `<tr class="lunch"><th></th><td colspan="5" class="cap">야자 ${state.yaja.start}~${state.yaja.end} · ${state.yaja.days.map((d) => DOW[d]).join("")}</td></tr>`;
   $("#ttGrid").innerHTML = html + `</table>`;
-  $("#ttEdit").innerHTML = `<div class="cap">칸을 눌러 과목을 적어요 · 교시 시간은 설정에서 바꿔요</div>`;
+  $("#ttEdit").innerHTML = `<div class="cap">칸을 눌러 과목을 적어요 · 교시 시간과 야자는 설정에서 바꿔요</div>`;
   $("#ttGrid").querySelectorAll("input").forEach((inp) => (inp.oninput = () => {
     const d = inp.dataset.d, n = inp.dataset.n; state.table[d] = state.table[d] || {};
     if (inp.value.trim()) state.table[d][n] = inp.value.trim(); else delete state.table[d][n];
@@ -494,7 +506,7 @@ function setMode(m) {
 }
 document.querySelectorAll(".pickBtn").forEach((b) => (b.onclick = () => { $("#pick").hidden = true; setMode(b.dataset.mode); setTimeout(() => $("#btnHelp").click(), 300); }));
 
-let draftMode, draftAlert;
+let draftMode, draftAlert, draftYaja;
 function pills(box, opts, cur, onPick) {
   box.innerHTML = "";
   opts.forEach(([v, label]) => {
@@ -512,6 +524,16 @@ function periodPreview() {
   const ps = periods(readPeriod());
   $("#periodPreview").innerHTML = ps.map((p) => `${p.n}교시 ${hhmm(p.start)}~${hhmm(p.end)}`).join(" · ") + (ps.lunch ? `<br>점심 ${hhmm(ps.lunch.start)}~${hhmm(ps.lunch.end)}` : "");
 }
+function renderYaja() {
+  pills($("#sYaja"), [[true, "해요"], [false, "안 해요"]], draftYaja.on, (v) => { draftYaja.on = v; renderYaja(); });
+  $("#yajaMore").hidden = !draftYaja.on;
+  const box = $("#sYDays"); box.innerHTML = "";
+  [1, 2, 3, 4, 5].forEach((d) => {
+    const b = document.createElement("button"); b.textContent = DOW[d]; b.className = draftYaja.days.includes(d) ? "on" : "";
+    b.onclick = () => { draftYaja.days = draftYaja.days.includes(d) ? draftYaja.days.filter((x) => x !== d) : [...draftYaja.days, d].sort(); b.classList.toggle("on"); };
+    box.appendChild(b);
+  });
+}
 function showModeSettings() { $("#setUni").hidden = draftMode !== "uni"; $("#setHigh").hidden = draftMode !== "high"; }
 function openSettings() {
   draftMode = state.mode; draftAlert = Number(state.alertMin);
@@ -521,6 +543,9 @@ function openSettings() {
   const p = state.period;
   $("#sP1").value = p.p1; $("#sLen").value = p.len; $("#sBrk").value = p.brk; $("#sLunchAfter").value = p.lunchAfter; $("#sLunchLen").value = p.lunchLen; $("#sCount").value = p.count;
   $("#sCsat").value = state.csat;
+  draftYaja = structuredClone(state.yaja);
+  $("#sYS").value = draftYaja.start; $("#sYE").value = draftYaja.end;
+  renderYaja();
   periodPreview(); showModeSettings();
   renderChars(); $("#charMsg").textContent = ""; closeSheets("settings"); $("#btnHelp").classList.remove("on");
   $("#settings").hidden = false;
@@ -543,6 +568,7 @@ $("#sCancel").onclick = () => ($("#settings").hidden = true);
 $("#sSave").onclick = () => {
   state.wage = Number($("#sWage").value.replace(/[^0-9]/g, "")) || 0;
   state.period = readPeriod(); state.alertMin = draftAlert;
+  draftYaja.start = normTime($("#sYS").value) || draftYaja.start; draftYaja.end = normTime($("#sYE").value) || draftYaja.end; state.yaja = draftYaja;
   if ($("#sCsat").value) state.csat = $("#sCsat").value;
   const changed = draftMode !== state.mode;
   save(); $("#settings").hidden = true;

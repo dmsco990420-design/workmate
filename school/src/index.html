@@ -117,6 +117,12 @@
       <div class="row"><label>점심은 몇 교시 뒤<input id="sLunchAfter" type="number" min="1" max="8"></label><label>점심 (분)<input id="sLunchLen" type="number" min="20" max="90"></label><label>하루 교시 수<input id="sCount" type="number" min="4" max="9"></label></div>
       <div class="preview" id="periodPreview"></div>
       <label>수능 날짜<input id="sCsat" type="date"></label>
+      <div class="sh">야자 (야간 자율 학습)</div>
+      <div class="opt"><span class="cap">야자</span><span class="pills" id="sYaja"></span></div>
+      <div id="yajaMore">
+        <div class="days" id="sYDays"></div>
+        <div class="row"><label>야자 시작<input id="sYS" type="text" inputmode="numeric" maxlength="5"></label><label>야자 끝<input id="sYE" type="text" inputmode="numeric" maxlength="5"></label></div>
+      </div>
     </div>
 
     <div class="opt"><span class="cap">수업 시작 알림</span><span class="pills" id="sAlert"></span></div>
@@ -156,7 +162,7 @@
 
     <h4>위쪽 카드</h4>
     <p><b>대학생</b>: 지금 수업이 끝날 때까지, 또는 다음 수업까지 남은 시간이 나와요. 과목 이름과 강의실도 보여요.</p>
-    <p><b>고등학생</b>: 하교까지 남은 시간과 지금 몇 교시인지, 다음 과목이 뭔지 보여요.</p>
+    <p><b>고등학생</b>: 하교까지 남은 시간과 지금 몇 교시인지, 다음 과목이 뭔지 보여요. <b>설정 → 야자</b>를 켜면 야자하는 요일엔 "야자 끝까지"로 바뀌고, 저녁시간·야자 중도 알려줘요.</p>
 
     <h4>순공시간 · 알바</h4>
     <p><b>공부 시작</b>을 누르면 순수하게 공부한 시간이 쌓여요. 다시 누르면 멈춰요. 하루가 지나면 새로 시작해요.</p>
