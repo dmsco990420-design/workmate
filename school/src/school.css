@@ -142,3 +142,4 @@ body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
 .dlist li.sel { background: var(--g1); border-radius: 8px; padding-left: 8px; padding-right: 8px; margin: 0 -8px; }
 .dlist li.sel .nm { text-decoration: underline; text-underline-offset: 3px; }
 .addrow button.cx { background: transparent; color: var(--sub); border: 1px solid var(--line2); }
+.fontprev { padding: 5px 10px; font-size: 13px; border-radius: 8px; margin-top: -2px; }
