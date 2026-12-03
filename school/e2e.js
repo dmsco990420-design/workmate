@@ -10,9 +10,13 @@ const fs = require("fs"), path = require("path");
     bin = path.join("dist", dir, appDir, "Contents", "MacOS", appDir.replace(/\.app$/, ""));
   } else bin = path.join("dist/win-unpacked", fs.readdirSync("dist/win-unpacked").find((f) => f.endsWith(".exe")));
   if (process.platform === "darwin") {   // 실행 안 될 때 이유 남기기
-    try { require("child_process").execFileSync("codesign", ["-dv", bin], { stdio: "pipe" }); } catch (e) { fs.appendFileSync("out/test/sign.txt", String(e.stderr || e)); }
-    const r = require("child_process").spawnSync(bin, [], { timeout: 6000, encoding: "utf8" });
-    fs.writeFileSync("out/test/spawn.txt", `bin=${bin}\nstatus=${r.status} signal=${r.signal}\n${r.stderr || ""}\n${r.error || ""}`);
+    const cp = require("child_process"), out = [];
+    const run = (label, cmd, args, env) => { const r = cp.spawnSync(cmd, args, { timeout: 8000, encoding: "utf8", env: Object.assign({}, process.env, env || {}) });
+      out.push(`## ${label}\nstatus=${r.status} signal=${r.signal}\n${(r.stdout || "").slice(-1500)}\n${(r.stderr || "").slice(-3000)}\n${r.error || ""}`); };
+    run("verify", "codesign", ["--verify", "--deep", "--strict", "--verbose=2", bin.split("/Contents/")[0]]);
+    run("packaged", bin, ["--enable-logging"], { ELECTRON_ENABLE_LOGGING: "1" });
+    run("dev electron", "node_modules/.bin/electron", [".", "--enable-logging"], { ELECTRON_ENABLE_LOGGING: "1" });
+    fs.writeFileSync("out/test/spawn.txt", out.join("\n\n"));
   }
   const app = await _electron.launch({ executablePath: bin });
   const log = [];
