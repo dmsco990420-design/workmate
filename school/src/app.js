@@ -572,11 +572,19 @@ function colors() {
   if (c.bg) t.bg = c.bg;
   if (c.ink) t.ink = c.ink;
   if (c.card) { t.g1 = c.card; t.g2 = `color-mix(in srgb, ${c.card} 55%, ${t.bg})`; }
+  // 포인트 색 버튼 위 글씨: 글자색을 직접 바꾸면 그 색을 따라가요 (포인트 색과 너무 비슷하면 배경색으로)
+  t.onacc = c.ink && contrast(c.ink, t.acc) >= 2.2 ? c.ink : t.bg;
   return t;
 }
+function lum(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim()); if (!m) return null;
+  return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+}
+function contrast(a, b) { const x = lum(a), y = lum(b); if (x == null || y == null) return 21; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 function applyTheme() {
   const t = colors(), r = document.documentElement.style;
-  ["bg", "g1", "g2", "acc", "ink", "sub", "line", "line2"].forEach((k) => r.setProperty("--" + k, t[k]));
+  ["bg", "g1", "g2", "acc", "ink", "sub", "line", "line2", "onacc"].forEach((k) => r.setProperty("--" + k, t[k]));
   r.colorScheme = state.dark ? "dark" : "light";
   $("#btnDark").classList.toggle("on", !!state.dark);
   $("#darkSwitch").classList.toggle("on", !!state.dark);

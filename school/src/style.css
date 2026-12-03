@@ -68,7 +68,7 @@ textarea::placeholder, input::placeholder { color: var(--line2); }
 #calGrid .d span { display: inline-block; width: 22px; height: 22px; border-radius: 50%; }
 #calGrid .d.other { color: var(--line2); }
 #calGrid .d.today span { box-shadow: inset 0 0 0 1px var(--acc); }
-#calGrid .d.sel span { background: var(--acc); color: var(--bg); }
+#calGrid .d.sel span { background: var(--acc); color: var(--onacc); }
 #calGrid .d.has::after { content: ""; position: absolute; left: 50%; bottom: -2px; width: 3px; height: 3px; margin-left: -1.5px;
   border-radius: 50%; background: var(--sub); }
 #noteDate { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid var(--line); }
@@ -93,10 +93,10 @@ textarea::placeholder, input::placeholder { color: var(--line2); }
 .row { display: flex; gap: 12px; } .row label { flex: 1; min-width: 0; } .sheet input { width: 100%; }
 .days { display: flex; gap: 4px; }
 .days button { flex: 1; padding: 5px 0; border-radius: 8px; border: 1px solid var(--line); color: var(--sub); font-size: 13px; }
-.days button.on { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+.days button.on { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
 .preview { background: var(--g1); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.7; }
 .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 4px; }
-.btns button { padding: 6px 16px; border-radius: 9px; background: var(--acc); color: var(--bg); }
+.btns button { padding: 6px 16px; border-radius: 9px; background: var(--acc); color: var(--onacc); }
 .btns .ghost { background: var(--g1); color: var(--ink); }
 
 .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -133,7 +133,7 @@ body { font-family: var(--font, "Corncorn"), "Malgun Gothic", "Apple SD Gothic N
 .fontrow { display: flex; gap: 6px; }
 .fontrow select { flex: 1; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; padding: 5px 8px; }
 .upload { flex-direction: row !important; align-items: center; padding: 5px 10px; border-radius: 8px; background: var(--acc);
-  color: var(--bg) !important; font-size: 12px !important; cursor: pointer; white-space: nowrap; }
+  color: var(--onacc) !important; font-size: 12px !important; cursor: pointer; white-space: nowrap; }
 .fontprev { background: var(--g1); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
 #fontMsg:empty { display: none; }
 
@@ -141,9 +141,9 @@ body { font-family: var(--font, "Corncorn"), "Malgun Gothic", "Apple SD Gothic N
 #card { position: relative; }
 #otBtn { font-size: 12px; padding: 4px 10px; border-radius: 20px;
   border: 1px solid var(--acc); -webkit-app-region: no-drag; }
-#otBtn.run { background: var(--acc); color: var(--bg); }
+#otBtn.run { background: var(--acc); color: var(--onacc); }
 #card.ot { box-shadow: inset 0 0 0 1.5px var(--acc); }
-#bubble { position: absolute; top: 4px; background: var(--acc); color: var(--bg); font-size: 12.5px; padding: 6px 10px;
+#bubble { position: absolute; top: 4px; background: var(--acc); color: var(--onacc); font-size: 12.5px; padding: 6px 10px;
   border-radius: 10px; white-space: nowrap; z-index: 3; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── 연차 ── */
@@ -157,14 +157,14 @@ body { font-family: var(--font, "Corncorn"), "Malgun Gothic", "Apple SD Gothic N
 #noteDate { margin: 0; padding: 0; border: 0; }
 .leaveBtns { display: flex; gap: 3px; }
 .leaveBtns button { font-size: 11px; padding: 2px 7px; border-radius: 12px; border: 1px solid var(--line2); color: var(--sub); }
-.leaveBtns button.on { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+.leaveBtns button.on { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
 
 /* ── 목표 ── */
 #goalToday { padding-bottom: 8px; line-height: 1.5; }
 #goalForm { display: flex; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 #goalForm input { border: 0; min-width: 0; padding: 4px 0; }
 #goalName { flex: 1.4; } #goalPrice { flex: 1; text-align: right; }
-#goalForm button { font-size: 12px; padding: 3px 10px; border-radius: 8px; background: var(--acc); color: var(--bg); }
+#goalForm button { font-size: 12px; padding: 3px 10px; border-radius: 8px; background: var(--acc); color: var(--onacc); }
 #goalList { list-style: none; overflow-y: auto; flex: 1; }
 #goalList li { padding: 10px 0; border-bottom: 1px solid var(--line); }
 #goalList .gr { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -177,10 +177,10 @@ body { font-family: var(--font, "Corncorn"), "Malgun Gothic", "Apple SD Gothic N
 .opt { display: flex; justify-content: space-between; align-items: center; }
 .pills { display: flex; gap: 3px; }
 .pills button { font-size: 12px; padding: 3px 9px; border-radius: 12px; border: 1px solid var(--line2); color: var(--sub); }
-.pills button.on { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+.pills button.on { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
 #tabs { gap: 16px; }
 
-#calGrid .d.leave.sel span { background: var(--acc); color: var(--bg); box-shadow: none; }
+#calGrid .d.leave.sel span { background: var(--acc); color: var(--onacc); box-shadow: none; }
 
 /* ── 버튼 글씨 위아래 가운데 정렬 (손글씨 글꼴 기준선 보정) ── */
 .leaveBtns button, .pills button, .days button, .targets button, #otBtn, #goalForm button,
@@ -242,7 +242,7 @@ body { font-family: var(--font, "Corncorn"), "Malgun Gothic", "Apple SD Gothic N
 #edgeTab { display: none; }
 body.tab #app, body.tab .sheet { display: none !important; }
 body.tab #edgeTab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  position: fixed; inset: 0; width: 100%; height: 100%; background: var(--acc); color: var(--bg);
+  position: fixed; inset: 0; width: 100%; height: 100%; background: var(--acc); color: var(--onacc);
   border-radius: 14px; -webkit-app-region: no-drag; }
 #edgeTab .et-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bg); }
 #etTime { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1; }

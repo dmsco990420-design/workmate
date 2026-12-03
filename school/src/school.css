@@ -9,7 +9,7 @@
 .earnR .cap { font-size: 12px; white-space: nowrap; }
 #runBtn { font-size: 12px; height: 30px; padding: 1px 14px 0; border-radius: 20px; border: 1px solid var(--acc); white-space: nowrap;
   display: inline-flex; align-items: center; -webkit-app-region: no-drag; }
-#runBtn.run { background: var(--acc); color: var(--bg); }
+#runBtn.run { background: var(--acc); color: var(--onacc); }
 .money small { font-size: 14px; color: var(--sub); margin: 0 6px 0 2px; }
 
 /* 추가 입력 줄 */
@@ -20,7 +20,7 @@
 .addrow input[type=date]::-webkit-calendar-picker-indicator { opacity: .5; cursor: pointer; }
 .addrow .short { width: 54px; flex: none; }
 .addrow select { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; }
-.addrow button, .clsForm button { font-size: 12px; height: 26px; padding: 1px 11px 0; border-radius: 8px; background: var(--acc); color: var(--bg);
+.addrow button, .clsForm button { font-size: 12px; height: 26px; padding: 1px 11px 0; border-radius: 8px; background: var(--acc); color: var(--onacc);
   display: inline-flex; align-items: center; flex: none; }
 
 /* D-day 목록 */
@@ -34,7 +34,7 @@
 .dlist li.done .bx { background: var(--acc); border-color: var(--acc); }
 .dlist .del { color: var(--line2); font-size: 11px; }
 .pill { font-size: 11.5px; height: 22px; padding: 1px 9px 0; border-radius: 12px; border: 1px solid var(--line2); display: inline-flex; align-items: center; white-space: nowrap; }
-.pill.hot { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+.pill.hot { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
 
 /* 시간표 (대학생) */
 #p-tt { overflow-y: auto; }
@@ -46,7 +46,7 @@
 .ttCol.today { box-shadow: inset 0 0 0 1px var(--line2); }
 .blk { position: absolute; left: 2px; right: 2px; background: var(--g1); border-left: 2px solid var(--acc); border-radius: 4px;
   font-size: 10px; line-height: 1.2; padding: 2px 3px; overflow: hidden; cursor: pointer; word-break: keep-all; }
-.blk.arm { background: var(--acc); color: var(--bg); }
+.blk.arm { background: var(--acc); color: var(--onacc); }
 .clsForm { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .clsForm .row { display: flex; gap: 6px; align-items: center; }
 .clsForm input { flex: 1; min-width: 0; border: 0; border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 13px; }
@@ -54,7 +54,7 @@
 .clsForm .days { flex: 1; display: flex; gap: 4px; }
 .clsForm .days button { flex: 1; height: 26px; border-radius: 8px; border: 1px solid var(--line); color: var(--sub); font-size: 12px;
   display: inline-flex; align-items: center; justify-content: center; padding-top: 1px; }
-.clsForm .days button.on { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+.clsForm .days button.on { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
 
 /* 시간표 (고등학생) */
 .ttH { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 12px; }
