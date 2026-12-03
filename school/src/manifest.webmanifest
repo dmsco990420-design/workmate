@@ -1,0 +1,15 @@
+{
+  "name": "학교메이트",
+  "short_name": "학교메이트",
+  "description": "원하는 캐릭터로 바꾸는 학교 위젯",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "web/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "web/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "web/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

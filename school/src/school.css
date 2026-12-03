@@ -144,3 +144,17 @@ body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
 .addrow button.cx { background: transparent; color: var(--sub); border: 1px solid var(--line2); }
 .fontprev { padding: 5px 10px; font-size: 13px; border-radius: 8px; margin-top: -2px; }
 .ttHours span:last-child { transform: translateY(-100%); }
+
+/* ═════════ 웹(아이패드 · 브라우저)에서 열었을 때 ═════════ */
+html.web, html.web body { background: var(--g2, #f2f2f0); }
+html.web body { display: flex; justify-content: center; align-items: flex-start; min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+html.web #app { width: min(100vw, 420px); height: 100dvh; max-height: 100dvh; border-radius: 0; }
+html.web #btnClose, html.web #btnPin, html.web #edgeTab, html.web #autoRow { display: none !important; }
+html.web body.folded #app { height: auto; }
+/* 아이패드처럼 화면이 크면 크게 */
+@media (min-width: 700px) and (min-height: 700px) {
+  html.web body { align-items: center; }
+  html.web #app { zoom: 1.45; height: min(calc(100dvh / 1.45 - 24px), 680px); border-radius: 22px; box-shadow: 0 10px 40px #0000001a; }
+}
+@media (min-width: 1000px) and (min-height: 900px) { html.web #app { zoom: 1.7; height: min(calc(100dvh / 1.7 - 24px), 700px); } }
