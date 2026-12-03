@@ -1,0 +1,29 @@
+// CI 점검: 실제 윈도우 앱을 띄워 두 모드가 오류 없이 동작하는지 확인
+const { _electron } = require("playwright-core");
+const fs = require("fs"), path = require("path");
+(async () => {
+  fs.mkdirSync("out/test", { recursive: true });
+  const exe = fs.readdirSync("dist/win-unpacked").find((f) => f.endsWith(".exe"));
+  const app = await _electron.launch({ executablePath: path.join("dist/win-unpacked", exe) });
+  const log = [];
+  const win = await app.firstWindow();
+  win.on("pageerror", (e) => log.push(`[pageerror] ${e.message}`));
+  win.on("console", (m) => m.type() === "error" && log.push(`[console] ${m.text()}`));
+  await win.waitForTimeout(2500);
+  await win.screenshot({ path: "out/test/1_pick.png" });
+  const step = async (name, fn) => { try { await fn(); log.push(`ok ${name}`); } catch (e) { log.push(`FAIL ${name} ${e.message.split("\n")[0]}`); } await win.waitForTimeout(400); };
+  await step("대학생 고르기", () => win.click('.pickBtn[data-mode="uni"]'));
+  await step("사용법 닫기", () => win.click("#hDone"));
+  await step("시간표 탭", () => win.click('#tabs button[data-tab="tt"]'));
+  await step("수업 추가", async () => { await win.fill("#cName", "경영학원론"); await win.fill("#cStart", "0900"); await win.fill("#cEnd", "2300"); await win.click('#clsForm button:has-text("추가")'); });
+  await win.screenshot({ path: "out/test/2_uni.png" });
+  await step("공부 시작", () => win.click("#runBtn"));
+  await step("고등학생으로", async () => { await win.click("#btnSettings"); await win.click('#sMode button:has-text("고등학생")'); await win.click("#sSave"); });
+  await step("시간표 칸", async () => { await win.click('#tabs button[data-tab="tt"]'); await win.fill('#ttGrid input[data-d="1"][data-n="1"]', "국어"); });
+  await win.screenshot({ path: "out/test/3_high.png" });
+  await step("화면 끝 넣기", () => win.click("#btnClose"));
+  await win.waitForTimeout(500);
+  log.push("body: " + await win.evaluate(() => document.body.className + " / " + document.body.dataset.mode));
+  fs.writeFileSync("out/test/log.txt", log.join("\n"));
+  await app.evaluate(({ app }) => { app.isQuitting = true; app.quit(); }).catch(() => {});
+})().catch((e) => fs.writeFileSync("out/test/log.txt", "FATAL " + e.stack));
