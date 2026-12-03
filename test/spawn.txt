@@ -1,0 +1,39 @@
+## verify
+status=0 signal=null
+
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/PassMate Helper (Renderer).app
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/PassMate Helper (Renderer).app
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/.
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/Helpers/chrome_crashpad_handler
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/Helpers/chrome_crashpad_handler
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/.
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/Squirrel.framework/Versions/Current/.
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/ReactiveObjC.framework/Versions/Current/.
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/PassMate Helper.app
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/ReactiveObjC.framework/Versions/Current/.
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/PassMate Helper.app
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/Squirrel.framework/Versions/Current/.
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/PassMate Helper (Plugin).app
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/Mantle.framework/Versions/Current/.
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/PassMate Helper (Plugin).app
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/Mantle.framework/Versions/Current/.
+--prepared:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/PassMate Helper (GPU).app
+--validated:/Users/runner/work/workmate/workmate/pass/dist/mac-universal/PassMate.app/Contents/Frameworks/PassMate Helper (GPU).app
+dist/mac-universal/PassMate.app: valid on disk
+dist/mac-universal/PassMate.app: satisfies its Designated Requirement
+
+
+
+## packaged
+status=null signal=SIGKILL
+
+[7398:1203/150148.490971:WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+
+Error: spawnSync dist/mac-universal/PassMate.app/Contents/MacOS/PassMate ETIMEDOUT
+
+## dev electron
+status=null signal=SIGKILL
+
+[7522:1203/150200.411299:WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+
+Error: spawnSync node_modules/.bin/electron ETIMEDOUT

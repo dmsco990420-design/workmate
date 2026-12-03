@@ -1,0 +1,14 @@
+FATAL electron.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> dist/mac-universal/PassMate.app/Contents/MacOS/PassMate --inspect=0 --remote-debugging-port=0
+<launched> pid=7612
+[pid=7612][err] Debugger listening on ws://127.0.0.1:49206/1c50ad32-478d-4594-a439-4683044d4c1b
+[pid=7612][err] For help, see: https://nodejs.org/en/docs/inspector
+[pid=7612][err] Debugger attached.
+[pid=7612][err] 
+[pid=7612][err] DevTools listening on ws://127.0.0.1:49208/devtools/browser/4dfa0742-6b3e-4066-9ef8-fc4f0ebc8e41
+[pid=7612][err] Waiting for the debugger to disconnect...
+[pid=7612] <process did exit: exitCode=0, signal=null>
+[pid=7612] starting temporary directories cleanup
+    at /Users/runner/work/workmate/workmate/pass/async /Users/runner/work/workmate/workmate/pass/e2e.js:21:15
