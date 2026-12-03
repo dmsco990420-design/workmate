@@ -133,3 +133,4 @@ body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
 
 /* 시간 글자가 없을 때도 출근선과 아래 구분선 사이 간격 유지 */
 .times { min-height: 19px; }
+.earn { border-top: 0; margin-top: 10px; padding-top: 4px; }
