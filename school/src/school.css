@@ -130,3 +130,6 @@ body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
 #yajaMore { margin-top: 10px; gap: 12px; }
 #setHigh .sh, #setUni .sh { margin-top: 10px; }
 #setHigh, #setUni { display: flex; flex-direction: column; gap: 10px; }
+
+/* 시간 글자가 없을 때도 출근선과 아래 구분선 사이 간격 유지 */
+.times { min-height: 19px; }
