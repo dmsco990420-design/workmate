@@ -245,7 +245,7 @@ function checkAlerts(now) {
 
 /* ═════════ 탭 ═════════ */
 const TABSETS = {
-  uni: [["hw", "과제"], ["tt", "시간표"], ["exam", "시험"], ["gpa", "학점"]],
+  uni: [["tt", "시간표"], ["hw", "과제"], ["exam", "시험"], ["gpa", "학점"]],
   high: [["plan", "오늘 계획"], ["tt", "시간표"], ["exam", "모의고사"], ["meal", "급식"]],
 };
 const ALL_PANELS = ["hw", "tt", "exam", "gpa", "plan", "meal"];
