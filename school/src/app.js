@@ -38,7 +38,7 @@ const DEFAULT = {
   mode: null,                       // "uni" | "high"
   // 대학생
   classes: [],                      // {id, name, room, days:[1..5], start, end}
-  hw: [], exams: [], gpa: [], gpaGoal: "", wage: 0, job: {},   // job[ymd] = [{from, to}]
+  hw: [], exams: [], gpa: [], gpaGoal: "",
   // 고등학생
   period: { p1: "08:40", len: 50, brk: 10, lunchAfter: 4, lunchLen: 60, count: 7 },
   table: {},                        // table[요일][교시] = 과목
@@ -53,7 +53,7 @@ try { state = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.ge
 catch { state = structuredClone(DEFAULT); }
 state.period = Object.assign(structuredClone(DEFAULT.period), state.period);
 state.yaja = Object.assign(structuredClone(DEFAULT.yaja), state.yaja);
-["custom", "alerted", "study", "plans", "table", "job"].forEach((k) => (state[k] = state[k] || {}));
+["custom", "alerted", "study", "plans", "table"].forEach((k) => (state[k] = state[k] || {}));
 ["classes", "hw", "exams", "gpa", "mocks"].forEach((k) => (state[k] = state[k] || []));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 
@@ -162,7 +162,7 @@ function nextExamLike(now) {
   return list.sort((a, b) => a.d - b.d)[0];
 }
 
-/* ═════════ 순공시간 · 알바 ═════════ */
+/* ═════════ 순공시간 ═════════ */
 function studySec(now = new Date()) {
   let s = state.study[ymd(now)] || 0;
   if (state.studyRun) s += Math.max(0, (now - Math.max(state.studyRun, new Date(ymd(now) + "T00:00").getTime())) / 1000);
@@ -180,10 +180,6 @@ function stopStudy() {
   state.studyRun = null;
 }
 const hmsText = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return `${h}<small>시간</small>${String(m).padStart(2, "0")}<small>분</small>`; };
-function jobMin(now = new Date()) {
-  return (state.job[ymd(now)] || []).reduce((s, j) => s + Math.max(0, (j.to ? toMin(j.to) : nowMin(now)) - toMin(j.from)), 0);
-}
-const jobRunning = (now = new Date()) => (state.job[ymd(now)] || []).some((j) => !j.to);
 
 /* ═════════ 메인 카드 (1초마다) ═════════ */
 function hm(min) {
@@ -204,16 +200,9 @@ function tick() {
   $("#walker").style.left = `clamp(26px, ${p}%, calc(100% - 26px))`;
   $("#walker").classList.toggle("step", !!r.walk || !!state.studyRun);
 
-  // 아래 줄: 알바(대학생, 시급이 있을 때) 또는 순공시간
-  const showJob = state.mode === "uni" && Number(state.wage) > 0;
+  // 아래 줄: 순공시간 + 가까운 시험(수능) D-day
   const rb = $("#runBtn");
-  if (showJob) {
-    const min = jobMin(now), run = jobRunning(now);
-    $("#earnCap").textContent = `오늘 알바 · 시급 ${comma(state.wage)}` + (min ? ` · ${Math.floor(min / 60)}시간 ${Math.floor(min % 60)}분` : "");
-    $("#earned").textContent = won(state.wage * min / 60);
-    rb.textContent = run ? "알바 끝" : "알바 시작"; rb.classList.toggle("run", run);
-    const st = studySec(now); $("#earnSide").textContent = st >= 60 ? `순공 ${Math.floor(st / 3600)}시간 ${Math.floor(st % 3600 / 60)}분` : "";
-  } else {
+  {
     const st = studySec(now);
     $("#earnCap").textContent = "오늘 순공시간" + (state.studyRun ? " · 공부 중" : "");
     $("#earned").innerHTML = hmsText(st);
@@ -228,12 +217,7 @@ function tick() {
 $("#remain").addEventListener("click", (e) => { if (e.target.id === "goTT") { if (document.body.classList.contains("folded")) $("#btnFold").click(); setTab("tt"); $("#cName")?.focus(); } });
 $("#runBtn").onclick = () => {
   const now = new Date(), key = ymd(now);
-  if (state.mode === "uni" && Number(state.wage) > 0) {
-    const list = (state.job[key] = state.job[key] || []);
-    const run = list.find((j) => !j.to);
-    if (run) { run.to = hhmm(nowMin(now)); const m = jobMin(now); say(`오늘 알바 ${Math.floor(m / 60)}시간 ${Math.floor(m % 60)}분, ${won(state.wage * m / 60)} 벌었어요`, 6); }
-    else { list.push({ from: hhmm(nowMin(now)), to: null }); say("알바 시작! 지금부터 쌓여요", 4); }
-  } else if (state.studyRun) { stopStudy(); const s = studySec(now); say(`오늘 순공 ${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분!`, 5); }
+  if (state.studyRun) { stopStudy(); const s = studySec(now); say(`오늘 순공 ${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분!`, 5); }
   else { state.studyRun = Date.now(); say("집중 시작! 화이팅", 4); }
   save(); tick();
 };
@@ -540,12 +524,11 @@ function renderYaja() {
     box.appendChild(b);
   });
 }
-function showModeSettings() { $("#setUni").hidden = draftMode !== "uni"; $("#setHigh").hidden = draftMode !== "high"; }
+function showModeSettings() { $("#setHigh").hidden = draftMode !== "high"; }
 function openSettings() {
   draftMode = state.mode; draftAlert = Number(state.alertMin);
   pills($("#sMode"), [["uni", "대학생"], ["high", "고등학생"]], draftMode, (v) => { draftMode = v; showModeSettings(); });
   pills($("#sAlert"), [[0, "끔"], [5, "5분 전"], [10, "10분 전"]], draftAlert, (v) => (draftAlert = v));
-  $("#sWage").value = state.wage ? comma(state.wage) : "";
   const p = state.period;
   $("#sP1").value = p.p1; $("#sLen").value = p.len; $("#sBrk").value = p.brk; $("#sLunchAfter").value = p.lunchAfter; $("#sLunchLen").value = p.lunchLen; $("#sCount").value = p.count;
   $("#sCsat").value = state.csat;
@@ -568,11 +551,9 @@ function commaInput(el) {
     try { el.setSelectionRange(i, i); } catch {}
   });
 }
-commaInput($("#sWage"));
 $("#btnSettings").onclick = () => ($("#settings").hidden ? openSettings() : ($("#settings").hidden = true));
 $("#sCancel").onclick = () => ($("#settings").hidden = true);
 $("#sSave").onclick = () => {
-  state.wage = Number($("#sWage").value.replace(/[^0-9]/g, "")) || 0;
   state.period = readPeriod(); state.alertMin = draftAlert;
   draftYaja.start = normTime($("#sYS").value) || draftYaja.start; draftYaja.end = normTime($("#sYE").value) || draftYaja.end; state.yaja = draftYaja;
   if ($("#sCsat").value) state.csat = $("#sCsat").value;

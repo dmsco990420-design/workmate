@@ -86,7 +86,7 @@
     <div class="pickIn">
       <div class="sh">어떤 학생인가요?</div>
       <p class="cap">나중에 설정에서 언제든 바꿀 수 있어요</p>
-      <button class="pickBtn" data-mode="uni"><b>대학생</b><span class="cap">수업 · 과제 · 시험 · 학점 · 알바</span></button>
+      <button class="pickBtn" data-mode="uni"><b>대학생</b><span class="cap">수업 · 과제 · 시험 · 학점 · 순공시간</span></button>
       <button class="pickBtn" data-mode="high"><b>고등학생</b><span class="cap">하교 · 수능 · 순공시간 · 급식</span></button>
     </div>
   </div>
@@ -105,11 +105,6 @@
       </span>
     </div>
     <div class="cap" id="charMsg"></div>
-
-    <div id="setUni">
-      <div class="sh">알바</div>
-      <label>알바 시급 (원, 안 하면 비워두기)<input id="sWage" type="text" inputmode="numeric" autocomplete="off"></label>
-    </div>
 
     <div id="setHigh">
       <div class="sh">교시 시간</div>
@@ -164,9 +159,8 @@
     <p><b>대학생</b>: 지금 수업이 끝날 때까지, 또는 다음 수업까지 남은 시간이 나와요. 과목 이름과 강의실도 보여요.</p>
     <p><b>고등학생</b>: 하교까지 남은 시간과 지금 몇 교시인지, 다음 과목이 뭔지 보여요. <b>설정 → 야자</b>를 켜면 야자하는 요일엔 "야자 끝까지"로 바뀌고, 저녁시간·야자 중도 알려줘요.</p>
 
-    <h4>순공시간 · 알바</h4>
+    <h4>순공시간</h4>
     <p><b>공부 시작</b>을 누르면 순수하게 공부한 시간이 쌓여요. 다시 누르면 멈춰요. 하루가 지나면 새로 시작해요.</p>
-    <p>대학생은 <b>설정 → 알바 시급</b>을 넣으면 카드에 <b>알바 시작</b> 버튼이 생기고, 오늘 번 돈이 1초마다 올라가요.</p>
 
     <h4>과제 · 시험 · 모의고사</h4>
     <p>이름과 날짜를 넣으면 D-day 순서로 정리돼요. 끝난 건 네모를 눌러 체크해요.</p>
