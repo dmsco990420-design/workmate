@@ -522,7 +522,13 @@ function readPeriod() {
 }
 function periodPreview() {
   const ps = periods(readPeriod());
-  $("#periodPreview").innerHTML = ps.map((p) => `${p.n}교시 ${hhmm(p.start)}~${hhmm(p.end)}`).join(" · ") + (ps.lunch ? `<br>점심 ${hhmm(ps.lunch.start)}~${hhmm(ps.lunch.end)}` : "");
+  // 교시마다 한 줄씩, 점심은 그 자리에 끼워서
+  const rows = [];
+  ps.forEach((p) => {
+    rows.push(`<span class="pn">${p.n}교시</span><span>${hhmm(p.start)} ~ ${hhmm(p.end)}</span>`);
+    if (ps.lunch && p.n === +readPeriod().lunchAfter) rows.push(`<span class="pn lunch">점심</span><span class="lunch">${hhmm(ps.lunch.start)} ~ ${hhmm(ps.lunch.end)}</span>`);
+  });
+  $("#periodPreview").innerHTML = `<div class="pgrid">${rows.join("")}</div>`;
 }
 function renderYaja() {
   pills($("#sYaja"), [[true, "해요"], [false, "안 해요"]], draftYaja.on, (v) => { draftYaja.on = v; renderYaja(); });

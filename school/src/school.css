@@ -114,3 +114,19 @@ body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
 
 #yajaMore { display: flex; flex-direction: column; gap: 8px; }
 #sYDays button { height: 28px; }
+
+/* 캐릭터 크기 맞추기: 높이를 똑같이 두고 가로는 그림 비율대로 */
+.chars button .pic { width: 100%; height: 42px; }
+.chars button .pic img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+#walker img { object-position: 50% 100%; }
+
+/* 교시 시간 미리보기: 한 줄에 한 교시 */
+#periodPreview { padding: 10px 14px; }
+.pgrid { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 3px; font-size: 13px; line-height: 1.5; }
+.pgrid .pn { color: var(--sub); }
+.pgrid .lunch { color: var(--ink); border-top: 1px dashed var(--line2); border-bottom: 1px dashed var(--line2); padding: 2px 0; }
+
+/* 야자: 켜기 버튼 · 요일 · 시간 사이 간격 */
+#yajaMore { margin-top: 10px; gap: 12px; }
+#setHigh .sh, #setUni .sh { margin-top: 10px; }
+#setHigh, #setUni { display: flex; flex-direction: column; gap: 10px; }
