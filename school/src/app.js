@@ -152,7 +152,7 @@ function highNow(now) {
   }
   const now_p = ps.find((x) => cur >= x.start && cur < x.end);
   let name, sub;
-  if (now_p) { name = `지금 ${now_p.n}교시`; sub = subj(now_p) || ""; const nx = ps.find((x) => x.n === now_p.n + 1); if (nx) sub += (sub ? " · " : "") + `다음 ${subj(nx) || nx.n + "교시"}`; }
+  if (now_p) { name = `지금 ${now_p.n}교시`; sub = subj(now_p) || ""; const nx = ps.find((x) => x.n === now_p.n + 1); if (nx) sub += (sub ? " · " : "") + (subj(nx) && subj(nx) === subj(now_p) ? "다음도 같은 과목" : `다음 ${subj(nx) || nx.n + "교시"}`); }
   else if (ps.lunch && cur >= ps.lunch.start && cur < ps.lunch.end) { name = "점심시간"; const nx = ps.find((x) => x.start >= ps.lunch.end); sub = nx ? `다음 ${subj(nx) || nx.n + "교시"}` : ""; }
   else { const nx = ps.find((x) => x.start > cur); name = "쉬는 시간"; sub = nx ? `다음 ${nx.n}교시 ${subj(nx)}` : ""; }
   return { ...base, label: goal, big: hm(end - cur), p, name, sub, walk: true };
@@ -332,7 +332,7 @@ const exEdit = addForm("exam", $("#exForm"), $("#exName"), $("#exDate"), exArr, 
 function renderExams() {
   const arr = exArr();
   if (EDIT.exam && EDIT.exam.arr !== arr) setEditing("exam", $("#exForm"), arr, -1);   // 학생 종류를 바꾸면 고치기 취소
-  $("#exName").placeholder = state.mode === "high" ? "모의고사 이름 (예: 6월 모평)" : "시험 이름 (예: 회계원리 기말)";
+  $("#exName").placeholder = state.mode === "high" ? "모의고사 이름" : "시험 이름";
   $("#exGoal").placeholder = state.mode === "high" ? "목표 등급" : "목표";
   dlist($("#exList"), arr, renderExams, (x) => (x.goal ? `목표 ${x.goal} · ` : "") + x.date.slice(5).replace("-", "/"), exEdit);
 }
