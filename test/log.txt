@@ -1,0 +1,9 @@
+ok 취준생 고르기
+ok 사용법 닫기
+ok 지원 추가
+ok 공부 시작
+ok 공시생으로
+ok 시험 일정
+ok 과목
+ok 화면 끝 넣기
+body: tab / exam
