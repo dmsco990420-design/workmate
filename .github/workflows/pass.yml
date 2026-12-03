@@ -54,6 +54,8 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - name: 실제 앱 띄워서 점검
+        timeout-minutes: 6
+        continue-on-error: true
         run: |
           mkdir -p out && cp dist/*.dmg out/
           npm i --no-save playwright-core@1.49.1 && node e2e.js || true

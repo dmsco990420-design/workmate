@@ -11,7 +11,7 @@ const fs = require("fs"), path = require("path");
   } else bin = path.join("dist/win-unpacked", fs.readdirSync("dist/win-unpacked").find((f) => f.endsWith(".exe")));
   if (process.platform === "darwin") {   // 실행 안 될 때 이유 남기기
     const cp = require("child_process"), out = [];
-    const run = (label, cmd, args, env) => { const r = cp.spawnSync(cmd, args, { timeout: 8000, encoding: "utf8", env: Object.assign({}, process.env, env || {}) });
+    const run = (label, cmd, args, env) => { const r = cp.spawnSync(cmd, args, { timeout: 8000, killSignal: "SIGKILL", encoding: "utf8", env: Object.assign({}, process.env, env || {}) });
       out.push(`## ${label}\nstatus=${r.status} signal=${r.signal}\n${(r.stdout || "").slice(-1500)}\n${(r.stderr || "").slice(-3000)}\n${r.error || ""}`); };
     run("verify", "codesign", ["--verify", "--deep", "--strict", "--verbose=2", bin.split("/Contents/")[0]]);
     run("packaged", bin, ["--enable-logging"], { ELECTRON_ENABLE_LOGGING: "1" });
