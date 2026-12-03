@@ -263,7 +263,7 @@ function renderApps() {
   $("#appsSum").textContent = n ? `지원 ${n}곳 · 진행 중 ${on} · 합격 ${ok}` : "";
   if (!n) { ul.innerHTML = `<li class="empty cap">아직 없어요. 위에 회사와 다음 일정 날짜를 넣어 추가해요</li>`; return; }
   const items = state.apps.map((x, i) => ({ x, i, d: x.date ? dayDiff(x.date) : 9999 }))
-    .sort((a, b) => ((a.x.result !== 0) - (b.x.result !== 0)) || (a.d - b.d));
+    .sort((a, b) => (a.x.result - b.x.result) || (a.x.result ? b.d - a.d : a.d - b.d));   // 진행 중 → 합격 → 불합격
   items.forEach(({ x, i, d }) => {
     const li = document.createElement("li");
     li.className = (x.result === 2 ? "done " : "") + (x.result === 1 ? "pass " : "") + (apEdit === i ? "sel" : "");
