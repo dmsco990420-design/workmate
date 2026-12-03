@@ -45,6 +45,7 @@ const DEFAULT = {
   scheds: [], subjects: [], subjStudy: {}, curSubj: "", mocks: [], mockGoal: "",   // mocks: {name, date, score}
   // 공통
   goalHours: 8, plans: {}, study: {}, studyRun: null, alertOn: 1, alerted: {}, motion: "calm",
+  pomo: "off", pomoPhase: null, pomoUntil: 0,   // 뽀모도로: "off" | "25" | "50" · 지금 단계 "focus" | "rest"
   tab: "", pinned: true, theme: "mono", custom: {}, dark: false, font: "corncorn", character: "",
 };
 let state;
@@ -62,6 +63,17 @@ const dayDiff = (dateStr, now = new Date()) => {
 };
 const dLabel = (n) => (n === 0 ? "D-day" : n > 0 ? `D-${n}` : `D+${-n}`);
 const md = (s) => (s ? s.slice(5).replace("-", "/") : "");
+const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(Math.floor(min % 60)).padStart(2, "0")}`;
+const toMin = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+function normTime(v) {
+  const d = String(v).replace(/[^0-9]/g, "");
+  if (!d) return null;
+  let h, m;
+  if (d.length <= 2) { h = +d; m = 0; } else { h = +d.slice(0, d.length - 2); m = +d.slice(-2); }
+  if (h > 23 || m > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 
 /* ═════════ 순공시간 (과목별로도 쌓아요) ═════════ */
 function studySec(now = new Date()) {
@@ -88,37 +100,75 @@ function stopStudy() {
   }
   state.studyRun = null;
 }
+const POMO = { "25": [25, 5], "50": [50, 10] };
+function startStudy(subj) {
+  if (state.studyRun) stopStudy();
+  if (subj) state.curSubj = subj;
+  else if (state.mode === "exam" && !state.curSubj && state.subjects.length) state.curSubj = state.subjects[0].name;
+  state.studyRun = Date.now();
+  if (POMO[state.pomo]) { state.pomoPhase = "focus"; state.pomoUntil = Date.now() + POMO[state.pomo][0] * 60000; }
+}
+function endStudy() { stopStudy(); state.pomoPhase = null; state.pomoUntil = 0; }
+function notify(msg, sec = 8) { say(msg, sec); try { new Notification("합격메이트", { body: msg }); } catch {} }
+// 뽀모도로: 집중이 끝나면 쉬는 시간, 쉬는 시간이 끝나면 다시 집중 (자동)
+function pomoTick(now) {
+  if (!state.pomoPhase || !POMO[state.pomo]) { if (state.pomoPhase && !POMO[state.pomo]) { state.pomoPhase = null; save(); } return; }
+  if (now.getTime() < state.pomoUntil) return;
+  const [f, r] = POMO[state.pomo];
+  if (state.pomoPhase === "focus") {
+    stopStudy(); state.pomoPhase = "rest"; state.pomoUntil = now.getTime() + r * 60000;
+    notify(`${f}분 집중 끝! ${r}분 쉬어요`, 10);
+  } else {
+    state.studyRun = now.getTime(); state.pomoPhase = "focus"; state.pomoUntil = now.getTime() + f * 60000;
+    notify(state.mode === "exam" && state.curSubj ? `다시 집중! ${state.curSubj}` : "다시 집중!", 6);
+  }
+  save(); if (state.tab === "subj") renderSubj();
+}
+// 연속 공부일: 목표를 채운 날이 오늘(또는 어제)까지 며칠 이어졌는지
+function streak(now = new Date()) {
+  const goal = Math.max(0.5, Number(state.goalHours) || 8) * 3600;
+  const d = new Date(ymd(now) + "T00:00"); let n = 0;
+  if (studySec(now) >= goal) n = 1;
+  for (let i = 1; i < 400; i++) { const x = new Date(d); x.setDate(d.getDate() - i); if ((state.study[ymd(x)] || 0) >= goal) n++; else break; }
+  return n;
+}
 function weekSec(now = new Date()) {   // 이번 주(월요일부터) 순공
   const d = new Date(ymd(now) + "T00:00"); const back = (d.getDay() + 6) % 7; let s = 0;
   for (let i = 0; i <= back; i++) { const x = new Date(d); x.setDate(d.getDate() - i); s += i === 0 ? studySec(now) : (state.study[ymd(x)] || 0); }
   return s;
 }
 function hm(sec) { sec = Math.max(0, sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return `${h}<small>시간</small>${String(m).padStart(2, "0")}<small>분</small>`; }
-const hmText = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h}시간 ${m}분` : `${m}분`; };
+const hmText = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`; };
 
 /* ═════════ 가장 가까운 D-day ═════════ */
 function dItems() {
   if (state.mode === "job") return [
     ...state.deadlines.filter((x) => !x.done).map((x) => ({ name: x.name, date: x.date })),
     ...state.certs.filter((x) => !x.done).map((x) => ({ name: x.name, date: x.date })),
-    ...state.apps.filter((x) => x.result === 0 && x.date).map((x) => ({ name: `${x.name} ${STAGES[x.stage]}`, date: x.date })),
+    ...state.apps.filter((x) => x.result === 0 && x.date).map((x) => ({ name: `${x.name} ${STAGES[x.stage]}`, date: x.date, time: x.time })),
   ];
   return state.scheds.filter((x) => !x.done).map((x) => ({ name: x.name, date: x.date }));
 }
 function nearestD(now = new Date()) {
-  return dItems().map((x) => ({ ...x, d: dayDiff(x.date, now) })).filter((x) => x.d >= 0).sort((a, b) => a.d - b.d)[0];
+  return dItems().map((x) => ({ ...x, d: dayDiff(x.date, now) })).filter((x) => x.d >= 0 && !(x.d === 0 && x.time && toMin(x.time) < now.getHours() * 60 + now.getMinutes()))
+    .sort((a, b) => (a.d - b.d) || (toMin(a.time || "23:59") - toMin(b.time || "23:59")))[0];
 }
 
 /* ═════════ 메인 카드 (1초마다) ═════════ */
 function tick() {
   if (!state.mode) return;
-  const now = new Date(), st = studySec(now), goal = Math.max(0.5, Number(state.goalHours) || 8) * 3600;
+  const now = new Date();
+  pomoTick(now);
+  const st = studySec(now), goal = Math.max(0.5, Number(state.goalHours) || 8) * 3600;
   const p = Math.max(0, Math.min(100, (st / goal) * 100));
-  $("#phase").textContent = st >= goal ? "오늘 순공 · 목표 달성!" : "오늘 순공";
+  const sk = streak(now), left = state.pomoUntil - now.getTime();
+  $("#phase").textContent = state.pomoPhase === "rest" ? `쉬는 시간 · ${mmss(left)} 남음`
+    : state.pomoPhase === "focus" ? `오늘 순공 · 집중 ${mmss(left)} 남음`
+    : `오늘 순공${st >= goal ? " · 목표 달성!" : ""}${sk >= 2 ? ` · 연속 ${sk}일` : ""}`;
   $("#remain").innerHTML = hm(st);
   const nd = nearestD(now);
   $("#nowName").textContent = nd ? `${nd.name} ${dLabel(nd.d)}` : (state.mode === "job" ? "마감 일정을 넣어 보세요" : "시험 일정을 넣어 보세요");
-  $("#nowSub").textContent = nd ? md(nd.date) + ` (${DOW[new Date(nd.date + "T00:00").getDay()]})` : "";
+  $("#nowSub").textContent = nd ? md(nd.date) + ` (${DOW[new Date(nd.date + "T00:00").getDay()]})` + (nd.time ? ` ${nd.time}` : "") : "";
   $("#tLeft").textContent = "0시간"; $("#tRight").textContent = `목표 ${Number(state.goalHours) || 8}시간`;
   $("#trackFill").style.width = p + "%";
   $("#walker").dataset.p = p;
@@ -128,22 +178,34 @@ function tick() {
   const rb = $("#runBtn");
   $("#earnCap").textContent = "이번 주 순공" + (state.studyRun ? " · 공부 중" : "");
   $("#earned").innerHTML = hm(weekSec(now));
-  rb.textContent = state.studyRun ? "공부 멈춤" : "공부 시작"; rb.classList.toggle("run", !!state.studyRun);
+  rb.textContent = state.studyRun ? "공부 멈춤" : state.pomoPhase === "rest" ? "그만하기" : "공부 시작"; rb.classList.toggle("run", !!state.studyRun || state.pomoPhase === "rest");
   if (state.mode === "exam") $("#earnSide").textContent = state.curSubj ? `과목 · ${state.curSubj}` : "";
   else { const on = state.apps.filter((a) => a.result === 0).length; $("#earnSide").textContent = state.apps.length ? `진행 중 ${on}곳` : ""; }
   if (state.tab === "subj" && !$("#p-subj").hidden && state.studyRun) renderSubj(true);
+  // 과목 목표를 채우면 한 번 알려줘요
+  if (state.mode === "exam" && state.studyRun && state.curSubj) {
+    const sj = state.subjects.find((x) => x.name === state.curSubj);
+    if (sj && sj.goal && subjSec(sj.name, now) >= sj.goal * 3600) {
+      const id = `${ymd(now)} subj ${sj.name}`;
+      if (!state.alerted[id]) { state.alerted[id] = 1; save(); notify(`${sj.name} 오늘 목표 ${hmText(sj.goal * 3600)} 달성!`, 8); }
+    }
+  }
+  if (!$("#weekSheet").hidden && state.studyRun) renderWeek();
   checkAlerts(now);
   placeBubble();
 }
 $("#runBtn").onclick = () => {
   const now = new Date();
-  if (state.studyRun) { stopStudy(); say(`오늘 순공 ${hmText(studySec(now))}!`, 5); }
+  if (state.studyRun || state.pomoPhase) { endStudy(); say(`오늘 순공 ${hmText(studySec(now))}!`, 5); }
   else {
-    if (state.mode === "exam" && !state.curSubj && state.subjects.length) state.curSubj = state.subjects[0].name;
-    state.studyRun = Date.now(); say(state.mode === "exam" && state.curSubj ? `${state.curSubj} 시작! 화이팅` : "집중 시작! 화이팅", 4);
+    startStudy();
+    const pm = POMO[state.pomo] ? ` (${POMO[state.pomo][0]}분 집중)` : "";
+    say((state.mode === "exam" && state.curSubj ? `${state.curSubj} 시작!` : "집중 시작!") + pm, 4);
   }
   save(); tick(); if (state.tab === "subj") renderSubj();
 };
+// 이번 주 순공을 누르면 요일별 그래프
+$("#earned").onclick = $("#earnCap").onclick = () => openWeek();
 setInterval(tick, 1000);
 
 /* ═════════ D-day 알림 (오늘 · 내일, 하루 한 번) ═════════ */
@@ -158,6 +220,15 @@ function checkAlerts(now) {
     say(msg, 30);
     try { new Notification("합격메이트", { body: msg }); } catch {}
   });
+  if (state.mode === "job") {
+    const cur = now.getHours() * 60 + now.getMinutes();
+    state.apps.filter((a) => a.result === 0 && a.time && a.date === key).forEach((a) => {
+      const t = toMin(a.time), id = `${key} 1h ${a.name} ${a.time}`;
+      if (state.alerted[id] || !(cur >= t - 60 && cur < t)) return;
+      state.alerted[id] = 1; save();
+      notify(`${t - cur}분 뒤 ${a.name} ${STAGES[a.stage]} (${a.time})`, 60);
+    });
+  }
   const old = ymd(new Date(now.getTime() - 14 * 86400000));
   for (const k of Object.keys(state.alerted)) if (k.slice(0, 10) < old) delete state.alerted[k];
 }
@@ -256,7 +327,6 @@ const ceEdit = addForm("cert", $("#ceForm"), $("#ceName"), $("#ceDate"), () => s
 const renderCert = () => dlist($("#ceList"), state.certs, renderCert, (x) => (x.goal ? `목표 ${x.goal} · ` : "") + md(x.date), ceEdit);
 
 /* ═════════ 지원 현황 (취준생) ═════════ */
-let apEdit = -1;
 function renderApps() {
   const ul = $("#appList"); ul.innerHTML = "";
   const n = state.apps.length, on = state.apps.filter((a) => a.result === 0).length, ok = state.apps.filter((a) => a.result === 1).length;
@@ -266,45 +336,69 @@ function renderApps() {
     .sort((a, b) => (a.x.result - b.x.result) || (a.x.result ? b.d - a.d : a.d - b.d));   // 진행 중 → 합격 → 불합격
   items.forEach(({ x, i, d }) => {
     const li = document.createElement("li");
-    li.className = (x.result === 2 ? "done " : "") + (x.result === 1 ? "pass " : "") + (apEdit === i ? "sel" : "");
+    li.className = (x.result === 2 ? "done " : "") + (x.result === 1 ? "pass " : "") + (appOpen === i ? "sel" : "");
+    const pill = x.result !== 0 || !x.date ? "-" : d === 0 && x.time ? x.time : d === 1 && x.time ? `내일 ${x.time}` : dLabel(d);
     li.innerHTML = `<span class="nm"></span><button class="stg"></button><button class="res r${x.result}"></button>`
-      + `<span class="pill ${d <= 3 && d >= 0 && x.result === 0 ? "hot" : ""}">${x.result !== 0 || !x.date ? "-" : dLabel(d)}</span><button class="del">삭제</button>`;
-    li.querySelector(".nm").innerHTML = `${escapeHtml(x.name)}${x.role ? `<small> ${escapeHtml(x.role)}</small>` : ""}`;
-    li.querySelector(".nm").title = "눌러서 고치기";
+      + `<span class="pill ${d <= 3 && d >= 0 && x.result === 0 ? "hot" : ""}">${pill}</span>`;
+    li.querySelector(".nm").innerHTML = `${escapeHtml(x.name)}${x.role ? `<small> ${escapeHtml(x.role)}</small>` : ""}${x.memo ? `<small class="memo"> 메모</small>` : ""}`;
+    li.querySelector(".nm").title = "눌러서 자세히 (메모 · 시간)";
     li.querySelector(".stg").textContent = STAGES[x.stage]; li.querySelector(".res").textContent = RESULTS[x.result];
     li.querySelector(".stg").onclick = () => { x.stage = (x.stage + 1) % STAGES.length; save(); renderApps(); tick(); };
     li.querySelector(".res").onclick = () => {
       x.result = (x.result + 1) % RESULTS.length; save(); renderApps(); tick();
       if (x.result === 1) say(`${x.name} ${STAGES[x.stage]} 합격 축하해요!`, 8);
     };
-    li.querySelector(".del").onclick = () => { if (apEdit === i) apCancel(); state.apps.splice(i, 1); save(); renderApps(); tick(); };
-    li.querySelector(".nm").onclick = () => {
-      if (apEdit === i) return apCancel();
-      apEdit = i; $("#apCo").value = x.name; $("#apRole").value = x.role || ""; $("#apDate").value = x.date || "";
-      setEditing("app", $("#appForm"), state.apps, i); renderApps(); $("#apCo").focus();
-    };
+    li.querySelector(".nm").onclick = () => openApp(i);
     ul.appendChild(li);
   });
 }
-function apCancel() { apEdit = -1; setEditing("app", $("#appForm"), state.apps, -1); $("#appForm").reset(); renderApps(); }
-$("#appForm").addEventListener("editend", () => { apEdit = -1; renderApps(); });
 $("#appForm").onsubmit = (e) => {
   e.preventDefault();
   const name = $("#apCo").value.trim(); if (!name) { say("회사 이름을 넣어주세요", 3); return; }
-  const item = { name, role: $("#apRole").value.trim(), date: $("#apDate").value };
-  if (apEdit >= 0) { Object.assign(state.apps[apEdit], item); say(`${name} 고쳤어요`, 3); apEdit = -1; setEditing("app", $("#appForm"), state.apps, -1); }
-  else state.apps.push(Object.assign(item, { stage: 0, result: 0 }));
+  state.apps.push({ name, role: $("#apRole").value.trim(), date: $("#apDate").value, time: "", memo: "", stage: 0, result: 0 });
   save(); $("#appForm").reset(); renderApps(); tick();
 };
+// 회사 자세히 창
+let appOpen = -1;
+function openApp(i) {
+  const x = state.apps[i]; if (!x) return;
+  appOpen = i; closeSheets("appSheet"); $("#btnHelp").classList.remove("on");
+  $("#asTitle").textContent = `${x.name} · ${STAGES[x.stage]} · ${RESULTS[x.result]}`;
+  $("#asCo").value = x.name; $("#asRole").value = x.role || ""; $("#asDate").value = x.date || ""; $("#asTime").value = x.time || ""; $("#asMemo").value = x.memo || "";
+  $("#asDel").textContent = "삭제"; $("#asDel").classList.remove("arm");
+  $("#appSheet").hidden = false; renderApps();
+}
+function closeApp() { $("#appSheet").hidden = true; appOpen = -1; renderApps(); }
+$("#asCancel").onclick = closeApp;
+$("#asSave").onclick = () => {
+  const x = state.apps[appOpen]; if (!x) return closeApp();
+  const name = $("#asCo").value.trim(); if (!name) { say("회사 이름을 넣어주세요", 3); return; }
+  const tv = $("#asTime").value.trim(), t = tv ? normTime(tv) : "";
+  if (tv && !t) { say("시간은 1430처럼 넣어주세요", 3); return; }
+  Object.assign(x, { name, role: $("#asRole").value.trim(), date: $("#asDate").value, time: t || "", memo: $("#asMemo").value });
+  save(); closeApp(); tick(); say(`${name} 저장했어요`, 3);
+};
+// 삭제는 한 번 더 눌러야 지워져요
+$("#asDel").onclick = () => {
+  const b = $("#asDel");
+  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "한 번 더 누르면 삭제"; return; }
+  state.apps.splice(appOpen, 1); save(); closeApp(); tick();
+};
+$("#asTime").onblur = () => { const t = normTime($("#asTime").value); if (t) $("#asTime").value = t; };
 
 /* ═════════ 과목별 공부 시간 (공시생 · 고시생) ═════════ */
+// 막대: 목표가 있으면 목표까지 얼마나 찼는지, 없으면 오늘 가장 많이 한 과목 기준
+function subjBar(sec, s, max) { return s.goal ? Math.min(100, sec / (s.goal * 3600) * 100) : sec / max * 100; }
+function subjText(sec, s) { return s.goal ? `${hmText(sec)} / ${hmText(s.goal * 3600)}` : hmText(sec); }
+let goalEditing = -1;
 function renderSubj(onlyTimes) {
   const ul = $("#subjList"), now = new Date();
   const secs = state.subjects.map((s) => subjSec(s.name, now)), max = Math.max(1800, ...secs);
   const total = secs.reduce((a, b) => a + b, 0);
-  $("#subjSum").textContent = state.subjects.length ? `오늘 과목 합계 ${hmText(total)}` : "";
-  if (onlyTimes && ul.children.length === state.subjects.length) {
-    [...ul.children].forEach((li, i) => { li.querySelector(".t").textContent = hmText(secs[i]); li.querySelector(".bar i").style.width = (secs[i] / max * 100) + "%"; });
+  const withGoal = state.subjects.filter((s) => s.goal), doneN = withGoal.filter((s) => subjSec(s.name, now) >= s.goal * 3600).length;
+  $("#subjSum").textContent = state.subjects.length ? `오늘 과목 합계 ${hmText(total)}` + (withGoal.length ? ` · 목표 달성 ${doneN} / ${withGoal.length}` : "") : "";
+  if (onlyTimes && ul.children.length === state.subjects.length && goalEditing < 0) {
+    [...ul.children].forEach((li, i) => { const s = state.subjects[i]; li.querySelector(".t").textContent = subjText(secs[i], s); li.querySelector(".bar i").style.width = subjBar(secs[i], s, max) + "%"; li.classList.toggle("met", !!s.goal && secs[i] >= s.goal * 3600); });
     return;
   }
   ul.innerHTML = "";
@@ -312,18 +406,32 @@ function renderSubj(onlyTimes) {
   state.subjects.forEach((s, i) => {
     const li = document.createElement("li");
     const running = state.studyRun && state.curSubj === s.name;
-    li.className = (state.curSubj === s.name ? "cur " : "") + (running ? "run" : "");
-    li.innerHTML = `<button class="sn"></button><span class="bar"><i></i></span><span class="t cap"></span><button class="del">삭제</button>`;
+    li.className = (state.curSubj === s.name ? "cur " : "") + (running ? "run " : "") + (s.goal && secs[i] >= s.goal * 3600 ? "met" : "");
+    li.innerHTML = `<button class="sn"></button><span class="bar"><i></i></span><button class="t cap"></button><button class="del">삭제</button>`;
     li.querySelector(".sn").textContent = (running ? "● " : "") + s.name;
-    li.querySelector(".t").textContent = hmText(secs[i]);
-    li.querySelector(".bar i").style.width = (secs[i] / max * 100) + "%";
+    li.querySelector(".t").textContent = subjText(secs[i], s);
+    li.querySelector(".t").title = "눌러서 하루 목표 바꾸기";
+    li.querySelector(".bar i").style.width = subjBar(secs[i], s, max) + "%";
     li.querySelector(".sn").onclick = () => {
-      if (running) { stopStudy(); say(`${s.name} ${hmText(subjSec(s.name))}`, 4); }
-      else { if (state.studyRun) stopStudy(); state.curSubj = s.name; state.studyRun = Date.now(); say(`${s.name} 시작!`, 3); }
+      if (running) { endStudy(); say(`${s.name} ${hmText(subjSec(s.name))}`, 4); }
+      else { startStudy(s.name); say(`${s.name} 시작!` + (POMO[state.pomo] ? ` (${POMO[state.pomo][0]}분 집중)` : ""), 3); }
       save(); renderSubj(); tick();
     };
+    // 시간 글자를 누르면 그 자리에서 목표(시간) 고치기
+    li.querySelector(".t").onclick = () => {
+      goalEditing = i;
+      const inp = document.createElement("input"); inp.className = "goalIn"; inp.inputMode = "decimal"; inp.placeholder = "목표 시간"; inp.value = s.goal || "";
+      li.querySelector(".t").replaceWith(inp); inp.focus(); inp.select();
+      const done = (ok) => {
+        if (goalEditing !== i) return; goalEditing = -1;
+        if (ok) { const v = parseFloat(inp.value); if (v > 0 && v <= 18) s.goal = v; else delete s.goal; save(); }
+        renderSubj();
+      };
+      inp.onkeydown = (e) => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); };
+      inp.onblur = () => done(true);
+    };
     li.querySelector(".del").onclick = () => {
-      if (running) stopStudy();
+      if (running) endStudy();
       state.subjects.splice(i, 1); if (state.curSubj === s.name) state.curSubj = ""; save(); renderSubj(); tick();
     };
     ul.appendChild(li);
@@ -332,52 +440,125 @@ function renderSubj(onlyTimes) {
 $("#subjForm").onsubmit = (e) => {
   e.preventDefault(); const v = $("#subjName").value.trim(); if (!v) return;
   if (state.subjects.some((s) => s.name === v)) { say("이미 있는 과목이에요", 3); return; }
-  state.subjects.push({ name: v }); if (!state.curSubj) state.curSubj = v; save(); $("#subjName").value = ""; renderSubj(); tick();
+  const g = parseFloat($("#subjGoal").value), item = { name: v }; if (g > 0 && g <= 18) item.goal = g;
+  state.subjects.push(item); if (!state.curSubj) state.curSubj = v; save(); $("#subjForm").reset(); renderSubj(); tick();
 };
 
 /* ═════════ 모의고사 점수 (공시생 · 고시생) ═════════ */
 let mkEdit = -1;
+const r1 = (n) => Math.round(n * 10) / 10;
+// 점수 칸: 과목별 시간에 넣은 과목 + 이미 기록한 과목
+function mockSubjects() {
+  const names = state.subjects.map((s) => s.name);
+  state.mocks.forEach((m) => Object.keys(m.subs || {}).forEach((k) => names.includes(k) || names.push(k)));
+  return names;
+}
+let mkSubsOpen = false;
+function renderMkSubs(vals = {}) {
+  const box = $("#mkSubs"), names = mockSubjects(); box.innerHTML = "";
+  if (Object.keys(vals).length) mkSubsOpen = true;
+  if (!names.length) { box.innerHTML = `<span class="cap">과목별 시간 탭에 과목을 넣으면 과목별 점수도 적을 수 있어요</span>`; return; }
+  const tg = document.createElement("button"); tg.type = "button"; tg.className = "subTg cap";
+  tg.textContent = mkSubsOpen ? "과목별 점수 접기" : "+ 과목별 점수 넣기 (선택)";
+  tg.onclick = () => { const keep = {}; box.querySelectorAll("input").forEach((i) => i.value && (keep[i.dataset.subj] = i.value)); mkSubsOpen = !mkSubsOpen; renderMkSubs(keep); };
+  box.appendChild(tg);
+  if (!mkSubsOpen) return;
+  names.forEach((n) => {
+    const l = document.createElement("label"); l.innerHTML = `<span></span><input inputmode="decimal">`;
+    l.querySelector("span").textContent = n; const inp = l.querySelector("input"); inp.dataset.subj = n; inp.value = vals[n] ?? "";
+    box.appendChild(l);
+  });
+}
 function renderMock() {
   const ul = $("#mockList"); ul.innerHTML = "";
   const items = state.mocks.map((x, i) => ({ x, i })).sort((a, b) => (b.x.date || "").localeCompare(a.x.date || ""));
   const last = items[0]?.x, goal = parseFloat(state.mockGoal);
   $("#mockLast").textContent = last ? String(last.score) : "-";
   $("#mockGoal").value = state.mockGoal || "";
-  $("#mockGoalMsg").textContent = last && goal ? (last.score >= goal ? "목표 달성!" : `${Math.round((goal - last.score) * 10) / 10}점 남음`) : "";
+  $("#mockGoalMsg").textContent = last && goal ? (last.score >= goal ? "목표 달성!" : `${r1(goal - last.score)}점 남음`) : "";
+  // 과목 평균 · 가장 약한 과목
+  const sum = {}, cnt = {};
+  state.mocks.forEach((m) => Object.entries(m.subs || {}).forEach(([k, v]) => { sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; }));
+  const avg = Object.keys(sum).map((k) => [k, r1(sum[k] / cnt[k])]);
+  if (avg.length) {
+    const weak = avg.slice().sort((a, b) => a[1] - b[1])[0];
+    $("#mockSubSum").innerHTML = avg.length > 1 ? `가장 약한 과목 <b>${escapeHtml(weak[0])}</b> · 평균 ${weak[1]}점` : `${escapeHtml(avg[0][0])} 평균 ${avg[0][1]}점`;
+    $("#mockSubSum").title = "과목 평균 · " + avg.map(([k, v]) => `${k} ${v}`).join(" · ");
+  } else $("#mockSubSum").textContent = "";
+  if (mkEdit < 0) renderMkSubs();
   if (!items.length) { ul.innerHTML = `<li class="empty cap">이름, 날짜, 점수를 넣어 기록해요</li>`; return; }
   items.forEach(({ x, i }, k) => {
-    const prev = items[k + 1]?.x, diff = prev ? Math.round((x.score - prev.score) * 10) / 10 : null;
+    const prev = items[k + 1]?.x, diff = prev ? r1(x.score - prev.score) : null;
     const li = document.createElement("li"); li.className = mkEdit === i ? "sel" : "";
     li.innerHTML = `<span class="nm"></span><span class="ex cap"></span><span class="pill">${x.score}점</span><span class="df cap"></span><button class="del">삭제</button>`;
     li.querySelector(".nm").textContent = x.name; li.querySelector(".nm").title = "눌러서 고치기";
     li.querySelector(".ex").textContent = md(x.date);
     li.querySelector(".df").textContent = diff == null ? "" : diff > 0 ? `▲${diff}` : diff < 0 ? `▼${-diff}` : "-";
     li.querySelector(".df").classList.toggle("up", diff > 0);
+    const subs = Object.entries(x.subs || {});
+    if (subs.length) {
+      const lo = Math.min(...subs.map((e) => e[1]));
+      const d = document.createElement("div"); d.className = "subs cap";
+      d.innerHTML = subs.map(([n, v]) => `<span class="${v === lo && subs.length > 1 ? "lo" : ""}">${escapeHtml(n)} ${v}</span>`).join(" · ");
+      li.appendChild(d);
+    }
     li.querySelector(".del").onclick = () => { if (mkEdit === i) mkCancel(); state.mocks.splice(i, 1); save(); renderMock(); };
     li.querySelector(".nm").onclick = () => {
       if (mkEdit === i) return mkCancel();
-      mkEdit = i; $("#mkName").value = x.name; $("#mkDate").value = x.date || ""; $("#mkScore").value = x.score;
-      setEditing("mock", $("#mockForm"), state.mocks, i); renderMock(); $("#mkName").focus();
+      mkEdit = i; $("#mkName").value = x.name; $("#mkDate").value = x.date || ""; $("#mkScore").value = x.scoreAuto ? "" : x.score;
+      setEditing("mock", $("#mockForm"), state.mocks, i); renderMkSubs(x.subs || {}); renderMock(); $("#mkName").focus();
     };
     ul.appendChild(li);
   });
 }
-function mkCancel() { mkEdit = -1; setEditing("mock", $("#mockForm"), state.mocks, -1); $("#mockForm").reset(); renderMock(); }
-$("#mockForm").addEventListener("editend", () => { mkEdit = -1; renderMock(); });
+function mkCancel() { mkEdit = -1; mkSubsOpen = false; setEditing("mock", $("#mockForm"), state.mocks, -1); $("#mockForm").reset(); renderMkSubs(); renderMock(); }
+$("#mockForm").addEventListener("editend", () => { mkEdit = -1; renderMkSubs(); renderMock(); });
 $("#mockForm").onsubmit = (e) => {
   e.preventDefault();
-  const name = $("#mkName").value.trim(), score = parseFloat($("#mkScore").value);
+  const subs = {};
+  document.querySelectorAll("#mkSubs input").forEach((inp) => { const v = parseFloat(inp.value); if (!isNaN(v)) subs[inp.dataset.subj] = v; });
+  const name = $("#mkName").value.trim(), vals = Object.values(subs);
+  let score = parseFloat($("#mkScore").value), auto = false;
+  if (isNaN(score) && vals.length) { score = r1(vals.reduce((a, b) => a + b, 0) / vals.length); auto = true; }   // 총점이 없으면 과목 평균
   if (!name || isNaN(score)) { say("이름과 점수를 넣어주세요", 3); return; }
-  const item = { name, date: $("#mkDate").value || ymd(new Date()), score };
-  if (mkEdit >= 0) { Object.assign(state.mocks[mkEdit], item); mkEdit = -1; setEditing("mock", $("#mockForm"), state.mocks, -1); say(`${name} 고쳤어요`, 3); }
+  const item = { name, date: $("#mkDate").value || ymd(new Date()), score, subs };
+  if (auto) item.scoreAuto = true;
+  if (mkEdit >= 0) { const it = state.mocks[mkEdit]; delete it.scoreAuto; Object.assign(it, item); mkEdit = -1; setEditing("mock", $("#mockForm"), state.mocks, -1); say(`${name} 고쳤어요`, 3); }
   else {
     const prev = [...state.mocks].sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
     state.mocks.push(item);
-    if (prev && score > prev.score) say(`지난번보다 ${Math.round((score - prev.score) * 10) / 10}점 올랐어요!`, 6);
+    if (prev && score > prev.score) say(`지난번보다 ${r1(score - prev.score)}점 올랐어요!`, 6);
   }
-  save(); $("#mockForm").reset(); renderMock();
+  mkSubsOpen = false; save(); $("#mockForm").reset(); renderMkSubs(); renderMock();
 };
 $("#mockGoal").oninput = (e) => { state.mockGoal = e.target.value.replace(/[^0-9.]/g, ""); save(); renderMock(); };
+
+/* ═════════ 주간 순공 그래프 ═════════ */
+let wkOffset = 0;   // 0 = 이번 주, -1 = 지난주
+function openWeek() { wkOffset = 0; closeSheets("weekSheet"); $("#btnHelp").classList.remove("on"); $("#weekSheet").hidden = false; renderWeek(); }
+function renderWeek() {
+  const now = new Date(), today = ymd(now), goalH = Math.max(0.5, Number(state.goalHours) || 8);
+  const mon = new Date(ymd(now) + "T00:00"); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) + wkOffset * 7);
+  const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const k = ymd(d); return { k, d, sec: k === today ? studySec(now) : (state.study[k] || 0), future: k > today }; });
+  const total = days.reduce((a, x) => a + x.sec, 0), past = days.filter((x) => !x.future), met = past.filter((x) => x.sec >= goalH * 3600).length;
+  $("#wkTitle").textContent = wkOffset === 0 ? "이번 주 순공" : wkOffset === -1 ? "지난주 순공" : `${md(days[0].k)} 주 순공`;
+  $("#wkSum").textContent = `합계 ${hmText(total)} · 하루 평균 ${hmText(past.length ? total / past.length : 0)} · 목표 달성 ${met}일`;
+  const maxH = Math.max(goalH, ...days.map((x) => x.sec / 3600)) * 1.08;
+  $("#wkChart").innerHTML = `<div class="goalLine"><span class="cap">목표 ${goalH}시간</span></div>` + days.map((x) => {
+    const h = x.sec / 3600, label = x.future ? "" : h >= 1 ? `${Math.round(h * 10) / 10}` : x.sec >= 60 ? `${Math.floor(x.sec / 60)}분` : "";
+    return `<div class="wcol ${x.k === today ? "today" : ""} ${x.future ? "fut" : ""} ${h >= goalH ? "met" : ""}"><span class="wv cap">${label}</span><span class="wb"><i style="height:${h / maxH * 100}%"></i></span><span class="wd cap">${DOW[x.d.getDay()]}</span></div>`;
+  }).join("");
+  // 목표선: 실제 막대 칸 높이에 맞춰 놓기
+  const wb = $("#wkChart .wb");
+  if (wb) { const col = wb.parentElement, bottom = col.offsetTop + wb.offsetTop + wb.offsetHeight;
+    $("#wkChart .goalLine").style.top = (bottom - wb.offsetHeight * (goalH / maxH)) + "px"; }
+  $("#wkNext").disabled = wkOffset >= 0;
+  const sk = streak(now);
+  $("#wkStreak").textContent = sk ? `목표를 채운 날이 ${sk}일 연속이에요` : `하루 목표 ${goalH}시간을 채우면 연속 기록이 시작돼요`;
+}
+$("#wkPrev").onclick = () => { wkOffset--; renderWeek(); };
+$("#wkNext").onclick = () => { if (wkOffset < 0) wkOffset++; renderWeek(); };
+$("#wkDone").onclick = () => ($("#weekSheet").hidden = true);
 
 /* ═════════ 오늘 할 일 · 오늘 계획 ═════════ */
 function todayPlans() { const k = ymd(new Date()); return (state.plans[k] = state.plans[k] || []); }
@@ -404,14 +585,14 @@ $("#planForm").onsubmit = (e) => {
 
 /* ═════════ 고르기 · 설정 ═════════ */
 function setMode(m) {
-  if (state.studyRun && state.mode !== m) stopStudy();
+  if ((state.studyRun || state.pomoPhase) && state.mode !== m) endStudy();
   state.mode = m; state.tab = ""; save();
   document.body.dataset.mode = m;
   buildTabs(); setTab(""); tick();
 }
 document.querySelectorAll(".pickBtn").forEach((b) => (b.onclick = () => { $("#pick").hidden = true; setMode(b.dataset.mode); setTimeout(() => $("#btnHelp").click(), 300); }));
 
-let draftMode, draftAlert, draftMotion;
+let draftMode, draftAlert, draftMotion, draftPomo;
 function pills(box, opts, cur, onPick) {
   box.innerHTML = "";
   opts.forEach(([v, label]) => {
@@ -428,6 +609,8 @@ function openSettings() {
   draftMotion = state.motion || "calm";
   pills($("#sMotion"), [["calm", "천천히"], ["off", "멈춤"]], draftMotion, (v) => (draftMotion = v));
   $("#sGoal").value = state.goalHours;
+  draftPomo = state.pomo || "off";
+  pills($("#sPomo"), [["off", "그냥"], ["25", "25분·5분"], ["50", "50분·10분"]], draftPomo, (v) => (draftPomo = v));
   renderChars(); $("#charMsg").textContent = ""; closeSheets("settings"); $("#btnHelp").classList.remove("on");
   $("#settings").hidden = false;
 }
@@ -435,6 +618,7 @@ $("#btnSettings").onclick = () => ($("#settings").hidden ? openSettings() : ($("
 $("#sCancel").onclick = () => ($("#settings").hidden = true);
 $("#sSave").onclick = () => {
   state.alertOn = draftAlert; state.motion = draftMotion || "calm"; walkerFrame = 0; drawWalker();
+  if ((draftPomo || "off") !== state.pomo) { state.pomo = draftPomo || "off"; if (state.pomoPhase) { endStudy(); say("공부 방식을 바꿔서 타이머를 멈췄어요", 4); } }
   const g = parseFloat($("#sGoal").value); if (g > 0 && g <= 24) state.goalHours = g;
   const changed = draftMode !== state.mode;
   save(); $("#settings").hidden = true;
@@ -714,7 +898,10 @@ $("#btnHome").onclick = () => {
 };
 
 /* ═════════ 사용법 ═════════ */
-function closeSheets(except) { ["settings", "colors", "help"].forEach((id) => { if (id !== except) $("#" + id).hidden = true; }); }
+function closeSheets(except) {
+  ["settings", "colors", "help", "appSheet", "weekSheet"].forEach((id) => { if (id !== except) $("#" + id).hidden = true; });
+  if (except !== "appSheet" && appOpen >= 0) { appOpen = -1; if (state.tab === "apps") renderApps(); }
+}
 $("#btnHelp").onclick = () => { const h = $("#help"); closeSheets("help"); h.hidden = !h.hidden; $("#btnHelp").classList.toggle("on", !h.hidden); };
 $("#hDone").onclick = () => { $("#help").hidden = true; $("#btnHelp").classList.remove("on"); };
 
@@ -742,11 +929,11 @@ if (bridge.getAutoStart) { bridge.getAutoStart().then(renderAuto); bridge.onAuto
 // 탭에는 "퇴근까지" + "371분"처럼 남은 분으로
 // 화면 끝 탭은 폭이 좁아서 짧게 줄여요 ("회계원리 끝까지" → "수업 끝", "5교시 끝까지" → "5교시 끝")
 function shortTabLabel(ph) {
-  if (/순공/.test(ph)) return "오늘 순공";
-  return ph.length > 6 ? ph.slice(0, 6) : ph;
+  if (/쉬는 시간/.test(ph)) return "쉬는 시간";
+  return "오늘 순공";
 }
 function updateTab() {
-  const ph = $("#phase").textContent.split("·").pop().trim();
+  const ph = $("#phase").textContent;
   const t = $("#remain").textContent;
   const h = (t.match(/(\d+)\s*시간/) || [])[1], m = (t.match(/(\d+)\s*분/) || [])[1];
   const lab = shortTabLabel(ph);

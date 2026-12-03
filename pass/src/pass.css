@@ -198,3 +198,42 @@ html.web body.folded { height: auto; }
 #mockList .df.up { color: var(--ink); }
 #mockList .ex { flex: none; }
 #mockGoal { width: 38px; }
+/* 이번 주 순공 누르기 */
+#earned, #earnCap { cursor: pointer; }
+/* 회사 자세히 */
+.dlist.apps .nm small.memo { color: var(--ink); font-size: 10.5px; }
+#appSheet textarea { border: 1px solid var(--line2); border-radius: 8px; padding: 8px; font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); resize: vertical; line-height: 1.6; }
+.btns button.left { margin-right: auto; }
+.btns button.ghost.arm { color: var(--ink); border-color: var(--ink); }
+/* 과목 목표 */
+#subjList .t { width: auto; min-width: 54px; color: var(--sub); white-space: nowrap; text-align: right; font-size: 11.5px; }
+#subjList li.met .t { color: var(--ink); }
+#subjList .goalIn { width: 96px; flex: none; border: 0; border-bottom: 1px solid var(--line2); text-align: right; font-size: 12px; padding: 2px 0; }
+#subjForm .short { width: 70px; }
+/* 모의고사 과목별 점수 */
+#mockSubSum { line-height: 1.6; padding-bottom: 6px; }
+#mockSubSum b { color: var(--ink); font-weight: normal; text-decoration: underline; text-underline-offset: 3px; }
+#mkSubs { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: flex-end; padding: 6px 0 8px; border-bottom: 1px solid var(--line); }
+#mkSubs > .cap { flex-basis: 100%; }
+#mkSubs .subTg { text-align: left; flex-basis: 100%; color: var(--sub); }
+#mkSubs label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--sub); }
+#mkSubs input { width: 38px; border: 0; border-bottom: 1px solid var(--line2); text-align: center; padding: 2px 0; font-size: 12.5px; }
+#mockList li { flex-wrap: wrap; }
+#mockList .subs { flex-basis: 100%; margin-top: -3px; }
+#mockList .subs .lo { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+/* 주간 그래프 */
+.weekHead { display: flex; align-items: center; justify-content: space-between; }
+.wkNav { display: flex; gap: 4px; }
+.wkNav button { font-size: 12px; height: 24px; padding: 1px 10px 0; border-radius: 12px; border: 1px solid var(--line2); color: var(--sub); }
+.wkNav button:disabled { opacity: .35; }
+#wkChart { position: relative; display: flex; gap: 6px; height: 210px; padding-top: 18px; }
+.wcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; z-index: 1; }
+.wcol .wv { height: 14px; font-size: 10.5px; }
+.wcol .wb { flex: 1; width: 100%; max-width: 26px; display: flex; align-items: flex-end; background: var(--g2); border-radius: 6px; overflow: hidden; }
+.wcol .wb i { display: block; width: 100%; background: var(--line2); border-radius: 6px; }
+.wcol.met .wb i, .wcol.today .wb i { background: var(--acc); }
+.wcol.today .wd { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.wcol.fut { opacity: .45; }
+.goalLine { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line2); z-index: 2; pointer-events: none; }
+.goalLine span { position: absolute; right: 0; top: -15px; font-size: 10px; background: var(--bg); padding-left: 4px; }
+#wkStreak { text-align: center; }

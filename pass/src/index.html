@@ -74,14 +74,16 @@
     <div class="panel" id="p-subj" hidden>
       <div class="cap" id="subjSum"></div>
       <ul id="subjList"></ul>
-      <form class="addrow" id="subjForm"><input id="subjName" placeholder="과목 추가 (예: 행정법)" autocomplete="off"><button>추가</button></form>
-      <div class="cap hint">과목을 누르면 그 과목으로 공부 시작 · 다시 누르면 멈춤</div>
+      <form class="addrow" id="subjForm"><input id="subjName" placeholder="과목 추가 (예: 행정법)" autocomplete="off"><input id="subjGoal" placeholder="목표 (시간)" inputmode="decimal" class="short"><button>추가</button></form>
+      <div class="cap hint">과목을 누르면 시작 · 멈춤 · 시간을 누르면 목표 바꾸기</div>
     </div>
     <!-- 공시생·고시생: 모의고사 점수 -->
     <div class="panel" id="p-mock" hidden>
       <div class="gpaTop"><div><span class="cap">최근 점수</span><div class="gpaBig" id="mockLast">-</div></div>
         <div class="gpaGoal"><span class="cap">목표</span><input id="mockGoal" placeholder="90" inputmode="decimal"><span class="cap" id="mockGoalMsg"></span></div></div>
-      <form class="addrow" id="mockForm"><input id="mkName" placeholder="모의고사 이름" autocomplete="off"><input id="mkDate" type="date"><input id="mkScore" placeholder="점수" inputmode="decimal" class="short"><button>추가</button></form>
+      <div class="cap" id="mockSubSum"></div>
+      <form class="addrow" id="mockForm"><input id="mkName" placeholder="모의고사 이름" autocomplete="off"><input id="mkDate" type="date"><input id="mkScore" placeholder="총점" inputmode="decimal" class="short"><button>추가</button></form>
+      <div id="mkSubs"></div>
       <ul class="dlist" id="mockList"></ul>
     </div>
     <!-- 공통: 오늘 할 일 / 오늘 계획 -->
@@ -102,11 +104,31 @@
     </div>
   </div>
 
+  <!-- 취준생: 회사 자세히 (메모 · 일정 시간) -->
+  <div class="sheet" id="appSheet" hidden>
+    <div class="sh" id="asTitle">회사</div>
+    <div class="row"><label>회사<input id="asCo" autocomplete="off"></label><label>직무<input id="asRole" autocomplete="off"></label></div>
+    <div class="row"><label>다음 일정 날짜<input id="asDate" type="date"></label><label>시간 (예: 1430)<input id="asTime" type="text" inputmode="numeric" maxlength="5" placeholder="없으면 비워요"></label></div>
+    <div class="cap">시간을 넣으면 1시간 전에 알려드려요</div>
+    <label>메모 (자소서 문항 · 면접 질문 · 연봉 등)<textarea id="asMemo" rows="7"></textarea></label>
+    <div class="btns"><button id="asDel" class="ghost left">삭제</button><button id="asCancel" class="ghost">취소</button><button id="asSave">저장</button></div>
+  </div>
+
+  <!-- 공통: 주간 순공 그래프 -->
+  <div class="sheet" id="weekSheet" hidden>
+    <div class="weekHead"><span class="sh" id="wkTitle">이번 주 순공</span><span class="wkNav"><button id="wkPrev">지난주</button><button id="wkNext">다음 주</button></span></div>
+    <div class="cap" id="wkSum"></div>
+    <div id="wkChart"></div>
+    <div class="cap" id="wkStreak"></div>
+    <div class="btns"><button id="wkDone">닫기</button></div>
+  </div>
+
   <!-- 설정 -->
   <div class="sheet" id="settings" hidden>
     <div class="sh">준비</div>
     <div class="opt"><span class="cap">나는</span><span class="pills" id="sMode"></span></div>
     <div class="row"><label>하루 목표 순공 (시간)<input id="sGoal" type="number" min="1" max="18" step="0.5"></label></div>
+    <div class="opt"><span class="cap">공부 방식</span><span class="pills" id="sPomo"></span></div>
     <div class="sh">캐릭터</div>
     <div class="chars" id="charGrid"></div>
     <div class="charrow">
@@ -151,9 +173,14 @@
     <h4>위쪽 카드</h4>
     <p>오늘 순공시간이 크게 보이고, 캐릭터가 목표 시간까지 얼마나 왔는지 막대 위를 걸어가요. 오른쪽 위에는 가장 가까운 D-day가 나와요.</p>
     <p><b>공부 시작</b>을 누르면 순공시간이 쌓이고, 다시 누르면 멈춰요. 하루가 지나면 새로 시작해요.</p>
+    <p>목표 시간을 채운 날이 이어지면 <b>연속 며칠</b>째인지 보여요. <b>이번 주 순공</b>을 누르면 요일별 그래프가 나와요.</p>
+
+    <h4>뽀모도로</h4>
+    <p><b>설정 → 공부 방식</b>에서 <b>25분·5분</b> 또는 <b>50분·10분</b>을 고르면, 공부 시작 후 집중과 쉬는 시간이 자동으로 번갈아 돌아가요. 바뀔 때마다 캐릭터가 알려줘요.</p>
 
     <h4>지원 현황 (취준생)</h4>
-    <p>회사, 직무, 다음 일정 날짜를 넣어요. <b>단계</b>를 누르면 서류 → 인적성 → 1차 면접 → 2차 면접 → 최종으로, <b>결과</b>를 누르면 진행 중 → 합격 → 불합격으로 바뀌어요. 회사 이름을 누르면 고칠 수 있어요.</p>
+    <p>회사, 직무, 다음 일정 날짜를 넣어요. <b>단계</b>를 누르면 서류 → 인적성 → 1차 면접 → 2차 면접 → 최종으로, <b>결과</b>를 누르면 진행 중 → 합격 → 불합격으로 바뀌어요.</p>
+    <p><b>회사 이름</b>을 누르면 자세히 창이 열려요. 면접 <b>시간</b>을 넣으면 1시간 전에 알려주고, 자소서 문항 · 면접 질문 같은 <b>메모</b>도 적어 둘 수 있어요.</p>
 
     <h4>마감 일정 · 자격증 · 어학 (취준생)</h4>
     <p>이름과 날짜를 넣으면 D-day 순서로 정리돼요. 자격증 · 어학은 목표 점수도 적을 수 있어요. 끝난 건 네모를 눌러 체크해요.</p>
@@ -162,10 +189,10 @@
     <p>원서 접수, 필기, 면접처럼 날짜를 넣어 두면 D-day 순서로 보여요. 가장 가까운 일정이 위쪽 카드에 떠요.</p>
 
     <h4>과목별 시간 (공시생 · 고시생)</h4>
-    <p>과목을 추가하고, 과목을 누르면 그 과목으로 공부가 시작돼요. 오늘 과목마다 얼마나 했는지 막대로 보여요.</p>
+    <p>과목을 추가하고, 과목을 누르면 그 과목으로 공부가 시작돼요. 과목마다 <b>하루 목표</b>(예: 2시간)를 넣으면 막대가 목표까지 얼마나 찼는지 보여주고, 다 채우면 알려줘요. 시간 글자를 누르면 목표를 바꿀 수 있어요.</p>
 
     <h4>모의고사 (공시생 · 고시생)</h4>
-    <p>이름, 날짜, 점수를 넣으면 지난번보다 몇 점 올랐는지 알려줘요. 목표 점수를 적으면 얼마나 남았는지도 보여요.</p>
+    <p>이름, 날짜, 총점을 넣으면 지난번보다 몇 점 올랐는지 알려줘요. 아래 칸에 <b>과목별 점수</b>도 넣으면 과목 평균과 가장 약한 과목을 보여줘요. (총점을 비우면 과목 평균으로 계산해요) 목표 점수를 적으면 얼마나 남았는지도 보여요.</p>
 
     <h4>오늘 할 일 · 오늘 계획</h4>
     <p>오늘 할 것을 적고 끝나면 체크해요.</p>
