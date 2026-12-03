@@ -138,3 +138,7 @@ body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
 .editBtns { justify-content: flex-end; gap: 6px; }
 .clsForm .editBtns button.ghost { background: transparent; color: var(--sub); border: 1px solid var(--line2); }
 .clsForm .editBtns button.arm { color: var(--ink); border-color: var(--ink); }
+.dlist .nm { cursor: pointer; }
+.dlist li.sel { background: var(--g1); border-radius: 8px; padding-left: 8px; padding-right: 8px; margin: 0 -8px; }
+.dlist li.sel .nm { text-decoration: underline; text-underline-offset: 3px; }
+.addrow button.cx { background: transparent; color: var(--sub); border: 1px solid var(--line2); }

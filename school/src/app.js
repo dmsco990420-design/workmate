@@ -265,7 +265,22 @@ function setTab(tab) {
 }
 
 /* ═════════ D-day 목록 (과제 · 시험 · 모의고사) ═════════ */
-function dlist(ul, arr, rerender, extra) {
+/* 목록 고치기: 항목을 누르면 위 입력칸에 불러와서 '저장'으로 고쳐요 */
+const EDIT = {};   // key -> { arr, i }
+function setEditing(key, form, arr, i) {
+  EDIT[key] = i >= 0 ? { arr, i } : null;
+  const btn = form.querySelector("button:not(.cx)");
+  btn.textContent = i >= 0 ? "저장" : "추가";
+  let cx = form.querySelector(".cx");
+  if (i >= 0 && !cx) {
+    cx = document.createElement("button"); cx.type = "button"; cx.className = "cx"; cx.textContent = "취소";
+    cx.onclick = () => { setEditing(key, form, arr, -1); form.reset(); form.dispatchEvent(new Event("editend")); };
+    form.appendChild(cx);
+  } else if (i < 0 && cx) cx.remove();
+  form.classList.toggle("editing", i >= 0);
+}
+function editingIdx(key, arr) { const e = EDIT[key]; return e && e.arr === arr ? e.i : -1; }
+function dlist(ul, arr, rerender, extra, edit) {
   ul.innerHTML = "";
   const items = arr.map((x, i) => ({ x, i, d: dayDiff(x.date) })).sort((a, b) => (a.x.done - b.x.done) || (a.d - b.d));
   if (!items.length) { ul.innerHTML = `<li class="empty cap">아직 없어요. 위에 이름과 날짜를 넣어 추가해요</li>`; return; }
@@ -275,36 +290,52 @@ function dlist(ul, arr, rerender, extra) {
     li.querySelector(".nm").textContent = x.name;
     li.querySelector(".ex").textContent = extra ? extra(x) : "";
     li.querySelector(".bx").onclick = () => { x.done = !x.done; save(); rerender(); tick(); };
-    li.querySelector(".del").onclick = () => { arr.splice(i, 1); save(); rerender(); tick(); };
+    li.querySelector(".del").onclick = () => { if (editingIdx(edit?.key, arr) === i) edit.cancel(); arr.splice(i, 1); save(); rerender(); tick(); };
+    if (edit) {
+      if (editingIdx(edit.key, arr) === i) li.classList.add("sel");
+      li.querySelector(".nm").onclick = li.querySelector(".ex").onclick = () => edit.start(i);
+      li.querySelector(".nm").title = "눌러서 고치기";
+    }
     ul.appendChild(li);
   });
 }
-function addForm(form, nameEl, dateEl, arr, rerender, goalEl) {
+// key: 고치기 구분용, getArr: 지금 쓰는 목록 (시험은 대학생/고등학생에 따라 달라요)
+function addForm(key, form, nameEl, dateEl, getArr, rerender, goalEl) {
+  const cancel = () => { setEditing(key, form, getArr(), -1); nameEl.value = ""; if (goalEl) goalEl.value = ""; rerender(); };
+  form.addEventListener("editend", () => rerender());
   form.onsubmit = (e) => {
     e.preventDefault();
-    const name = nameEl.value.trim(), date = dateEl.value;
+    const arr = getArr(), name = nameEl.value.trim(), date = dateEl.value;
     if (!name || !date) { say("이름과 날짜를 넣어주세요", 3); return; }
-    const item = { name, date, done: false };
-    if (goalEl && goalEl.value.trim()) item.goal = goalEl.value.trim();
-    arr.push(item); save(); nameEl.value = ""; if (goalEl) goalEl.value = ""; rerender(); tick();
+    const goal = goalEl ? goalEl.value.trim() : "";
+    const ei = editingIdx(key, arr);
+    if (ei >= 0) {
+      const it = arr[ei]; it.name = name; it.date = date; if (goalEl) { if (goal) it.goal = goal; else delete it.goal; }
+      setEditing(key, form, arr, -1); say(`${name} 고쳤어요`, 3);
+    } else { const item = { name, date, done: false }; if (goal) item.goal = goal; arr.push(item); }
+    save(); nameEl.value = ""; if (goalEl) goalEl.value = ""; rerender(); tick();
+  };
+  return {
+    key, cancel,
+    start(i) {
+      const arr = getArr();
+      if (editingIdx(key, arr) === i) return cancel();
+      const it = arr[i]; nameEl.value = it.name; dateEl.value = it.date; if (goalEl) goalEl.value = it.goal || "";
+      setEditing(key, form, arr, i); rerender(); nameEl.focus();
+    },
   };
 }
-const renderHw = () => dlist($("#hwList"), state.hw, renderHw, (x) => x.date.slice(5).replace("-", "/"));
-addForm($("#hwForm"), $("#hwName"), $("#hwDate"), state.hw, renderHw);
+const hwEdit = addForm("hw", $("#hwForm"), $("#hwName"), $("#hwDate"), () => state.hw, () => renderHw());
+const renderHw = () => dlist($("#hwList"), state.hw, renderHw, (x) => x.date.slice(5).replace("-", "/"), hwEdit);
+const exArr = () => (state.mode === "high" ? state.mocks : state.exams);
+const exEdit = addForm("exam", $("#exForm"), $("#exName"), $("#exDate"), exArr, () => renderExams(), $("#exGoal"));
 function renderExams() {
-  const arr = state.mode === "high" ? state.mocks : state.exams;
+  const arr = exArr();
+  if (EDIT.exam && EDIT.exam.arr !== arr) setEditing("exam", $("#exForm"), arr, -1);   // 학생 종류를 바꾸면 고치기 취소
   $("#exName").placeholder = state.mode === "high" ? "모의고사 이름 (예: 6월 모평)" : "시험 이름 (예: 회계원리 기말)";
   $("#exGoal").placeholder = state.mode === "high" ? "목표 등급" : "목표";
-  dlist($("#exList"), arr, renderExams, (x) => (x.goal ? `목표 ${x.goal} · ` : "") + x.date.slice(5).replace("-", "/"));
+  dlist($("#exList"), arr, renderExams, (x) => (x.goal ? `목표 ${x.goal} · ` : "") + x.date.slice(5).replace("-", "/"), exEdit);
 }
-$("#exForm").onsubmit = (e) => {
-  e.preventDefault();
-  const arr = state.mode === "high" ? state.mocks : state.exams;
-  const name = $("#exName").value.trim(), date = $("#exDate").value;
-  if (!name || !date) { say("이름과 날짜를 넣어주세요", 3); return; }
-  const item = { name, date, done: false }; if ($("#exGoal").value.trim()) item.goal = $("#exGoal").value.trim();
-  arr.push(item); save(); $("#exName").value = ""; $("#exGoal").value = ""; renderExams(); tick();
-};
 
 /* ═════════ 시간표 ═════════ */
 let ttDays = [1], ttEditIdx = -1;
@@ -405,7 +436,14 @@ function renderGpa() {
     const li = document.createElement("li");
     li.innerHTML = `<span class="nm"></span><span class="cap">${g.credit}학점</span><span class="pill">${g.grade}</span><button class="del">삭제</button>`;
     li.querySelector(".nm").textContent = g.name;
-    li.querySelector(".del").onclick = () => { state.gpa.splice(i, 1); save(); renderGpa(); };
+    li.querySelector(".del").onclick = () => { if (editingIdx("gpa", state.gpa) === i) gpaCancel(); state.gpa.splice(i, 1); save(); renderGpa(); };
+    if (editingIdx("gpa", state.gpa) === i) li.classList.add("sel");
+    li.querySelector(".nm").title = "눌러서 고치기";
+    li.querySelector(".nm").onclick = () => {
+      if (editingIdx("gpa", state.gpa) === i) return gpaCancel();
+      $("#gpaName").value = g.name; $("#gpaCredit").value = String(g.credit); $("#gpaGrade").value = g.grade;
+      setEditing("gpa", $("#gpaForm"), state.gpa, i); renderGpa(); $("#gpaName").focus();
+    };
     ul.appendChild(li);
   });
   if (!state.gpa.length) ul.innerHTML = `<li class="empty cap">과목, 학점, 성적을 넣으면 평균 학점을 계산해요</li>`;
@@ -416,10 +454,16 @@ function renderGpa() {
   $("#gpaGoalMsg").textContent = !goal || avg === null ? "" : avg >= goal ? "목표 달성!" : `${(goal - avg).toFixed(2)} 남음`;
 }
 $("#gpaGoal").oninput = (e) => { state.gpaGoal = e.target.value.replace(/[^0-9.]/g, ""); save(); renderGpa(); };
+function gpaCancel() { setEditing("gpa", $("#gpaForm"), state.gpa, -1); $("#gpaName").value = ""; renderGpa(); }
+$("#gpaForm").addEventListener("editend", () => renderGpa());
 $("#gpaForm").onsubmit = (e) => {
   e.preventDefault();
   const name = $("#gpaName").value.trim(); if (!name) { say("과목 이름을 넣어주세요", 3); return; }
-  state.gpa.push({ name, credit: +$("#gpaCredit").value, grade: $("#gpaGrade").value }); save(); $("#gpaName").value = ""; renderGpa();
+  const item = { name, credit: +$("#gpaCredit").value, grade: $("#gpaGrade").value };
+  const ei = editingIdx("gpa", state.gpa);
+  if (ei >= 0) { Object.assign(state.gpa[ei], item); setEditing("gpa", $("#gpaForm"), state.gpa, -1); say(`${name} 고쳤어요`, 3); }
+  else state.gpa.push(item);
+  save(); $("#gpaName").value = ""; renderGpa();
 };
 
 /* ═════════ 오늘 계획 (고등학생) ═════════ */
