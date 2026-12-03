@@ -3,7 +3,7 @@ name: 윈도우 exe 만들기
 on:
   push:
     branches: [main]
-    paths-ignore: ["ios/**", ".github/workflows/ios.yml", "school/**", ".github/workflows/school.yml"]
+    paths-ignore: ["ios/**", ".github/workflows/ios.yml", "school/**", ".github/workflows/school.yml", "pass/**", ".github/workflows/pass.yml"]
   workflow_dispatch:
 
 permissions:
