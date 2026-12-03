@@ -510,7 +510,9 @@ function renderMeal() {
       e.preventDefault(); const n = $("#schName").value.trim(); if (!n) return;
       $("#schList").innerHTML = `<li class="empty cap">찾는 중…</li>`;
       try {
-        const rows = await neis("schoolInfo", { SCHUL_NM: n });
+        const kind = state.mode === "high" ? "고등학교" : "";
+        const rows = (await neis("schoolInfo", { SCHUL_NM: n, pSize: 100 }))
+          .sort((a, b) => (b.SCHUL_KND_SC_NM === kind) - (a.SCHUL_KND_SC_NM === kind));   // 고등학생이면 고등학교 먼저
         $("#schList").innerHTML = rows.length ? "" : `<li class="empty cap">못 찾았어요. 이름을 다시 확인해 주세요</li>`;
         rows.slice(0, 8).forEach((s) => {
           const li = document.createElement("li"); li.className = "pickable";
