@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "build": "electron-builder --win portable --x64 --publish never",
-    "build:mac": "electron-builder --mac dmg --universal --publish never"
+    "build:mac": "electron-builder --mac dmg --universal --publish never -c.productName=SchoolMate"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -39,7 +39,11 @@
       "identity": null,
       "artifactName": "학교메이트-${version}-mac.${ext}",
       "hardenedRuntime": false,
-      "gatekeeperAssess": false
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "CFBundleDisplayName": "학교메이트",
+        "CFBundleName": "학교메이트"
+      }
     },
     "dmg": {
       "title": "학교메이트"
