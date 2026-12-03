@@ -143,3 +143,4 @@ body:not([data-mode]) #card, body:not([data-mode]) #body { visibility: hidden; }
 .dlist li.sel .nm { text-decoration: underline; text-underline-offset: 3px; }
 .addrow button.cx { background: transparent; color: var(--sub); border: 1px solid var(--line2); }
 .fontprev { padding: 5px 10px; font-size: 13px; border-radius: 8px; margin-top: -2px; }
+.ttHours span:last-child { transform: translateY(-100%); }
