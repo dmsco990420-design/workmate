@@ -144,8 +144,9 @@ class MainActivity : ComponentActivity() {
         if (nid != 0) getSystemService(NotificationManager::class.java).cancel(nid)
         if (i?.action == "ocrtest") {
             // 점검용: 앱 전용 폴더에 넣어 둔 영수증 사진만 읽어요
-            val p = i.data?.path.orEmpty(); val mine = getExternalFilesDir(null)?.absolutePath.orEmpty()
-            if (mine.isNotEmpty() && p.startsWith(mine) && !p.contains("..")) testUri = i.data
+            val p = try { File(i.data?.path.orEmpty()).canonicalPath } catch (e: Exception) { "" }
+            val mine = getExternalFilesDir(null)?.canonicalPath.orEmpty()
+            if (mine.isNotEmpty() && p.startsWith("$mine/")) testUri = Uri.fromFile(File(p))
             return null
         }
         return when (i?.action) { "add", "receipt", "pending" -> i.action; else -> null }

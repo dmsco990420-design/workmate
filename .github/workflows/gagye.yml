@@ -38,7 +38,11 @@ jobs:
       - name: APK 모으기
         run: |
           mkdir -p out
-          cp gagye/android/app/build/outputs/apk/release/*.apk out/가계부메이트.apk
+          D=gagye/android/app/build/outputs/apk/release
+          ls -la $D
+          cp $D/*arm64-v8a*.apk out/가계부메이트.apk
+          cp $D/*armeabi-v7a*.apk out/가계부메이트_옛날폰.apk
+          mkdir -p test-apk && cp $D/*x86_64*.apk test-apk/x86.apk
           ls -la out
       - name: KVM 켜기
         run: |
@@ -54,7 +58,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash gagye/android/ci/test.sh out/가계부메이트.apk out/test
+          script: bash gagye/android/ci/test.sh test-apk/x86.apk out/test
       - name: apk-gagye 브랜치에 저장
         if: always()
         run: |
