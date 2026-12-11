@@ -924,9 +924,13 @@ const SUBS = {
         <div class="cap">${hi > lo ? `가장 쌀 때 <span class="num">${won(lo)}</span> · 가장 비쌀 때 <span class="num">${won(hi)}</span> · ` : "가격이 늘 같아요 · "}${h.length}번 샀어요${hi > lo ? " · 분홍 막대가 가장 쌀 때" : ""}</div>
         <div style="display:flex;gap:3px;align-items:flex-end;height:44px;margin-top:8px">${h.slice(-16).map((x) => `<i title="${x.date}" style="flex:1;background:${x.unit === lo && hi > lo ? (S.dark ? "#c9ccc8" : "#f8c6d3") : (S.dark ? "#4a4f4d" : "#dfe1e5")};border-radius:3px 3px 0 0;height:${30 + (x.unit - lo) / Math.max(1, hi - lo) * 70}%"></i>`).join("")}</div></div>`; }).join("") || `<div class="card empty">같은 물건을 두 번 이상 사면 여기에 모여요</div>`); }],
   widget: ["위젯", widgetView, () => {
-    if ($("#iwSend")) $("#iwSend").onclick = sendIosWidget;
-    if ($("#iwCopy")) $("#iwCopy").onclick = async () => { try { await navigator.clipboard.writeText(IOS_WIDGET_JS); toast("스크립트를 복사했어요 · Scriptable에 붙여 넣어요"); }
-      catch { const t = document.createElement("textarea"); t.value = IOS_WIDGET_JS; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast("스크립트를 복사했어요"); } };
+    const copy = async (txt) => { try { await navigator.clipboard.writeText(txt); return true; } catch { const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } };
+    if ($("#iwCopy")) $("#iwCopy").onclick = async () => {
+      const first = !S.iosWidget; S.iosWidget = true; keep();
+      if (await copy(IOS_WIDGET_JS())) toast("스크립트를 복사했어요 · Scriptable에 붙여 넣어요"); else toast("복사가 안 됐어요 · 다시 눌러 주세요");
+      const ok = await syncIos(true); if (CHAR_B64) syncIosChar(); if (first || !ok) render();
+    };
+    if ($("#iwNow")) $("#iwNow").onclick = async () => { const ok = await syncIos(true); toast(ok ? "위젯에 보낼 내용을 올렸어요 · 위젯은 잠시 뒤 바뀌어요" : "인터넷이 연결되면 다시 올려요"); render(); };
   }],
   backup: ["저장 · 백업", () => back + `<div class="card"><div class="goalrow"><span>자동 저장</span><span class="cap">켜짐 · 이 폰 안에만</span></div><div class="cap" style="line-height:1.7">올리거나 고칠 때마다 이 폰 안에 바로 저장돼요. 하지만 <b style="font-weight:normal;color:var(--ink)">${AND ? "앱을 지우거나 폰을 바꾸면" : "Safari 방문 기록을 지우거나, 7일 넘게 열지 않거나, 폰을 바꾸면"} 내용이 사라져요.</b> 아래 <b style="font-weight:normal;color:var(--ink)">파일로 저장</b>으로 백업 파일을 남겨 두세요.<br>${AND ? "백업 파일은 내 파일 → 다운로드 폴더에 저장돼요." : "파일로 저장 → '파일에 저장' → iCloud Drive에 두면 새 폰에서도 보여요."}<br>마지막 백업: <b style="font-weight:normal;color:var(--ink)">${S.lastBackup ? S.lastBackup.slice(5).replace("-", "/") : "아직 없어요"}</b></div></div>
     <div class="card"><div class="goalrow"><span>내보내기</span></div>
@@ -943,8 +947,8 @@ const SUBS = {
       $("#exFile").onclick = () => { if (ex === "json") { S.lastBackup = TODAY; save(); setTimeout(render, 300); } saveFile(ex === "json" ? `가계부메이트_백업_${TODAY}.json` : `가계부메이트_${TODAY}.csv`, ex === "json" ? JSON.stringify(S) : "\ufeff" + $("#exo").value, ex === "json" ? "application/json" : "text/csv"); };
       $("#imf").onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $("#imi").value = r.result; $("#imGo").click(); }; r.readAsText(f); };
       let armed = false;
-      $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { sampleDone: true, items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, started: TODAY }); norm(); save(); toast("빈 가계부로 시작해요"); render(); };
-      $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; const keep = { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules }; S = Object.assign(seed(), keep); if (!AND || !CARD) S.pending = []; norm(); save(); render(); }; }],
+      $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { sampleDone: true, items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, started: TODAY, wkey: S.wkey, iosWidget: S.iosWidget, charSig: S.charSig, charImg: S.charImg }); norm(); save(); toast("빈 가계부로 시작해요"); render(); };
+      $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; const keep = { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, wkey: S.wkey, iosWidget: S.iosWidget, charSig: S.charSig, charImg: S.charImg }; S = Object.assign(seed(), keep); if (!AND || !CARD) S.pending = []; norm(); save(); render(); }; }],
   style: ["꾸미기", () => back + `<div class="card"><div class="goalrow"><span>캐릭터</span>${S.charImg ? `<button class="chip" id="chReset">지우기</button>` : ""}</div>
       <div style="display:flex;align-items:center;gap:14px;margin-top:8px"><span style="width:84px;height:84px;border-radius:22px;background:var(--g1);display:grid;place-items:center;flex:none;${charSrc() ? "" : "border:1.5px dashed var(--line2)"}">${charSrc() ? `<img src="${charSrc()}" width="68" height="68" alt="" style="object-fit:contain">` : `<span class="cap" style="text-align:center;line-height:1.35">이미지를<br>업로드하세요</span>`}</span>
       <div style="flex:1"><div class="cap">홈 화면 예산 막대 위를 걸어가는 그림이에요${AND ? " · 작은 위젯에도 나와요" : ""}. 내가 그린 그림이나 쓸 수 있는 그림을 올려 주세요. 배경 없는 PNG가 가장 예뻐요.</div>
@@ -1094,45 +1098,82 @@ function widgetData() {
   const m = ymOf(TODAY), spent = sum(inMonth(m)), B = S.budget.total || 0;
   const today = sum(S.items.filter((x) => x.type === "out" && x.date === TODAY));
   const rec = [...S.items].filter((x) => x.type === "out").sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 3).map((x) => ({ n: x.name, a: x.amt }));
-  return { month: +m.slice(5), today, spent, budget: B, left: B - spent, pct: B ? Math.min(100, Math.round(spent / B * 100)) : 0, rec, sample: !!S.sample, at: new Date().toISOString() };
+  return { month: +m.slice(5), today, spent, budget: B, left: B - spent, pct: B ? Math.min(100, Math.round(spent / B * 100)) : 0, rec, sample: !!S.sample, day: TODAY, ym: m, mstart: S.monthStart || 1, at: new Date().toISOString() };
 }
 function pushWidget() {
-  if (!AND) return;
+  if (!AND) { queueIos(); return; }
   try { GagyeAndroid.setWidget(JSON.stringify(widgetData())); } catch {}
 }
-/* 아이폰 위젯: Scriptable 앱으로 보내요 */
-const IOS_SCRIPT = "가계부메이트";
-function sendIosWidget() {
-  S.iosWidget = true; save();
-  location.href = `scriptable:///run/${encodeURIComponent(IOS_SCRIPT)}?d=${encodeURIComponent(JSON.stringify(widgetData()))}&c=${encodeURIComponent(CHAR_B64 || "-")}`;
+/* 아이폰 위젯: 올리거나 고칠 때마다 요약을 인터넷 저장소에 올려 두면 위젯이 알아서 가져가요 */
+const W_API = "https://bitnalhee-gagye.pages.dev/api/w";
+function wkey() {
+  if (!S.wkey) { const a = new Uint8Array(16); crypto.getRandomValues(a); S.wkey = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); keep(); }
+  return S.wkey;
 }
-const IOS_WIDGET_JS = `// 가계부메이트 위젯 · Scriptable 앱용
-// 가계부메이트 → 더보기 → 위젯 → '위젯에 보내기'를 누르면 내용이 바뀌어요
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }   // 위젯을 다시 부르지 않고 저장만
+var wTimer = null, wBusy = false;   // 시작할 때 먼저 불려도 괜찮게 var
+function queueIos() { if (AND || !S.iosWidget) return; clearTimeout(wTimer); wTimer = setTimeout(() => syncIos(), 1500); }
+async function syncIos(force) {
+  if (AND || !S.iosWidget || wBusy) return false;
+  const d = widgetData(); delete d.at; d.ch = S.charSig || "";
+  const j = JSON.stringify(d); if (!force && j === S.wSent) return true;
+  d.at = new Date().toISOString(); wBusy = true;
+  try {
+    const r = await fetch(`${W_API}?k=${wkey()}`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(d) });
+    if (r.ok) { S.wSent = j; S.wAt = d.at; keep(); return true; }
+  } catch {} finally { wBusy = false; }
+  return false;
+}
+async function syncIosChar() {
+  if (AND || !S.iosWidget) return;
+  const b = CHAR_B64 || "-";
+  try { const r = await fetch(`${W_API}?k=${wkey()}&c=1`, { method: "POST", headers: { "content-type": "text/plain" }, body: b });
+    if (r.ok) { S.charSig = b === "-" ? "" : `${b.length}-${Date.now()}`; S.charB64Len = b === "-" ? 0 : b.length; keep(); syncIos(); } } catch {}
+}
+const IOS_WIDGET_JS = () => `// 가계부메이트 위젯 · Scriptable 앱용
+// 가계부메이트 사이트에서 올리거나 고치면 위젯이 알아서 가져와요 (아이폰이 정한 때에 바뀌어요)
+const KEY = "${wkey()}";
+const API = "${W_API}?k=" + KEY;
 const fm = FileManager.local(), dir = fm.documentsDirectory();
-const p = fm.joinPath(dir, "gagye-widget.json"), cp = fm.joinPath(dir, "gagye-char.png");
-const q = args.queryParameters || {};
-if (q.d) fm.writeString(p, q.d);
-if (q.c === "-") { if (fm.fileExists(cp)) fm.remove(cp); }
-else if (q.c) { try { fm.write(cp, Data.fromBase64String(q.c)); } catch (e) {} }
-let d = null; try { d = JSON.parse(fm.readString(p)); } catch (e) {}
-let img = null; try { if (fm.fileExists(cp)) img = Image.fromFile(cp); } catch (e) {}
+const p = fm.joinPath(dir, "gagye-widget.json"), cp = fm.joinPath(dir, "gagye-char.png"), sp = fm.joinPath(dir, "gagye-char.txt");
+const load = async (url) => { const r = new Request(url); r.timeoutInterval = 15; return r; };
+let d = null;
+try { const j = await (await load(API)).loadJSON(); if (j && j.month) { d = j; fm.writeString(p, JSON.stringify(j)); } } catch (e) {}
+if (!d) { try { d = JSON.parse(fm.readString(p)); } catch (e) {} }
+let img = null;
+if (d && d.ch) {
+  try {
+    if (fm.fileExists(cp) && fm.fileExists(sp) && fm.readString(sp) === d.ch) img = Image.fromFile(cp);
+    else { const b = await (await load(API + "&c=1")).loadString(); const data = Data.fromBase64String(b); fm.write(cp, data); fm.writeString(sp, d.ch); img = Image.fromData(data); }
+  } catch (e) { try { if (fm.fileExists(cp)) img = Image.fromFile(cp); } catch (e2) {} }
+} else if (d && fm.fileExists(cp)) fm.remove(cp);
+// 날짜가 바뀌었으면: 오늘 쓴 돈 0원, 새 달은 0원부터
+if (d) {
+  const now = new Date(), pad = (n) => String(n).padStart(2, "0");
+  const today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  let y = now.getFullYear(), m = now.getMonth() + 1;
+  if ((d.mstart || 1) > 1 && now.getDate() >= d.mstart) { m++; if (m > 12) { m = 1; y++; } }
+  const ym = y + "-" + pad(m);
+  if (d.day && d.day !== today) d.today = 0;
+  if (d.ym && d.ym !== ym) { d.spent = 0; d.left = d.budget; d.pct = 0; d.month = m; }
+}
 const won = (n) => Math.round(n || 0).toLocaleString("ko-KR") + "원";
 const ink = Color.dynamic(new Color("#2b2b2b"), new Color("#eeeeec")), sub = Color.dynamic(new Color("#8a8a85"), new Color("#9a9a96")), pink = new Color("#e6a3b6");
 const w = new ListWidget();
 w.backgroundColor = Color.dynamic(new Color("#fbfbf8"), new Color("#1f1f1e"));
 w.url = "https://bitnalhee-gagye.pages.dev/";
+w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 w.setPadding(14, 16, 14, 16);
 const txt = (to, s, size, color, bold) => { const t = to.addText(s); t.font = bold ? Font.semiboldSystemFont(size) : Font.systemFont(size); t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6; return t; };
 const pic = (to, size) => { const r = to.addImage(img); r.imageSize = new Size(size, size); return r; };
 const small = config.widgetFamily === "small";
 if (!d) {
   txt(w, "가계부메이트", 13, ink, true); w.addSpacer(6);
-  txt(w, "앱 → 더보기 → 위젯 →", 11, sub); txt(w, "'위젯에 보내기'를 눌러요", 11, sub);
+  txt(w, "사이트에서 내역을 올리면", 11, sub); txt(w, "여기에 보여요", 11, sub);
 } else {
   const at = new Date(d.at || Date.now());
   const when = (at.getMonth() + 1) + "/" + at.getDate() + " " + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") + " 기준";
   if (small && img) {
-    // 갤럭시 작은 위젯처럼: 오늘 쓴 돈 · 이번 달 · 캐릭터
     txt(w, "오늘 쓴 돈", 12, sub); txt(w, won(d.today), 22, ink, true); txt(w, d.month + "월 " + won(d.spent), 12, sub);
     w.addSpacer(4);
     const r = w.addStack(); r.addSpacer(); pic(r, 58); r.addSpacer();
@@ -1157,9 +1198,7 @@ if (!d) {
     w.addSpacer(); txt(w, when, 9, sub);
   }
 }
-if (config.runsInWidget) Script.setWidget(w);
-else if (q.d) { const a = new Alert(); a.title = "위젯에 보냈어요"; a.message = "홈 화면 위젯은 잠시 뒤 바뀌어요"; a.addAction("확인"); await a.present(); }
-else await w.presentMedium();
+if (config.runsInWidget) Script.setWidget(w); else await w.presentMedium();
 Script.complete();
 `;
 function saveFile(name, text, mime) {
@@ -1174,10 +1213,13 @@ function widgetView() {
   if (AND) return back + `<div class="card"><div class="goalrow"><span>홈 화면에 위젯 올리기</span></div><div class="cap" style="line-height:1.85">1. 홈 화면 빈 곳을 길게 눌러요<br>2. <b style="font-weight:normal;color:var(--ink)">위젯</b>을 누르고 <b style="font-weight:normal;color:var(--ink)">가계부메이트</b>를 찾아요<br>3. 작은 위젯(오늘 · 이번 달)이나 큰 위젯(예산 · 최근 내역 · 바로 올리기)을 끌어다 놓아요</div></div>
   <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">오늘 쓴 돈 · 이번 달 쓴 돈 · 남은 예산 · 최근 내역 3개<br>예시 데이터일 땐 위젯에도 '예시 데이터'라고 떠요<br><b style="font-weight:normal;color:var(--ink)">영수증</b> · <b style="font-weight:normal;color:var(--ink)">직접 입력</b>을 누르면 바로 올리기 화면이 열려요<br>올리거나 고칠 때마다 위젯도 같이 바뀌어요</div></div>`;
   const b = (t) => `<b style="font-weight:normal;color:var(--ink)">${t}</b>`;
-  return back + `<div class="card"><div class="goalrow"><span>위젯에 보내기</span><span class="cap">${S.iosWidget ? "준비됨" : "처음 한 번 준비가 필요해요"}</span></div><div class="cap" style="line-height:1.7;margin-bottom:10px">아이폰 웹앱은 혼자서 위젯을 바꿀 수 없어서, 이 버튼을 누를 때마다 지금 내용을 위젯으로 보내요. 내역을 올린 뒤에도 '위젯에 반영' 버튼이 같이 떠요.</div><button class="btn" id="iwSend" style="width:100%">위젯에 보내기</button></div>
-  <div class="card"><div class="goalrow"><span>처음 한 번 준비하기</span></div><div class="cap" style="line-height:1.85">1. App Store에서 ${b("Scriptable")} 앱을 받아요 (무료)<br>2. 아래 ${b("스크립트 복사")}를 눌러요<br>3. Scriptable을 열고 오른쪽 위 ${b("+")} → 빈 화면에 붙여넣기<br>4. 위쪽 제목을 눌러 이름을 ${b("가계부메이트")}로 바꾸고 ${b("Done")}<br>5. 홈 화면 빈 곳 길게 누르기 → 왼쪽 위 ${b("+")} → ${b("Scriptable")} → 작은/중간 위젯 추가<br>6. 추가한 위젯을 길게 누르기 → ${b("위젯 편집")} → Script에서 ${b("가계부메이트")} 고르기<br>7. 여기로 돌아와 ${b("위젯에 보내기")}</div>
-    <div class="row2"><button class="btn ghost" id="iwCopy">스크립트 복사</button></div></div>
-  <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">이번 달 쓴 돈 · 오늘 쓴 돈 · 남은 예산 · 최근 내역 3개(중간 크기)<br>꾸미기에서 올린 캐릭터도 같이 떠요 (캐릭터를 바꾸면 다시 보내기)<br>예시 데이터일 땐 맨 위에 '예시 데이터'라고 떠요<br>위젯을 누르면 가계부메이트가 열려요<br>홈 화면 위젯은 아이폰이 정한 때에 바뀌어서 몇 분 늦을 수 있어요</div></div>
+  const at = S.wAt ? new Date(S.wAt) : null, atTxt = at ? `${at.getMonth() + 1}/${at.getDate()} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` : "";
+  return back + `<div class="card"><div class="goalrow"><span>아이폰 홈 화면 위젯</span><span class="cap">${S.iosWidget ? (atTxt ? `연결됨 · ${atTxt}` : "연결 중") : "처음 한 번만 준비해요"}</span></div><div class="cap" style="line-height:1.7">한 번 준비해 두면 <b style="font-weight:normal;color:var(--ink)">올리거나 고칠 때마다 위젯이 알아서 바뀌어요.</b> 따로 누를 건 없어요. 위젯이 바뀌는 때는 아이폰이 정해서 보통 15분 ~ 1시간쯤 늦을 수 있어요.</div></div>
+  <div class="card"><div class="goalrow"><span>처음 한 번 준비하기</span></div><div class="cap" style="line-height:1.85">1. App Store에서 ${b("Scriptable")} 앱을 받아요 (무료)<br>2. 아래 ${b("스크립트 복사")}를 눌러요<br>3. Scriptable을 열고 오른쪽 위 ${b("+")} → 빈 화면에 붙여넣기<br>4. 위쪽 제목을 눌러 이름을 ${b("가계부메이트")}로 바꾸고 ${b("Done")}<br>5. 홈 화면 빈 곳 길게 누르기 → 왼쪽 위 ${b("+")} → ${b("Scriptable")} → 작은/중간 위젯 추가<br>6. 추가한 위젯을 길게 누르기 → ${b("위젯 편집")} → Script에서 ${b("가계부메이트")} 고르기</div>
+    <div class="row2"><button class="btn" id="iwCopy">스크립트 복사</button></div></div>
+  <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">이번 달 쓴 돈 · 오늘 쓴 돈 · 남은 예산 · 최근 내역 3개(중간 크기)<br>꾸미기에서 올린 캐릭터도 같이 떠요<br>예시 데이터일 땐 '예시 데이터'라고 떠요<br>날짜가 바뀌면 오늘 쓴 돈은 0원, 새 달은 0원부터 보여요<br>위젯을 누르면 가계부메이트가 열려요</div></div>
+  <div class="card"><div class="goalrow"><span>알아 두면 좋은 것</span></div><div class="cap" style="line-height:1.85">· 위젯에 보이는 숫자와 최근 내역 3개 이름만 인터넷 저장소에 올라가요. 나머지 내역은 이 폰에만 있어요<br>· 스크립트 안의 열쇠가 있어야만 읽을 수 있어요. 스크립트를 다른 사람에게 보내지 마세요<br>· 인터넷이 꺼져 있으면 위젯은 마지막 내용을 보여 줘요<br>· Safari 데이터를 지웠거나 폰을 바꿨다면 스크립트를 다시 복사해 붙여 넣어 주세요</div>
+    ${S.iosWidget ? `<div class="row2"><button class="btn ghost" id="iwNow">지금 바로 올리기</button></div>` : ""}</div>
   <div class="card"><div class="goalrow"><span>아이폰 홈 화면에 두기</span></div><div class="cap" style="line-height:1.85">1. Safari에서 이 페이지를 열어요<br>2. 공유 → ${b("홈 화면에 추가")}<br>3. 이름을 확인하고 추가</div></div>`;
 }
 
@@ -1312,7 +1354,7 @@ function bindSheet() {
     if (!F.amt) return toast("금액을 넣어주세요"); if (!F.name) F.name = F.cat;
     if (F.src === "sms" && F.name) S.storeCat[F.name] = F.cat;
     if (F.id) { const i = S.items.findIndex((x) => x.id === F.id); S.items[i] = F; toast("고쳤어요"); }
-    else { F.id = S.nextId++; S.items.push(F); popCat = F.cat; if (!AND && S.iosWidget) toast(`${F.name} ${won(F.amt)} 올렸어요`, "위젯에 반영", sendIosWidget); else toast(`${F.name} ${won(F.amt)} 올렸어요`); }
+    else { F.id = S.nextId++; S.items.push(F); popCat = F.cat; toast(`${F.name} ${won(F.amt)} 올렸어요`); }
     save(); closeSheet(); month = ymOf(F.date); render();
   };
   if ($("#fDel")) $("#fDel").onclick = () => { const old = S.items.find((x) => x.id === F.id); S.items = S.items.filter((x) => x.id !== F.id); save(); closeSheet(); render();
@@ -1397,16 +1439,16 @@ function drawPending() {
 
 /* 아이콘 그림: 정사각형 160px PNG로 줄여서 저장 (투명 배경 유지) */
 function syncChar() { if (AND) try { GagyeAndroid.setChar(S.charImg || ""); } catch {} else charSmall(); }
-let CHAR_B64 = "";
+var CHAR_B64 = "";
 function charSmall() {
-  const src = S.charImg; if (!src) { CHAR_B64 = ""; return; }
+  const src = S.charImg; if (!src) { CHAR_B64 = ""; if (S.iosWidget && S.charSig) { S.charB64Len = 0; syncIosChar(); } return; }
   const im = new Image();
   im.onload = () => { const k = Math.min(1, 200 / Math.max(im.width, im.height)), c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-    try { CHAR_B64 = c.toDataURL("image/png").split(",")[1] || ""; } catch { CHAR_B64 = ""; } };
+    try { CHAR_B64 = c.toDataURL("image/png").split(",")[1] || ""; } catch { CHAR_B64 = ""; } if (S.iosWidget && S.charB64Len !== CHAR_B64.length) { S.charB64Len = CHAR_B64.length; keep(); syncIosChar(); } };
   im.src = src;
 }
-if (!AND) charSmall();
+if (!AND) { charSmall(); setTimeout(queueIos, 2000); }
 function iconFrom(file, N = 160) { return new Promise((res) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => {
   const c = document.createElement("canvas"); c.width = c.height = N; const s = Math.min(N / im.width, N / im.height);
   c.getContext("2d").drawImage(im, (N - im.width * s) / 2, (N - im.height * s) / 2, im.width * s, im.height * s); res(c.toDataURL("image/png")); };
