@@ -304,7 +304,7 @@ function seed() {
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
 function blank() { return Object.assign(seed(), { items: [], nextId: 1, goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }); }
-if (!S || !Array.isArray(S.items)) { S = blank(); S.started = TODAY; }
+if (!S || !Array.isArray(S.items)) { if (AND) S = blank(); else { S = seed(); S.pending = []; } S.started = TODAY; }
 function addCatRow(c) { if (!CATS.some((x) => x[0] === c.name)) CATS.splice(CATS.length - 1, 0, [c.name, c.color, c.soft]); }
 const BASECATS = CATS.map((x) => x[0]);
 /* 저장된 내용을 바꿔 끼울 때마다 빠진 칸을 채우고, 내가 만든 카테고리를 다시 맞춰요 */
@@ -580,7 +580,8 @@ function homeView() {
   const warns = Object.entries(S.budget.cats).map(([c, b]) => [c, b, sum(out.filter((x) => x.cat === c))]).filter(([, b, s]) => b && s / b >= 0.8);
   const upcoming = S.fixed.filter((f) => f.on && isNow && f.day > +TODAY.slice(8) && f.day - +TODAY.slice(8) <= 10);
   const recent = [...inMonth(month, "out"), ...inMonth(month, "in")].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 5);
-  return `${S.sample ? `<div class="cap" style="margin:0 4px 8px">예시 데이터가 들어 있어요 · 더보기 → 백업에서 지울 수 있어요</div>` : ""}
+  return `${S.sample ? (S.sampleFold ? `<button class="chip" id="smpOpen" style="margin:0 0 8px">예시 데이터 안내 ⌄</button>`
+    : `<div class="alert" style="background:var(--g1);color:var(--ink);align-items:flex-start"><span class="dot" style="background:var(--acc);margin-top:7px"></span><span style="flex:1">예시 데이터가 들어 있어요 · 더보기 → 백업에서 지울 수 있어요</span><button class="cap" id="smpFold" style="flex:none;padding-left:8px">접기 ⌃</button></div>`) : ""}
   ${listenBanner()}${S.items.length >= 5 && !S.sample && (!S.lastBackup || (toDate(TODAY) - toDate(S.lastBackup)) / 86400000 >= 14) ? `<button class="alert" data-sub="backup" style="width:100%;text-align:left;background:var(--g1);color:var(--ink)"><span class="dot" style="background:var(--acc)"></span><span>${S.lastBackup ? "마지막 백업이 2주 넘었어요" : "아직 백업 파일이 없어요"} · <u>지금 백업하기</u></span></button>` : ""}${(S.pending || []).length ? `<button class="alert" id="pendGo" style="width:100%;text-align:left;background:var(--g1);color:var(--ink)"><span class="dot" style="background:var(--acc)"></span><span>카드 알림 <b class="num" style="font-weight:normal">${S.pending.length}건</b>이 보관돼 있어요 · <u>한 번에 정리하기</u></span></button>` : ""}
   <section class="card hero">
     <div class="top"><div><div class="cap">${+month.slice(5)}월 지출${perRange(month) ? ` · ${perRange(month)}` : ""}</div><div class="big num">${Math.round(spent).toLocaleString("ko-KR")}<small>원</small></div></div>
@@ -725,13 +726,13 @@ const CHART_PALS = [
 
 /* 더보기 */
 const MENU = [["help", "사용방법", "처음이라면 여기부터"], ["budget", "예산 정하기", "한 달 예산 · 카테고리별 예산"], ["fixed", "고정지출 · 구독", "날짜가 되면 자동으로 올라가요"], ["goals", "저축 목표", "모으는 중인 돈"],
-  ["shop", "장보기 목록", "산 것만 골라 가계부로"], ["prices", "가격 기록", "같은 물건 지난번엔 얼마였는지"], ["widget", "위젯", AND ? "홈 화면에 올려 두기" : "아이폰 홈 화면에서 쓰기"], ["sms", "카드 알림 연결", AND ? "결제 알림이 오면 바로 쌓여요" : "아이폰 단축어로 연결"],
+  ["shop", "장보기 목록", "산 것만 골라 가계부로"], ["prices", "가격 기록", "같은 물건 지난번엔 얼마였는지"], ["widget", "위젯", AND ? "홈 화면에 올려 두기" : "아이폰 홈 화면에서 쓰기"], ...(AND ? [["sms", "카드 알림 연결", "결제 알림이 오면 바로 쌓여요"]] : []),
   ["backup", "저장 · 백업", "이 폰에 자동 저장 · 내보내기"], ["style", "꾸미기", "다크 모드 · 캐릭터 움직임"]];
 const moreView = () => `<div class="card" style="padding:4px 16px">${MENU.map(([k, t, d]) => `<button class="it" data-sub="${k}" style="width:100%;text-align:left"><span class="tx"><b>${t}</b><span class="cap">${d}</span></span><span class="cap">›</span></button>`).join("")}</div>
   <div class="cap" style="text-align:center;margin-top:14px">가계부메이트 1.0 · 입력한 내용은 이 기기에만 저장돼요</div>`;
 const back = `<button class="chip" data-back style="margin-bottom:12px">‹ 더보기</button>`;
 
-const HELP = [
+const HELP_ALL = [
   ["올리기", "아래 가운데 <b>+</b>를 눌러요. <b>직접 입력</b>은 금액을 넣고 내용 · 카테고리 · 결제수단(카드 · 현금 · 계좌이체)을 고르면 끝이에요. +1천 · +5천 버튼으로 금액을 빠르게 더하고, 자주 쓴 내용은 아래 버튼으로 한 번에 채워요."],
   ["영수증 올리기", "+ → <b>영수증 찍기</b>로 영수증을 찍으면 줄마다 나눠서 보여줘요. 틀린 금액은 그 자리에서 고치고, 뺄 항목은 체크를 풀고, 카테고리 · 결제수단을 골라 한 번에 올려요."],
   ["카드 알림으로 올리기", "더보기 → <b>카드 알림 연결</b>에서 설정해요. 문자로 받든 카드사 앱 알림으로 받든 쓸 수 있어요 (아이폰 앱 알림은 iOS 27 이상). <b>카드사에 따라 자동으로 들어가지 않을 수도 있으니</b> 처음에 내 카드 문자로 꼭 시험해 보세요. 승인 문자가 오면 <b>지금 올리기</b> 또는 <b>보관해두기</b>를 골라요. 보관된 건 홈 맨 위 안내를 눌러 한 번에 정리하고, 취소 문자가 오면 원래 결제에서 빠져요. 내 카드 문자를 붙여 넣어 잘 읽는지 시험할 수도 있어요."],
@@ -748,6 +749,7 @@ const HELP = [
   ["저장 · 백업 (꼭 읽어 주세요)", "올리거나 고칠 때마다 <b>이 폰 안에 자동 저장</b>돼요. 앱을 껐다 켜도, 폰을 다시 켜도 그대로예요. 하지만 <b>앱을 지우거나 폰을 바꾸면 내용이 같이 사라져요.</b> 그래서 가끔 더보기 → <b>저장 · 백업 → 파일로 저장</b>을 눌러 백업 파일을 남겨 두세요. 새 폰에서는 같은 화면의 <b>백업 파일 고르기</b>로 그대로 불러와요.<br><b>갤럭시</b>: 백업 파일이 내 파일 → 다운로드 폴더에 저장돼요. 폰을 바꿀 땐 이 파일을 카톡 · 메일 · 클라우드로 옮겨 두세요.<br><b>아이폰</b>: 파일로 저장 → 공유 창에서 '파일에 저장' → iCloud Drive에 두면 새 폰에서도 보여요. 아이폰은 Safari에 저장되는 방식이라, <b>Safari 방문 기록을 지우거나 7일 넘게 열지 않으면 내용이 지워질 수 있어요.</b> 일주일에 한 번은 열고, 백업도 자주 해 주세요.<br>마지막 백업이 2주 넘으면 홈 화면 위에 알려 드려요. 엑셀용(CSV)으로도 내보낼 수 있어요."],
   ["꾸미기 · 위젯", "더보기 → <b>꾸미기</b>에서 다크 모드, 다크 모드(아이콘도 밀크 파스텔 → 모노크롬으로 같이 바뀌어요), 캐릭터 움직임을 바꾸고, <b>카테고리 만들기 · 아이콘 · 버블 색</b>에서 나만의 카테고리(예: 반려동물 · 여행)를 만들고, 아이콘을 내 그림으로, 버블 색을 원하는 색으로 바꿔요. 올리기 화면의 <b>+ 새로 만들기</b>로도 바로 갈 수 있어요. 갤럭시 앱은 홈 화면 위젯으로 오늘 쓴 돈 · 남은 예산을 볼 수 있어요."],
 ];
+const HELP = HELP_ALL.filter(([t]) => AND || !/^카드 알림/.test(t)).map(([t, d]) => (!AND && t.startsWith("취소 · 할부") ? ["할부 · 한 달 시작일", "더보기 → <b>예산 정하기</b>에서 <b>할부는 매달 나눠서 잡기</b>를 켜면 직접 입력한 카드 할부가 달마다 나눠 잡히고, <b>한 달 시작일</b>을 월급날로 바꿀 수 있어요."] : [t, d]));
 function deepen(hex) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.round(v * 0.62 + 40).toString(16).padStart(2, "0"); return "#" + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); }
 function isCustom(c) { return (S.customCats || []).some((x) => x.name === c); }
 const newNC = () => ({ name: "", key: "i18", soft: PASTEL["반려동물"][2], img: null });
@@ -825,7 +827,7 @@ const SUBS = {
     <div class="card"><div class="goalrow"><span>꼭 알아 두세요</span></div><div class="cap" style="line-height:1.75">
       · 카드사마다 문자 · 알림 모양이 달라서, <b style="font-weight:normal;color:var(--ink)">카드사에 따라 자동으로 들어갈 수도 있고 안 들어갈 수도 있어요.</b> 위 칸에 내 카드 문자를 붙여 넣어 먼저 확인해 보세요.<br>
       · 카드사가 문자 모양을 바꾸면 갑자기 안 읽힐 수 있어요. 그럴 땐 직접 입력하거나, 그 문자 모양을 알려 주세요.<br>
-      · <b style="font-weight:normal;color:var(--ink)">문자 대신 카드사 앱 알림으로 받는 분</b> — 갤럭시는 앱 알림도 읽어요. 아이폰은 iOS 27 이상에서 단축어 '알림' 자동화로 카드사 앱을 고르면 돼요. 그보다 낮은 iOS는 문자만 돼요.<br>
+      · <b style="font-weight:normal;color:var(--ink)">문자 대신 카드사 앱 알림으로 받는 분</b> — 카드사 앱 알림 · 카카오톡 알림톡도 그대로 읽어요.<br>
       · 신한 · 삼성 · 현대 · KB국민 · 롯데 · 하나 · 우리 · BC · NH농협 · IBK기업 · 씨티 · 수협 · 신협 · 카카오뱅크 · 토스뱅크 · 케이뱅크 · iM뱅크 · 광주은행 · 우체국 · 새마을금고의 문자와 앱 알림 모양으로 맞춰 두었어요<br>
       · 이벤트 · 혜택 · 청구서 · 결제 예정 알림, <b style="font-weight:normal;color:var(--ink)">승인거절</b>(한도초과 · 잔액부족)은 결제로 치지 않고 건너뛰어요<br>
       · <b style="font-weight:normal;color:var(--ink)">해외 결제</b>(USD · 엔 · 유로 같은 외화)는 그날 환율로 원화를 자동으로 채워요. 실제 청구 금액은 카드사 수수료 · 청구일 환율 때문에 조금 다를 수 있어서, 명세서가 나오면 고쳐 주세요 (환율: ExchangeRate-API)<br>
@@ -925,7 +927,7 @@ const SUBS = {
       $("#imf").onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $("#imi").value = r.result; $("#imGo").click(); }; r.readAsText(f); };
       let armed = false;
       $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, started: TODAY }); norm(); save(); toast("빈 가계부로 시작해요"); render(); };
-      $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; const keep = { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules }; S = Object.assign(seed(), keep); norm(); save(); render(); }; }],
+      $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; const keep = { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules }; S = Object.assign(seed(), keep); if (!AND) S.pending = []; norm(); save(); render(); }; }],
   style: ["꾸미기", () => back + `<div class="card"><div class="goalrow"><span>캐릭터</span>${S.charImg ? `<button class="chip" id="chReset">지우기</button>` : ""}</div>
       <div style="display:flex;align-items:center;gap:14px;margin-top:8px"><span style="width:84px;height:84px;border-radius:22px;background:var(--g1);display:grid;place-items:center;flex:none;${charSrc() ? "" : "border:1.5px dashed var(--line2)"}">${charSrc() ? `<img src="${charSrc()}" width="68" height="68" alt="" style="object-fit:contain">` : `<span class="cap" style="text-align:center;line-height:1.35">이미지를<br>업로드하세요</span>`}</span>
       <div style="flex:1"><div class="cap">홈 화면 예산 막대 위를 걸어가는 그림이에요${AND ? " · 작은 위젯에도 나와요" : ""}. 내가 그린 그림이나 쓸 수 있는 그림을 올려 주세요. 배경 없는 PNG가 가장 예뻐요.</div>
@@ -1088,8 +1090,8 @@ function saveFile(name, text, mime) {
 function widgetView() {
   if (AND) return back + `<div class="card"><div class="goalrow"><span>홈 화면에 위젯 올리기</span></div><div class="cap" style="line-height:1.85">1. 홈 화면 빈 곳을 길게 눌러요<br>2. <b style="font-weight:normal;color:var(--ink)">위젯</b>을 누르고 <b style="font-weight:normal;color:var(--ink)">가계부메이트</b>를 찾아요<br>3. 작은 위젯(오늘 · 이번 달)이나 큰 위젯(예산 · 최근 내역 · 바로 올리기)을 끌어다 놓아요</div></div>
   <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">오늘 쓴 돈 · 이번 달 쓴 돈 · 남은 예산 · 최근 내역 3개 · 보관함 건수<br><b style="font-weight:normal;color:var(--ink)">영수증</b> · <b style="font-weight:normal;color:var(--ink)">직접 입력</b>을 누르면 바로 올리기 화면이 열려요<br>올리거나 고칠 때마다 위젯도 같이 바뀌어요</div></div>`;
-  return back + `<div class="card"><div class="goalrow"><span>아이폰 홈 화면에 두기</span></div><div class="cap" style="line-height:1.85">1. Safari에서 이 페이지를 열어요<br>2. 공유 → <b style="font-weight:normal;color:var(--ink)">홈 화면에 추가</b><br>3. <b style="font-weight:normal;color:var(--ink)">'웹 앱으로 열기'를 꺼요</b> → 추가<br>꺼 두어야 카드 알림 단축어로 넘긴 내용과 같은 곳에 저장돼요</div></div>
-  <div class="card"><div class="goalrow"><span>위젯처럼 쓰기</span></div><div class="cap" style="line-height:1.85">아이폰 웹앱은 홈 화면 위젯을 만들 수 없어요. 대신 <b style="font-weight:normal;color:var(--ink)">단축어 위젯</b>에 '가계부메이트 열기' 단축어를 올려 두면, 한 번 눌러 보관함까지 가져오며 열 수 있어요.<br>설정 방법은 더보기 → 카드 알림 연결에 있어요.</div></div>`;
+  return back + `<div class="card"><div class="goalrow"><span>아이폰 홈 화면에 두기</span></div><div class="cap" style="line-height:1.85">1. Safari에서 이 페이지를 열어요<br>2. 공유 → <b style="font-weight:normal;color:var(--ink)">홈 화면에 추가</b><br>3. 이름을 확인하고 추가</div></div>
+  <div class="card"><div class="goalrow"><span>위젯은 갤럭시 앱에서만</span></div><div class="cap" style="line-height:1.85">아이폰 웹앱은 홈 화면 위젯을 만들 수 없어요. 홈 화면 아이콘을 눌러 바로 열어 주세요.</div></div>`;
 }
 
 const VIEWS = { home: homeView, list: listView, stats: statsView, more: moreView };
@@ -1104,6 +1106,8 @@ const BIND = {
   },
 };
 main.addEventListener("click", (e) => {
+  if (e.target.closest("#smpFold")) { S.sampleFold = true; save(); render(); return; }
+  if (e.target.closest("#smpOpen")) { S.sampleFold = false; save(); render(); return; }
   if (e.target.closest("#pendGo")) { openPending(); return; }
   const pg = e.target.closest("[data-pay-go]");
   if (pg) { payF = payF === pg.dataset.payGo ? "" : pg.dataset.payGo; render(); return; }
