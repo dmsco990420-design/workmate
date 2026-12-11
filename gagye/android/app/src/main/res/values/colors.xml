@@ -1,10 +1,11 @@
 <resources>
-    <color name="paper">#f4f4f1</color>
+    <color name="paper">#f1f2f4</color>
+    <color name="iconbg">#f4f4f1</color>
     <color name="card">#ffffff</color>
     <color name="ink">#1d1f1e</color>
     <color name="sub">#8a8c88</color>
     <color name="acc">#6b6e6a</color>
-    <color name="track">#e4e4df</color>
-    <color name="chip">#efefec</color>
+    <color name="track">#dfe1e5</color>
+    <color name="chip">#e9eaed</color>
     <color name="warn">#b3452f</color>
 </resources>

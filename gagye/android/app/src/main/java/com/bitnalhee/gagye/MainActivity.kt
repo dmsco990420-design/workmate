@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         live = this
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#f4f4f1"))
+        web.setBackgroundColor(Color.parseColor("#f1f2f4"))
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -224,7 +224,7 @@ class MainActivity : ComponentActivity() {
             Widgets.updateAll(this@MainActivity)
         }
         @JavascriptInterface fun setDark(d: Boolean) = runOnUiThread {
-            val c = Color.parseColor(if (d) "#121413" else "#f4f4f1")
+            val c = Color.parseColor(if (d) "#121413" else "#f1f2f4")
             window.statusBarColor = c; window.navigationBarColor = c
             web.setBackgroundColor(c)
             var f = window.decorView.systemUiVisibility

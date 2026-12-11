@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>가계부메이트</title>
-<meta name="theme-color" content="#f4f4f1">
+<meta name="theme-color" content="#f1f2f4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,7 +16,7 @@
    COLOUR and TYPE: 종이 흰색 · 먹색 · 한 가지 깊은 초록 강조, 손글씨 글꼴
    LAYOUT: 폰 한 화면, 위 카드 + 목록, 아래 탭과 가운데 + 버튼 */
 @font-face{font-family:corn;src:url(corncorn.ttf) format("truetype");font-display:swap;ascent-override:93%;descent-override:27%;line-gap-override:0%}
-:root{color-scheme:light;--bg:#f4f4f1;--card:#ffffff;--g1:#efefec;--g2:#e4e4df;--line:#e6e6e1;--line2:#cfcfc8;--ink:#1d1f1e;--sub:#8a8c88;--acc:#6b6e6a;--onacc:#fff;--warn:#b3452f}
+:root{color-scheme:light;--bg:#f1f2f4;--card:#ffffff;--g1:#e9eaed;--g2:#dfe1e5;--line:#e3e5e8;--line2:#cdd0d5;--ink:#1d1f1e;--sub:#8a8c88;--acc:#6b6e6a;--onacc:#fff;--warn:#b3452f}
 html.dark{color-scheme:dark;--bg:#121413;--card:#1b1e1d;--g1:#232726;--g2:#2c3130;--line:#2a2e2d;--line2:#3c4241;--ink:#eceeec;--sub:#8e9491;--acc:#b4b8b3;--onacc:#0f1513;--warn:#e98a73}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 corn,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
@@ -728,7 +728,7 @@ function statsView() {
 
 /* 통계 색 시안 */
 const CHART_PALS = [
-  ["파스텔 핑크 × 파스텔 회색", { o: "#f8c6d3", n: "#d5d8dd", hi: "#f8c6d3", lo: "#dfe1e5", t: "#e6a3b6", track: "#f3f3f0", pay: { "카드": "#f8c6d3", "현금": "#d5d8dd", "계좌이체": "#ecdbe0" } }],
+  ["파스텔 핑크 × 파스텔 회색", { o: "#f8c6d3", n: "#d5d8dd", hi: "#f8c6d3", lo: "#dfe1e5", t: "#e6a3b6", track: "#eceef1", pay: { "카드": "#f8c6d3", "현금": "#d5d8dd", "계좌이체": "#ecdbe0" } }],
 ];
 
 /* 더보기 */
