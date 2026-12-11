@@ -46,7 +46,8 @@ nav.tabs button{height:54px;font-size:13px;color:var(--sub);display:flex;flex-di
 nav.tabs button.on{color:var(--ink)}
 nav.tabs button i{width:22px;height:3px;border-radius:2px;background:transparent}
 nav.tabs button.on i{background:var(--ink)}
-nav.tabs .plus{width:52px;height:52px;margin:0 auto;align-self:center;border-radius:26px;background:var(--acc);color:var(--onacc);font-size:30px;line-height:1;box-shadow:0 8px 20px #0000002e;display:grid;place-items:center}
+nav.tabs .plus{width:52px;height:52px;margin:0 auto;align-self:center;border-radius:26px;background:var(--acc);color:var(--onacc);font-size:30px;line-height:1;box-shadow:0 8px 20px #0000002e;display:grid;place-items:center;padding:0}
+nav.tabs .plus svg{display:block}
 </style>
 <div id="app">
 <header>
@@ -110,7 +111,7 @@ nav.tabs .plus{width:52px;height:52px;margin:0 auto;align-self:center;border-rad
 <nav class="tabs" id="tabs">
   <button data-v="home" class="on"><i></i>홈</button>
   <button data-v="list"><i></i>내역</button>
-  <button class="plus" id="btnAdd" aria-label="추가">+</button>
+  <button class="plus" id="btnAdd" aria-label="추가"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   <button data-v="stats"><i></i>통계</button>
   <button data-v="more"><i></i>더보기</button>
 </nav>
@@ -323,7 +324,7 @@ function norm() {
   S.customCats = S.customCats || []; S.catKey = S.catKey || {}; S.budget = S.budget || { total: 0, cats: {} }; S.budget.cats = S.budget.cats || {};
   for (let i = CATS.length - 1; i >= 0; i--) if (!BASECATS.includes(CATS[i][0])) CATS.splice(i, 1);
   S.customCats = S.customCats.filter((x) => !BASECATS.includes(x.name));
-  if (!S.iconTheme) S.iconTheme = "mono";
+  if (!S.iconTheme) S.iconTheme = "pastel";
   if (S.iconTheme === "color") S.iconTheme = "pastel";
   S.customCats.forEach(addCatRow);
 }
