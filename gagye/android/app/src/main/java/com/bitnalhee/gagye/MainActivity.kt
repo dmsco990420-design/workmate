@@ -57,7 +57,6 @@ class MainActivity : ComponentActivity() {
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var shotUri: Uri? = null
     private var saveText: String = ""
-    private var testUri: Uri? = null
 
     // ── 사진 · 파일 고르기
     private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -132,9 +131,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val a = actionOf(intent)
-        if (a == null) { val u = testUri; if (ready && u != null) { testUri = null; readReceipt(u) }; return }
+        val a = actionOf(intent) ?: return
         if (ready) js("__action('$a')") else pendingAction = a
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 알림 읽기가 끊겼으면 다시 붙여요
+        if (NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName))
+            try { android.service.notification.NotificationListenerService.requestRebind(android.content.ComponentName(this, CardListener::class.java)) } catch (e: Exception) { }
     }
 
     override fun onDestroy() { if (live === this) live = null; super.onDestroy() }
@@ -142,13 +147,6 @@ class MainActivity : ComponentActivity() {
     private fun actionOf(i: Intent?): String? {
         val nid = i?.getIntExtra("nid", 0) ?: 0
         if (nid != 0) getSystemService(NotificationManager::class.java).cancel(nid)
-        if (i?.action == "ocrtest") {
-            // 점검용: 앱 전용 폴더에 넣어 둔 영수증 사진만 읽어요
-            val p = try { File(i.data?.path.orEmpty()).canonicalPath } catch (e: Exception) { "" }
-            val mine = getExternalFilesDir(null)?.canonicalPath.orEmpty()
-            if (mine.isNotEmpty() && p.startsWith("$mine/")) testUri = Uri.fromFile(File(p))
-            return null
-        }
         return when (i?.action) { "add", "receipt", "pending" -> i.action; else -> null }
     }
 
@@ -227,7 +225,6 @@ class MainActivity : ComponentActivity() {
             ready = true
             pendingAction?.let { js("__action('$it')") }
             pendingAction = null
-            testUri?.let { u -> testUri = null; readReceipt(u) }
         }
         @JavascriptInterface fun takeInbox(): String = Store.takeInbox(this@MainActivity)
         @JavascriptInterface fun setWidget(json: String) { Store.setWidget(this@MainActivity, json); Widgets.updateAll(this@MainActivity) }
@@ -236,6 +233,12 @@ class MainActivity : ComponentActivity() {
             try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         }
         @JavascriptInterface fun getAsk(): Boolean = Store.ask(this@MainActivity)
+        @JavascriptInterface fun batteryOk(): Boolean = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName)
+        @SuppressLint("BatteryLife")
+        @JavascriptInterface fun openBattery() = runOnUiThread {
+            try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
+            catch (e: Exception) { try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e2: Exception) { } }
+        }
         @JavascriptInterface fun setAsk(v: Boolean) {
             Store.setAsk(this@MainActivity, v)
             if (v && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)

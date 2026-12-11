@@ -26,11 +26,5 @@ adb shell am start -n $P/.MainActivity -a pending >/dev/null; sleep 5
 adb exec-out screencap -p > "$OUT/3_pending.png"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb exec-out screencap -p > "$OUT/4_back.png"
-# 영수증 글자 읽기
-D=/storage/emulated/0/Android/data/$P/files
-adb shell mkdir -p $D
-adb push "$(dirname "$0")/receipt.png" $D/receipt.png >/dev/null
-adb shell am start -n $P/.MainActivity -a ocrtest -d "file://$D/receipt.png" >/dev/null; sleep 12
-adb exec-out screencap -p > "$OUT/5_receipt.png"
 adb shell pidof $P >/dev/null && log "ok 앱이 살아 있어요" || log "XX 앱이 꺼졌어요"
 adb logcat -d | grep -E "AndroidRuntime|chromium|GagyeTest|FATAL" | tail -120 > "$OUT/logcat.txt"

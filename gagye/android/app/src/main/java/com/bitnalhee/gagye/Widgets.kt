@@ -37,7 +37,7 @@ object Widgets {
             v.setTextViewText(R.id.today, won(w.optLong("today", 0)))
             val cf = java.io.File(c.filesDir, "char.png")
             val bmp = if (cf.exists()) android.graphics.BitmapFactory.decodeFile(cf.path) else null
-            if (bmp != null) v.setImageViewBitmap(R.id.charImg, bmp) else v.setImageViewResource(R.id.charImg, R.drawable.walker)
+            if (bmp != null) v.setImageViewBitmap(R.id.charImg, bmp) else v.setImageViewResource(R.id.charImg, R.drawable.char_ph)
             v.setTextViewText(R.id.month, "${month}월 ${won(w.optLong("spent", 0))}")
             v.setViewVisibility(R.id.pend, if (pend > 0) View.VISIBLE else View.GONE)
             v.setTextViewText(R.id.pend, "보관함 ${pend}건")

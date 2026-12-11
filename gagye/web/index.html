@@ -66,6 +66,7 @@ nav.tabs .plus svg{display:block}
 .track.over .bar i{background:var(--warn)}
 .walker{position:absolute;bottom:26px;width:66px;transform:translateX(-50%);transition:left .6s}
 .walker img{width:100%;display:block}
+.chup{width:54px;height:54px;margin:0 auto 2px;border-radius:50%;border:1.5px dashed var(--line2);background:var(--card);color:var(--sub);font-size:20px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.chup small{font-size:10px}
 .ends{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between}
 .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .mini div{background:var(--card);border-radius:18px;padding:12px 12px 10px}
@@ -182,7 +183,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const won = (n) => Math.round(n).toLocaleString("ko-KR") + "원";
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const ymOf = (s) => s.slice(0, 7);
+/* 한 달 = 시작일부터 (기본 1일 · 월급날 25일이면 11/25~12/24 가 '12월') */
+const ymOf = (s) => { const st = (typeof S !== "undefined" && S && S.monthStart) || 1; const m = s.slice(0, 7); if (st <= 1 || +s.slice(8, 10) < st) return m; const d = new Date(+m.slice(0, 4), +m.slice(5), 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+function perRange(m) { const st = S.monthStart || 1; if (st <= 1) return ""; const a = new Date(+m.slice(0, 4), +m.slice(5) - 2, st), b = new Date(+m.slice(0, 4), +m.slice(5) - 1, st - 1); return `${a.getMonth() + 1}.${a.getDate()}~${b.getMonth() + 1}.${b.getDate()}`; }
 const toDate = (s) => new Date(s + "T00:00");
 const DOW = "일월화수목금토";
 const TODAY = ymd(new Date());
@@ -320,7 +323,7 @@ let view = "home", sub = "", month = ymOf(TODAY), calDay = "", q = "", fType = "
 
 /* 고정지출: 날짜가 지나면 이번 달에 자동으로 올려요 */
 function postFixed() {
-  let n = 0; const m = ymOf(TODAY), dnow = +TODAY.slice(8);
+  let n = 0; const m = TODAY.slice(0, 7), dnow = +TODAY.slice(8);
   S.fixed.filter((f) => f.on).forEach((f) => {
     const k = `${f.id}@${m}`; if (S.posted[k] || f.day > dnow) return;
     S.items.push({ id: S.nextId++, type: "out", amt: f.amt, cat: f.cat, name: f.name, pay: f.pay, date: `${m}-${pad(Math.min(f.day, 28))}`, qty: 1, memo: "고정지출", src: "fixed" });
@@ -336,6 +339,10 @@ const CARDRX = /(?:(?:MG새마을금고|MG(?=체크|카드|새마을)|Sh수협|�
 function parseSms(t, now = new Date()) {
   let txt = String(t || "").replace(/\[?Web발신\]?/g, " ").replace(/\r/g, "");
   const cancel = /취소/.test(txt);
+  // 카드 끝자리 · 할부 개월 (같은 결제인지 가릴 때, 할부를 나눌 때 써요)
+  const l4 = txt.match(/\((\d{2,4})\)|(\d{4})\s*(?=승인|취소|부분취소)/), last4 = l4 ? l4[1] || l4[2] : "";
+  const im = txt.match(/(\d{1,2})\s*개월/), inst = im && +im[1] > 1 ? +im[1] : 0;
+  const am = txt.match(/누적[\s:-]*([0-9][0-9,]*)/), acc = am ? +am[1].replace(/,/g, "") : 0;   // 누적 금액이 다르면 다른 결제
   // 결제 알림만 (광고 · 청구 · 이벤트 알림은 건너뛰기)
   if (!/승인|결제|사용|출금|취소|일시불|할부|누적|체크/.test(txt) || /(광고)|이벤트|혜택|캐시백|청구|대금|결제\s*예정|예정\s*금액|할인쿠폰|명세서|거절|승인\s*실패|한도\s*초과|잔액\s*부족/.test(txt)) return null;
   // 금액: "원"이 붙은 첫 금액 (누적 · 잔액 · 한도 제외), 없으면 쉼표 숫자
@@ -384,7 +391,7 @@ function parseSms(t, now = new Date()) {
     .replace(/[\[\]\/()|:,.·]/g, " ");
   const words = rest.split(/\s+/).filter((w) => w && !/^[-0-9]+$/.test(w));
   const store = words.join(" ").trim().slice(0, 24) || card + " 결제";
-  return { amt, store, date, time: tm ? `${pad(+tm[1])}:${tm[2]}` : "", card, cancel, ...(fx ? { fx } : {}) };
+  return { amt, store, date, time: tm ? `${pad(+tm[1])}:${tm[2]}` : "", card, cancel, ...(fx ? { fx } : {}), ...(last4 ? { last4 } : {}), ...(inst ? { inst } : {}), ...(acc ? { acc } : {}) };
 }
 
 /* 직접 알려주기: 사용자가 고른 금액 · 가게 자리로 이 문자 모양을 기억해요 */
@@ -502,7 +509,21 @@ const GUESS = [
 const guessCat = (store) => (S.storeCat && S.storeCat[store]) || [...S.items].reverse().find((x) => x.name === store)?.cat || (GUESS.find(([re]) => re.test(store || "")) || [0, "식비"])[1];
 
 /* ───────── 계산 ───────── */
-const inMonth = (m, type = "out") => S.items.filter((x) => ymOf(x.date) === m && x.type === type);
+const mdiff = (a, b) => (+b.slice(0, 4) * 12 + +b.slice(5, 7)) - (+a.slice(0, 4) * 12 + +a.slice(5, 7));
+function addMonths(d, k) { const t = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1 + k, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(Math.min(+d.slice(8, 10), last)).padStart(2, "0")}`; }
+/* 그 달 내역. '할부 나눠 잡기'를 켜면 할부는 매달 나눈 금액으로 들어가요 (첫 달에 남는 원 단위) */
+function inMonth(m, type = "out") {
+  const out = [];
+  S.items.forEach((x) => {
+    if (x.type !== type) return;
+    const n = S.instSplit && type === "out" && x.inst > 1 && x.amt > 0 ? x.inst : 0;
+    if (!n) { if (ymOf(x.date) === m) out.push(x); return; }
+    const k = mdiff(ymOf(x.date), m); if (k < 0 || k >= n) return;
+    const share = Math.floor(x.amt / n), amt = k === 0 ? x.amt - share * (n - 1) : share;
+    out.push(k === 0 ? { ...x, amt, instK: 1 } : { ...x, amt, date: addMonths(x.date, k), instK: k + 1 });
+  });
+  return out;
+}
 const sum = (a) => a.reduce((s, x) => s + x.amt, 0);
 const shiftM = (m, k) => { const d = new Date(+m.slice(0, 4), +m.slice(5) - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 const daysIn = (m) => new Date(+m.slice(0, 4), +m.slice(5), 0).getDate();
@@ -524,7 +545,7 @@ const main = $("#main");
 function itemRow(x) {
   const d = toDate(x.date);
   return `<li class="it" data-id="${x.id}">${x.photo ? `<img class="ph" src="${x.photo}" alt="">` : `<span class="icb" style="background:${catSoft(x.cat)}">${catIcon(x.cat, 30)}</span>`}
-    <span class="tx"><b>${esc(x.name)}${x.qty > 1 ? ` ×${x.qty}` : ""}</b><span class="cap">${esc(x.cat)} · ${esc(x.pay)}${view !== "list" ? ` · ${d.getMonth() + 1}/${d.getDate()}` : ""}${x.src === "photo" ? " · 사진" : x.src === "receipt" ? " · 영수증" : x.src === "fixed" ? " · 고정" : x.src === "sms" ? " · 문자" : ""}</span></span>
+    <span class="tx"><b>${esc(x.name)}${x.qty > 1 ? ` ×${x.qty}` : ""}${x.instK ? ` <span class="cap">할부 ${x.instK}/${x.inst}</span>` : x.inst > 1 ? ` <span class="cap">${x.inst}개월</span>` : ""}</b><span class="cap">${esc(x.cat)} · ${esc(x.pay)}${view !== "list" ? ` · ${d.getMonth() + 1}/${d.getDate()}` : ""}${x.src === "photo" ? " · 사진" : x.src === "receipt" ? " · 영수증" : x.src === "fixed" ? " · 고정" : x.src === "sms" ? " · 문자" : ""}</span></span>
     <span class="am num ${x.type === "in" || x.amt < 0 ? "in" : ""}" style="${x.canceled ? "text-decoration:line-through;color:var(--sub)" : ""}">${x.type === "in" || x.amt < 0 ? "+" : "-"}${won(Math.abs(x.amt))}${x.amt < 0 ? `<br><span class="cap">취소</span>` : x.canceled ? `<br><span class="cap">취소됨</span>` : ""}</span></li>`;
 }
 function render() {
@@ -542,23 +563,30 @@ function render() {
 }
 
 /* 홈 */
+function listenBanner() {
+  if (!AND) return "";
+  let on = false; try { on = GagyeAndroid.listenerOn(); } catch {}
+  if (on) { if (!S.listenWas) { S.listenWas = true; save(); } return ""; }
+  return S.listenWas ? `<button class="alert" data-sub="sms" style="width:100%;text-align:left;background:#fde8ee;color:var(--ink)"><span class="dot" style="background:#e597ac"></span><span>카드 알림 읽기가 꺼졌어요 · <u>다시 켜기</u></span></button>` : "";
+}
 function homeView() {
   const out = inMonth(month), spent = sum(out), inc = sum(inMonth(month, "in")), B = S.budget.total || 0;
   const p = B ? spent / B * 100 : 0, isNow = month === ymOf(TODAY);
-  const left = B - spent, dleft = isNow ? daysIn(month) - +TODAY.slice(8) + 1 : 0;
+  const st = S.monthStart || 1, pend = st <= 1 ? new Date(+month.slice(0, 4), +month.slice(5), 0) : new Date(+month.slice(0, 4), +month.slice(5) - 1, st - 1);
+  const left = B - spent, dleft = isNow ? Math.round((pend - toDate(TODAY)) / 86400000) + 1 : 0;
   const today = sum(S.items.filter((x) => x.type === "out" && x.date === TODAY));
   const prevSame = sum(inMonth(shiftM(month, -1)).filter((x) => +x.date.slice(8) <= (isNow ? +TODAY.slice(8) : 31)));
   const diff = spent - prevSame;
   const warns = Object.entries(S.budget.cats).map(([c, b]) => [c, b, sum(out.filter((x) => x.cat === c))]).filter(([, b, s]) => b && s / b >= 0.8);
   const upcoming = S.fixed.filter((f) => f.on && isNow && f.day > +TODAY.slice(8) && f.day - +TODAY.slice(8) <= 10);
-  const recent = [...S.items].filter((x) => ymOf(x.date) === month).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 5);
+  const recent = [...inMonth(month, "out"), ...inMonth(month, "in")].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 5);
   return `${S.sample ? `<div class="cap" style="margin:0 4px 8px">예시 데이터가 들어 있어요 · 더보기 → 백업에서 지울 수 있어요</div>` : ""}
-  ${(S.pending || []).length ? `<button class="alert" id="pendGo" style="width:100%;text-align:left;background:var(--g1);color:var(--ink)"><span class="dot" style="background:var(--acc)"></span><span>카드 알림 <b class="num" style="font-weight:normal">${S.pending.length}건</b>이 보관돼 있어요 · <u>한 번에 정리하기</u></span></button>` : ""}
+  ${listenBanner()}${(S.pending || []).length ? `<button class="alert" id="pendGo" style="width:100%;text-align:left;background:var(--g1);color:var(--ink)"><span class="dot" style="background:var(--acc)"></span><span>카드 알림 <b class="num" style="font-weight:normal">${S.pending.length}건</b>이 보관돼 있어요 · <u>한 번에 정리하기</u></span></button>` : ""}
   <section class="card hero">
-    <div class="top"><div><div class="cap">${+month.slice(5)}월 지출</div><div class="big num">${Math.round(spent).toLocaleString("ko-KR")}<small>원</small></div></div>
+    <div class="top"><div><div class="cap">${+month.slice(5)}월 지출${perRange(month) ? ` · ${perRange(month)}` : ""}</div><div class="big num">${Math.round(spent).toLocaleString("ko-KR")}<small>원</small></div></div>
       <div style="text-align:right"><div class="cap">수입</div><div class="num" style="color:var(--acc)">+${won(inc)}</div></div></div>
     <div class="track ${p > 100 ? "over" : ""}" id="track"><div class="bar"><i style="width:${Math.min(100, p)}%"></i></div>
-      <div class="walker" id="walker" style="left:clamp(33px,${Math.min(100, p)}%,calc(100% - 33px))"><img alt=""></div>
+      <div class="walker" id="walker" style="left:clamp(33px,${Math.min(100, p)}%,calc(100% - 33px))">${charSrc() ? `<img alt="">` : `<button class="chup" data-sub="style" aria-label="캐릭터 올리기">+<small>캐릭터</small></button>`}</div>
       <div class="ends cap"><span>0원</span><span class="num">예산 ${won(B)}</span></div></div>
     <div style="margin-top:10px;font-size:15px">${!B ? "예산을 정하면 얼마나 남았는지 알려줘요" : left >= 0
       ? `남은 예산 <b class="num" style="font-weight:normal;color:var(--acc)">${won(left)}</b>${isNow && dleft > 0 ? ` · 하루 <span class="num">${won(left / dleft)}</span>씩 쓰면 돼요` : ""}`
@@ -608,14 +636,15 @@ function drawBubbles() {
   bubRO.disconnect(); bubRO.observe(box); box._w = W;
 }
 let wf = 0;
-const charSrc = () => S.charImg || "study_1.png";
-function drawWalker() { const w = $("#walker img"); if (w && w.getAttribute("src") !== charSrc()) w.src = charSrc(); }
+const DEFAULT_CHAR = "";   // 기본 캐릭터 없음: 사용자가 직접 올려요
+const charSrc = () => S.charImg || DEFAULT_CHAR;
+function drawWalker() { const w = $("#walker img"); if (w && charSrc() && w.getAttribute("src") !== charSrc()) w.src = charSrc(); }
 setInterval(() => { if (S.motion) { wf = 1 - wf; drawWalker(); } }, 1200);
 
 /* 내역 */
 let listMode = "list";
 function listView() {
-  let a = S.items.filter((x) => ymOf(x.date) === month);
+  let a = [...inMonth(month, "out"), ...inMonth(month, "in")];
   if (fType !== "all") a = a.filter((x) => x.type === fType);
   if (fCat) a = a.filter((x) => x.cat === fCat);
   if (fPay) a = a.filter((x) => x.pay === fPay);
@@ -639,7 +668,7 @@ function listView() {
 }
 function calView() {
   const first = toDate(month + "-01"), n = daysIn(month), off = first.getDay();
-  const per = {}; S.items.filter((x) => x.type === "out" && ymOf(x.date) === month).forEach((x) => (per[x.date] = (per[x.date] || 0) + x.amt));
+  const per = {}; inMonth(month).forEach((x) => (per[x.date] = (per[x.date] || 0) + x.amt));
   const max = Math.max(1, ...Object.values(per));
   let cells = "";
   for (let i = 0; i < off; i++) cells += "<span></span>";
@@ -673,7 +702,7 @@ function statsView() {
     .hb .p{display:flex;gap:3px;align-items:flex-end;height:110px}.hb .p i{width:12px;border-radius:4px 4px 0 0;background:var(--line2)}.hb .p i.o{background:${CH.o}}.hb .p i.n{background:${CH.n}}
     .hb div.cur .cap{color:var(--ink)}.hr{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px}.hr .m{flex:1;height:8px;border-radius:4px;background:${CH.track || "var(--g2)"};overflow:hidden}.hr .m i{display:block;height:100%;background:var(--ink);border-radius:4px}
     @media(max-width:360px){.donut{grid-template-columns:1fr;justify-items:center}}</style>
-  <section class="card"><div class="cap">${+month.slice(5)}월 지출</div><div class="big num" style="font-size:32px">${won(spent)}</div>
+  <section class="card"><div class="cap">${+month.slice(5)}월 지출${perRange(month) ? ` · ${perRange(month)}` : ""}</div><div class="big num" style="font-size:32px">${won(spent)}</div>
     ${prev ? `<div class="cap">지난달보다 <span class="num" style="color:${diff > 0 ? "var(--warn)" : "var(--ink)"}">${won(Math.abs(diff))}</span> ${diff > 0 ? "더 썼어요" : diff < 0 ? "덜 썼어요" : "똑같이 썼어요"}</div>` : `<div class="cap">지난달 내역이 없어요</div>`}
     <div class="donut" style="margin-top:12px"><svg viewBox="0 0 160 160"><circle r="62" cx="80" cy="80" fill="none" stroke="var(--g2)" stroke-width="22"/>${arcs}
       <text x="80" y="76" text-anchor="middle" font-size="12" fill="var(--sub)">최다 지출</text><text x="80" y="96" text-anchor="middle" font-size="16" fill="var(--ink)">${esc(byCat[0]?.[0] || "-")}</text></svg>
@@ -706,7 +735,8 @@ const HELP = [
   ["올리기", "아래 가운데 <b>+</b>를 눌러요. <b>직접 입력</b>은 금액을 넣고 내용 · 카테고리 · 결제수단(카드 · 현금 · 계좌이체)을 고르면 끝이에요. +1천 · +5천 버튼으로 금액을 빠르게 더하고, 자주 쓴 내용은 아래 버튼으로 한 번에 채워요."],
   ["영수증 올리기", "+ → <b>영수증 찍기</b>로 영수증을 찍으면 줄마다 나눠서 보여줘요. 틀린 금액은 그 자리에서 고치고, 뺄 항목은 체크를 풀고, 카테고리 · 결제수단을 골라 한 번에 올려요."],
   ["카드 알림으로 올리기", "더보기 → <b>카드 알림 연결</b>에서 설정해요. 문자로 받든 카드사 앱 알림으로 받든 쓸 수 있어요 (아이폰 앱 알림은 iOS 27 이상). <b>카드사에 따라 자동으로 들어가지 않을 수도 있으니</b> 처음에 내 카드 문자로 꼭 시험해 보세요. 승인 문자가 오면 <b>지금 올리기</b> 또는 <b>보관해두기</b>를 골라요. 보관된 건 홈 맨 위 안내를 눌러 한 번에 정리하고, 취소 문자가 오면 원래 결제에서 빠져요. 내 카드 문자를 붙여 넣어 잘 읽는지 시험할 수도 있어요."],
-  ["카드 알림이 안 읽힐 때", "① 보관함 · 올리기 화면에서 금액 · 가게를 바로 고쳐 올려요. ② 더보기 → 카드 알림 연결에 그 문자를 붙이고 <b>직접 알려주기</b>로 금액 · 가게 자리를 한 번 눌러 주면, 같은 모양의 다음 문자부터 저절로 읽어요. ③ <b>이름 · 번호 가리고 복사하기</b>로 만든 사람에게 보내 주면 기본으로 읽게 고쳐 드려요. 못 읽은 문자도 버려지지 않고 보관함에 남아요."],
+  ["카드 알림이 안 읽힐 때", "카드사 앱 알림에 결제 내용이 숨겨져 있으면 못 읽어요. 카드사 앱에서 결제 내용 표시를 켜 주세요. 갤럭시는 배터리 최적화 때문에 알림 읽기가 꺼질 수 있어서, 더보기 → 카드 알림 연결에서 '제한 없음'으로 바꿔 두면 좋아요. ① 보관함 · 올리기 화면에서 금액 · 가게를 바로 고쳐 올려요. ② 더보기 → 카드 알림 연결에 그 문자를 붙이고 <b>직접 알려주기</b>로 금액 · 가게 자리를 한 번 눌러 주면, 같은 모양의 다음 문자부터 저절로 읽어요. ③ <b>이름 · 번호 가리고 복사하기</b>로 만든 사람에게 보내 주면 기본으로 읽게 고쳐 드려요. 못 읽은 문자도 버려지지 않고 보관함에 남아요."],
+  ["취소 · 할부 · 한 달 시작일", "카드 <b>취소</b> 알림은 90일 안의 같은 금액 결제 중 가게 이름이 같은 가장 최근 건에서 빼요. 같은 가게에서 같은 금액을 여러 번 결제했다면 맞는 건인지 확인해 주세요. 더보기 → <b>예산 정하기</b>에서 <b>할부는 매달 나눠서 잡기</b>를 켜면 할부가 달마다 나눠 잡히고, <b>한 달 시작일</b>을 월급날로 바꿀 수 있어요."],
   ["고치기 · 삭제", "내역을 누르면 금액 · 내용 · 카테고리 · 날짜를 모두 고칠 수 있어요. <b>삭제</b>한 뒤 아래 <b>되돌리기</b>를 누르면 다시 살아나고, <b>복사</b>는 같은 내용을 오늘 날짜로 한 번 더 올려요."],
   ["홈 화면", "이번 달 지출과 남은 예산이 보이고, 캐릭터가 예산 막대 위를 걸어가요. 그 아래 <b>카드 · 현금 · 계좌이체</b> 지출이 따로 나오고, 누르면 그 결제수단만 버블로 보여줘요."],
   ["카테고리 버블", "많이 쓴 카테고리일수록 버블이 커져요. 버블을 누르면 그 카테고리 내역만 모아 보여줘요. 새로 올리면 그 버블이 톡 커져요."],
@@ -799,7 +829,9 @@ const SUBS = {
       · 신한 · 삼성 · 현대 · KB국민 · 롯데 · 하나 · 우리 · BC · NH농협 · IBK기업 · 씨티 · 수협 · 신협 · 카카오뱅크 · 토스뱅크 · 케이뱅크 · iM뱅크 · 광주은행 · 우체국 · 새마을금고의 문자와 앱 알림 모양으로 맞춰 두었어요<br>
       · 이벤트 · 혜택 · 청구서 · 결제 예정 알림, <b style="font-weight:normal;color:var(--ink)">승인거절</b>(한도초과 · 잔액부족)은 결제로 치지 않고 건너뛰어요<br>
       · <b style="font-weight:normal;color:var(--ink)">해외 결제</b>(USD · 엔 · 유로 같은 외화)는 그날 환율로 원화를 자동으로 채워요. 실제 청구 금액은 카드사 수수료 · 청구일 환율 때문에 조금 다를 수 있어서, 명세서가 나오면 고쳐 주세요 (환율: ExchangeRate-API)<br>
-      · 같은 결제가 문자 · 앱 알림 · 카카오톡으로 여러 번 와도 한 번만 들어가요</div></div>`,
+      · 같은 결제가 문자 · 앱 알림 · 카카오톡으로 여러 번 와도 한 번만 들어가요. 금액 · 가게 · 카드 끝자리 · 승인 시각이 같은 알림만 같은 결제로 봐요. 누적 금액이 다르면 다른 결제로 봐서, 같은 가게에서 커피를 따로 두 번 결제해도 둘 다 남아요<br>
+      · <b style="font-weight:normal;color:var(--ink)">알림 내용이 숨겨져 있으면 읽을 수 없어요.</b> 카드사 앱에서 '알림에 결제 내용 보기'를 끄거나, "새 알림이 있어요"처럼 내용 없이 오는 알림은 금액을 알 수 없어요. 카드사 앱 알림 설정에서 결제 내용 표시를 켜 주세요 (폰 잠금 화면에서만 숨기는 건 괜찮아요)<br>
+      · <b style="font-weight:normal;color:var(--ink)">취소 알림</b>은 90일 안에 같은 금액으로 결제한 건 중 가게 이름이 같은 가장 최근 결제에 '취소됨'을 붙여요. 같은 가게에서 같은 금액을 여러 번 결제했다면 내역에서 맞는 건에 붙었는지 한 번 확인해 주세요</div></div>`,
     () => {
       bindConnect();
       const show = () => { const r = readMsg($("#smIn").value); $("#smOut").innerHTML = r ? `${r.rule ? "직접 알려준 모양으로 읽었어요 · " : ""}금액 <b style="font-weight:normal;color:var(--ink)" class="num">${r.fx ? esc(r.fx) + " (해외 결제 · 보관함에 넣으면 그날 환율로 원화가 채워져요)" : won(r.amt)}</b> · 가게 <b style="font-weight:normal;color:var(--ink)">${esc(r.store)}</b> · ${esc(r.card)} · ${r.date.slice(5).replace("-", "/")} ${esc(r.time)}${r.cancel ? " · <b style='font-weight:normal;color:var(--acc)'>취소 문자 (합계에서 빠져요)</b>" : ""}` : "결제 문자로 읽지 못했어요 (광고 · 청구 알림이거나 처음 보는 모양이에요). 이 모양을 알려 주시면 읽게 고칠게요"; return r; };
@@ -818,14 +850,20 @@ const SUBS = {
       }
     }],
   budget: ["예산 정하기", () => { const out = inMonth(ymOf(TODAY));
-    return back + `<div class="card"><div class="fld"><span>한 달</span><input id="bt" class="num" inputmode="numeric" value="${S.budget.total || ""}" placeholder="예: 1200000"><span class="cap">원</span></div>
+    return back + `<div class="card"><div class="goalrow"><span>한 달 시작일</span><select id="mst" class="chip" style="background:var(--card)">${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${(S.monthStart || 1) === i + 1 ? "selected" : ""}>매달 ${i + 1}일</option>`).join("")}</select></div>
+      <div class="cap">월급날처럼 한 달을 세는 날을 정해요. 25일로 하면 11월 25일 ~ 12월 24일이 '12월'이에요</div>
+      <div class="goalrow" style="margin-top:14px"><span>할부는 매달 나눠서 잡기</span><button class="chip ${S.instSplit ? "on" : ""}" id="isp">${S.instSplit ? "켜짐" : "꺼짐"}</button></div>
+      <div class="cap">켜면 36만 원 3개월 할부가 이번 달 · 다음 달 · 다다음 달에 12만 원씩 잡혀요. 끄면 결제한 달에 한 번에 잡혀요</div></div>
+    <div class="card"><div class="fld"><span>한 달</span><input id="bt" class="num" inputmode="numeric" value="${S.budget.total || ""}" placeholder="예: 1200000"><span class="cap">원</span></div>
     <div class="cap" style="margin-top:10px">카테고리별 예산 (비워 두면 정하지 않아요)</div>
     ${CATS.map(([c, col]) => { const b = S.budget.cats[c] || 0, s = sum(out.filter((x) => x.cat === c));
       return `<div class="fld" style="flex-wrap:wrap"><span style="color:var(--ink);width:118px;white-space:nowrap;display:flex;align-items:center;gap:6px">${catIcon(c, 24)} ${c}</span>
         <input class="bc num" data-c="${c}" inputmode="numeric" value="${b || ""}" placeholder="-" style="text-align:right"><span class="cap">원</span>
         ${b ? `<div class="meter ${s > b ? "over" : ""}" style="flex-basis:100%;height:5px"><i style="width:${Math.min(100, s / b * 100)}%"></i></div><span class="cap num" style="flex-basis:100%;text-align:right;width:auto">이번 달 ${won(s)} 썼어요</span>` : ""}</div>`; }).join("")}
     <div class="row2"><button class="btn" id="bSave">저장</button></div></div>`; },
-    () => { $("#bSave").onclick = () => { S.budget.total = +$("#bt").value.replace(/\D/g, "") || 0;
+    () => { $("#mst").onchange = (e) => { S.monthStart = +e.target.value; month = ymOf(TODAY); save(); toast(`한 달을 매달 ${S.monthStart}일부터 세요`); render(); };
+      $("#isp").onclick = () => { S.instSplit = !S.instSplit; save(); render(); };
+      $("#bSave").onclick = () => { S.budget.total = +$("#bt").value.replace(/\D/g, "") || 0;
       document.querySelectorAll(".bc").forEach((i) => { const v = +i.value.replace(/\D/g, ""); if (v) S.budget.cats[i.dataset.c] = v; else delete S.budget.cats[i.dataset.c]; });
       save(); toast("예산을 저장했어요"); render(); }; }],
   fixed: ["고정지출 · 구독", () => back + `<div class="card"><div class="goalrow"><span>매달 나가는 돈</span><span class="num">${won(sum(S.fixed.filter((f) => f.on)))}</span></div>
@@ -888,10 +926,10 @@ const SUBS = {
       let armed = false;
       $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, started: TODAY }); norm(); save(); toast("빈 가계부로 시작해요"); render(); };
       $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; const keep = { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules }; S = Object.assign(seed(), keep); norm(); save(); render(); }; }],
-  style: ["꾸미기", () => back + `<div class="card"><div class="goalrow"><span>캐릭터</span>${S.charImg ? `<button class="chip" id="chReset">기본으로</button>` : ""}</div>
-      <div style="display:flex;align-items:center;gap:14px;margin-top:8px"><span style="width:84px;height:84px;border-radius:22px;background:var(--g1);display:grid;place-items:center;flex:none"><img src="${charSrc()}" width="68" height="68" alt="" style="object-fit:contain"></span>
-      <div style="flex:1"><div class="cap">홈 화면 예산 막대 위를 걸어가는 그림이에요${AND ? " · 작은 위젯에도 나와요" : ""}. 배경 없는 PNG가 가장 예뻐요.</div>
-      <label class="chip" style="display:inline-grid;place-items:center;margin-top:8px;cursor:pointer">${S.charImg ? "다른 그림으로" : "내 그림으로 바꾸기"}<input type="file" accept="image/*" id="chF" hidden></label></div></div></div>
+  style: ["꾸미기", () => back + `<div class="card"><div class="goalrow"><span>캐릭터</span>${S.charImg ? `<button class="chip" id="chReset">지우기</button>` : ""}</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:8px"><span style="width:84px;height:84px;border-radius:22px;background:var(--g1);display:grid;place-items:center;flex:none;${charSrc() ? "" : "border:1.5px dashed var(--line2)"}">${charSrc() ? `<img src="${charSrc()}" width="68" height="68" alt="" style="object-fit:contain">` : `<span class="cap" style="text-align:center;line-height:1.35">이미지를<br>업로드하세요</span>`}</span>
+      <div style="flex:1"><div class="cap">홈 화면 예산 막대 위를 걸어가는 그림이에요${AND ? " · 작은 위젯에도 나와요" : ""}. 내가 그린 그림이나 쓸 수 있는 그림을 올려 주세요. 배경 없는 PNG가 가장 예뻐요.</div>
+      <label class="chip" style="display:inline-grid;place-items:center;margin-top:8px;cursor:pointer">${S.charImg ? "다른 그림으로" : "이미지 업로드"}<input type="file" accept="image/*" id="chF" hidden></label></div></div></div>
     <div class="card"><div class="goalrow"><span>다크 모드</span><button class="chip ${S.dark ? "on" : ""}" id="dk">${S.dark ? "켜짐" : "꺼짐"}</button></div>
     <div class="cap" style="margin-top:6px">일반 모드는 밀크 파스텔, 다크 모드는 모노크롬 아이콘으로 바뀌어요</div>
     <div class="goalrow" style="margin-top:12px"><span>캐릭터 움직임</span><button class="chip ${S.motion ? "on" : ""}" id="mo">${S.motion ? "움직여요" : "멈춤"}</button></div>
@@ -899,7 +937,7 @@ const SUBS = {
     <button class="card" data-sub="catstyle" style="width:100%;text-align:left;display:flex;align-items:center;gap:12px"><span style="flex:1"><span style="display:block;font-size:14px;margin-bottom:6px">카테고리 만들기 · 아이콘 · 버블 색</span><span class="cap" style="display:block">나만의 카테고리를 만들고, 아이콘 · 버블 색을 바꿔요</span></span><span class="cap">›</span></button>`,
     () => { $("#chF").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const url = await iconFrom(f, 240); if (!url) return toast("그림을 읽지 못했어요");
         S.charImg = url; save(); syncChar(); toast("캐릭터를 바꿨어요"); render(); };
-      if ($("#chReset")) $("#chReset").onclick = () => { delete S.charImg; save(); syncChar(); toast("기본 캐릭터로 돌렸어요"); render(); };
+      if ($("#chReset")) $("#chReset").onclick = () => { delete S.charImg; save(); syncChar(); toast("캐릭터를 지웠어요"); render(); };
       $("#dk").onclick = () => { S.dark = !S.dark; save(); render(); }; $("#mo").onclick = () => { S.motion = !S.motion; save(); render(); }; }],
 };
 
@@ -910,6 +948,9 @@ function connectCard() {
     return `<div class="card"><div class="goalrow"><span>결제 알림 읽기</span><span class="cap" style="color:${on ? "var(--ink)" : "var(--warn)"}">${on ? "켜짐" : "꺼짐"}</span></div>
       <div class="cap" style="line-height:1.7">카드사 문자 · 카드사 앱 알림 · 카카오톡 알림톡이 오면 금액과 가게를 읽어 보관함에 쌓아요. 처음 한 번 <b style="font-weight:normal;color:var(--ink)">알림 접근</b>에서 가계부메이트를 켜 주세요.</div>
       ${on ? "" : `<div class="row2"><button class="btn" id="lnOpen">알림 접근 허용하러 가기</button></div>`}</div>
+    <div class="card"><div class="goalrow"><span>배터리 최적화에서 빼기</span><span class="cap" style="color:${GagyeAndroid.batteryOk() ? "var(--ink)" : "var(--warn)"}">${GagyeAndroid.batteryOk() ? "빠져 있어요" : "켜져 있어요"}</span></div>
+      <div class="cap" style="line-height:1.7">삼성 폰은 오래 안 쓴 앱을 잠재우면서 알림 읽기가 꺼질 수 있어요. 가계부메이트를 '제한 없음'으로 두면 꺼지지 않아요. 꺼지면 홈 화면 위에 알려 드려요.</div>
+      ${GagyeAndroid.batteryOk() ? "" : `<div class="row2"><button class="btn ghost" id="btOpen">제한 없음으로 바꾸기</button></div>`}</div>
     <div class="card"><div class="goalrow"><span>결제할 때마다 물어보기</span><button class="chip ${ask ? "on" : ""}" id="lnAsk">${ask ? "켜짐" : "꺼짐"}</button></div>
       <div style="background:var(--g1);border-radius:18px;padding:14px;margin:6px 0 10px"><div class="cap">가계부메이트 · 지금</div><div style="margin:4px 0 10px">카페 다온 <span class="num">4,500원</span> · 신한카드</div>
         <div style="display:flex;gap:8px"><span class="btn small acc" style="flex:1;display:grid;place-items:center">지금 올리기</span><span class="btn small ghost" style="flex:1;background:var(--card);display:grid;place-items:center">보관해두기</span></div></div>
@@ -941,6 +982,7 @@ function connectCard() {
 function bindConnect() {
   if (AND) {
     if ($("#lnOpen")) $("#lnOpen").onclick = () => GagyeAndroid.openListenerSettings();
+    if ($("#btOpen")) $("#btOpen").onclick = () => GagyeAndroid.openBattery();
     $("#lnAsk").onclick = () => { GagyeAndroid.setAsk(!GagyeAndroid.getAsk()); render(); };
     $("#lnTest").onclick = () => { GagyeAndroid.testNotify(); toast("시험 알림을 보냈어요 · 위에서 내려 확인해요"); };
     return;
@@ -953,9 +995,14 @@ function bindConnect() {
 const hashOf = (t) => { let h = 5381; for (const c of t) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const minOf = (t) => (t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : null);
 function dupOf(r) {
-  const near = (a, b) => { const x = minOf(a), y = minOf(b); return x == null || y == null || Math.abs(x - y) <= 3; };
-  return S.pending.some((p) => p.amt === r.amt && p.date === r.date && !!p.cancel === !!r.cancel && near(p.time, r.time))
-    || S.items.some((x) => x.src === "sms" && x.amt === (r.cancel ? -r.amt : r.amt) && x.date === r.date && near((x.memo || "").match(/\d{2}:\d{2}/)?.[0], r.time));
+  // 같은 결제가 문자 · 앱 알림으로 두 번 오면 승인 시각이 같아요. 시각이 하나라도 없으면 3분 안이면 같은 걸로 봐요
+  const near = (a, b) => { const x = minOf(a), y = minOf(b); return x == null || y == null || x === y; };
+  const sameAcc = (a, b) => !a || !b || a === b;   // 누적 금액이 둘 다 있는데 다르면 다른 결제
+  const ns = (v) => String(v || "").replace(/\s+/g, "");
+  const sameStore = (a, b) => { const x = ns(a), y = ns(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };   // 가게 이름이 같아야 같은 결제
+  const sameCard = (a, b) => !a || !b || a === b;                                                                              // 끝자리가 둘 다 있으면 같아야 해요
+  return S.pending.some((p) => p.amt === r.amt && p.date === r.date && !!p.cancel === !!r.cancel && near(p.time, r.time) && sameStore(p.store, r.store) && sameCard(p.last4, r.last4) && sameAcc(p.acc, r.acc))
+    || S.items.some((x) => x.src === "sms" && x.amt === (r.cancel ? -r.amt : r.amt) && x.date === r.date && near((x.memo || "").match(/\d{2}:\d{2}/)?.[0], r.time) && sameStore(x.name, r.store) && sameCard(x.last4, r.last4) && sameAcc(x.acc, r.acc));
 }
 let pid = 0;
 function addRaw(raw) {
@@ -1058,7 +1105,7 @@ main.addEventListener("click", (e) => {
 });
 document.querySelectorAll("#tabs button[data-v]").forEach((b) => (b.onclick = () => { view = b.dataset.v; sub = ""; calDay = ""; if (view === "list") { fCat = ""; fPay = ""; fType = "all"; } render(); main.scrollTop = 0; }));
 $("#mPrev").onclick = () => { month = shiftM(month, -1); calDay = ""; render(); };
-$("#mNext").onclick = () => { if (month < ymOf(TODAY)) { month = shiftM(month, 1); calDay = ""; render(); } };
+$("#mNext").onclick = () => { if (month < ymOf(TODAY) || (S.instSplit && month < shiftM(ymOf(TODAY), 24))) { month = shiftM(month, 1); calDay = ""; render(); } };
 
 /* ───────── 올리기 · 고치기 시트 ───────── */
 let F = null, way = "manual", rLines = null, rBusy = null;
@@ -1095,6 +1142,7 @@ function drawSheet() {
   <div class="fld"><span>수량</span><div class="qty"><button data-q="-1">−</button><span class="num" style="min-width:24px;text-align:center">${F.qty || 1}</span><button data-q="1">+</button></div>${F.qty > 1 ? `<span class="cap num" style="margin-left:auto">한 개 ${won(F.amt / F.qty)}</span>` : ""}</div>
   <div class="cats">${list.map(([c]) => `<button data-cat="${c}" class="${F.cat === c ? "on" : ""}">${catIcon(c, 40)}${c}</button>`).join("")}${F.type === "out" ? `<button id="catNew"><span style="width:40px;height:40px;border-radius:50%;border:1.5px dashed var(--line2);display:grid;place-items:center;font-size:20px;color:var(--sub)">+</span>새로 만들기</button>` : ""}</div>
   <div class="fld"><span>결제</span><div class="pills">${PAYS.map((p) => `<button class="chip ${F.pay === p ? "on" : ""}" data-pay="${p}">${p}</button>`).join("")}</div></div>
+  ${F.type === "out" && F.pay === "카드" ? `<div class="fld"><span>할부</span><select id="finst" class="chip" style="background:var(--card)">${[0, 2, 3, 4, 5, 6, 10, 12, 18, 24].map((n) => `<option value="${n}" ${(F.inst || 0) === n ? "selected" : ""}>${n ? n + "개월" : "일시불"}</option>`).join("")}</select>${F.inst > 1 && F.amt ? `<span class="cap num" style="margin-left:auto">한 달 ${won(Math.floor(F.amt / F.inst))}</span>` : ""}</div>` : ""}
   <div class="fld"><span>날짜</span><input id="fdt" type="date" value="${F.date}"></div>
   <div class="fld"><span>메모</span><input id="fm" value="${esc(F.memo)}" placeholder="어디서 · 누구랑"></div>
   ${F.photo ? `<div class="fld"><span>사진</span><img src="${F.photo}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover"><button class="cap" id="phDel" style="margin-left:auto">사진 빼기</button></div>` : ""}
@@ -1116,7 +1164,8 @@ function bindSheet() {
   P.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { readForm(); const u = F.amt / (F.qty || 1); F.qty = Math.max(1, (F.qty || 1) + +b.dataset.q); if (u) F.amt = Math.round(u * F.qty); drawSheet(); }));
   P.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => { readForm(); F.cat = b.dataset.cat; drawSheet(); }));
   if ($("#catNew")) $("#catNew").onclick = () => { closeSheet(); view = "more"; sub = "catstyle"; render(); main.scrollTop = 0; };
-  P.querySelectorAll("[data-pay]").forEach((b) => (b.onclick = () => { readForm(); F.pay = b.dataset.pay; drawSheet(); }));
+  P.querySelectorAll("[data-pay]").forEach((b) => (b.onclick = () => { readForm(); F.pay = b.dataset.pay; if (F.pay !== "카드") delete F.inst; drawSheet(); }));
+  if ($("#finst")) $("#finst").onchange = (e) => { readForm(); F.inst = +e.target.value || undefined; drawSheet(); };
   P.querySelectorAll("[data-fav]").forEach((b) => (b.onclick = () => { readForm(); const x = [...S.items].reverse().find((y) => y.name === b.dataset.fav); Object.assign(F, { name: x.name, cat: x.cat, pay: x.pay, amt: Math.round(x.amt / (x.qty || 1)), qty: 1 }); drawSheet(); }));
   const fn = $("#fn"); if (fn) fn.onchange = () => { readForm(); const h = $("#prevHint"); if (h) h.innerHTML = prevHint(); };
   const rc = $("#rc"); if (rc) rc.onchange = (e) => pickReceipt(e.target.files[0]);
@@ -1204,7 +1253,7 @@ function drawPending() {
     const ok = PD.filter((x) => x.on && x.amt && x.store);
     ok.sort((a, b) => !!a.cancel - !!b.cancel);   // 결제 먼저, 취소는 나중에
     let cn = 0;
-    ok.forEach((x) => { if (x.cancel) { addCancel(x); cn++; return; } S.items.push({ id: S.nextId++, type: "out", amt: x.amt, cat: x.cat, name: x.store, pay: "카드", date: x.date, qty: 1, memo: `${x.card} ${x.time}${x.fx ? ` · ${x.fx}${x.fxRate ? ` · 환율 ${x.fxRate.toLocaleString("ko-KR")}원` : ""}` : ""}`.trim(), src: "sms" }); S.storeCat[x.store] = x.cat; });
+    ok.forEach((x) => { if (x.cancel) { addCancel(x); cn++; return; } S.items.push({ id: S.nextId++, type: "out", amt: x.amt, cat: x.cat, name: x.store, pay: "카드", date: x.date, qty: 1, last4: x.last4 || undefined, inst: x.inst || undefined, acc: x.acc || undefined, memo: `${x.card}${x.last4 ? `(${x.last4})` : ""} ${x.time}${x.inst ? ` · ${x.inst}개월 할부` : ""}${x.fx ? ` · ${x.fx}${x.fxRate ? ` · 환율 ${x.fxRate.toLocaleString("ko-KR")}원` : ""}` : ""}`.trim(), src: "sms" }); S.storeCat[x.store] = x.cat; });
     S.pending = PD.filter((x) => x.on && !(x.amt && x.store)).map(({ cat, on, ...x }) => x);   // 못 채운 건 남겨 둬요
     if (ok.length) popCat = ok[ok.length - 1].cat; save(); closeSheet(); month = ymOf(TODAY); render(); toast(`카드 알림 ${ok.length}건을 올렸어요${cn ? ` (취소 ${cn}건은 합계에서 뺐어요)` : ""}`);
   };

@@ -24,7 +24,7 @@ jobs:
       - name: 화면 파일 넣기
         run: |
           mkdir -p gagye/android/app/src/main/assets/www
-          cp gagye/web/index.html gagye/web/corncorn.ttf gagye/web/study_1.png gagye/web/study_2.png gagye/web/icon-192.png gagye/android/app/src/main/assets/www/
+          cp gagye/web/index.html gagye/web/corncorn.ttf gagye/web/icon-192.png gagye/android/app/src/main/assets/www/
           cp -r gagye/web/icons gagye/android/app/src/main/assets/www/
       - name: 서명 열쇠 준비
         env:
