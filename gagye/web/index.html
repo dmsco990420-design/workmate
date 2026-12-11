@@ -679,7 +679,7 @@ function statsView() {
     .lg{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span:last-child{margin-left:auto}
     .hb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:150px;align-items:end;margin-top:10px}.hb div{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
     .hb .p{display:flex;gap:3px;align-items:flex-end;height:110px}.hb .p i{width:12px;border-radius:4px 4px 0 0;background:var(--line2)}.hb .p i.o{background:${CH.o}}.hb .p i.n{background:${CH.n}}
-    .hb div.cur .cap{color:var(--ink)}.hr{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px}.hr .m{flex:1;height:8px;border-radius:4px;background:var(--g2);overflow:hidden}.hr .m i{display:block;height:100%;background:var(--ink);border-radius:4px}
+    .hb div.cur .cap{color:var(--ink)}.hr{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px}.hr .m{flex:1;height:8px;border-radius:4px;background:${CH.track || "var(--g2)"};overflow:hidden}.hr .m i{display:block;height:100%;background:var(--ink);border-radius:4px}
     @media(max-width:360px){.donut{grid-template-columns:1fr;justify-items:center}}</style>
   <section class="card"><div class="cap">${+month.slice(5)}월 지출</div><div class="big num" style="font-size:32px">${won(spent)}</div>
     ${prev ? `<div class="cap">지난달보다 <span class="num" style="color:${diff > 0 ? "var(--warn)" : "var(--ink)"}">${won(Math.abs(diff))}</span> ${diff > 0 ? "더 썼어요" : diff < 0 ? "덜 썼어요" : "똑같이 썼어요"}</div>` : `<div class="cap">지난달 내역이 없어요</div>`}
@@ -687,10 +687,10 @@ function statsView() {
       <text x="80" y="76" text-anchor="middle" font-size="12" fill="var(--sub)">최다 지출</text><text x="80" y="96" text-anchor="middle" font-size="16" fill="var(--ink)">${esc(byCat[0]?.[0] || "-")}</text></svg>
       <div>${byCat.slice(0, 7).map(([c, col, v]) => `<div class="lg"><i style="background:${col}"></i><span>${esc(c)}</span><span class="num cap">${Math.round(v / spent * 100)}%</span><span class="num">${won(v)}</span></div>`).join("") || `<div class="empty">내역이 없어요</div>`}${byCat.length > 7 ? `<div class="cap" style="padding-top:4px">외 ${byCat.length - 7}개 카테고리 ${won(byCat.slice(7).reduce((a, x) => a + x[2], 0))}</div>` : ""}</div></div></section>
   <section class="card"><div class="goalrow"><span>6개월 흐름</span><span class="cap"><b style="color:${CH.o};font-weight:normal">■</b> 지출 <b style="color:${CH.n};font-weight:normal">■</b> 수입</span></div>
-    <div class="hb">${months.map(([m, o, n]) => `<div class="${m === month ? "cur" : ""}"><span class="cap num" style="font-size:11px;min-height:15px;color:${CH.o}">${o ? (o >= 10000 ? Math.round(o / 10000) + "만" : (o / 10000).toFixed(1) + "만") : ""}</span><span class="p"><i class="o" style="height:${o / mmax * 100}%"></i><i class="n" style="height:${n / mmax * 100}%"></i></span><span class="cap">${+m.slice(5)}월</span></div>`).join("")}</div></section>
+    <div class="hb">${months.map(([m, o, n]) => `<div class="${m === month ? "cur" : ""}"><span class="cap num" style="font-size:11px;min-height:15px;color:${CH.t || CH.o}">${o ? (o >= 10000 ? Math.round(o / 10000) + "만" : (o / 10000).toFixed(1) + "만") : ""}</span><span class="p"><i class="o" style="height:${o / mmax * 100}%"></i><i class="n" style="height:${n / mmax * 100}%"></i></span><span class="cap">${+m.slice(5)}월</span></div>`).join("")}</div></section>
   <section class="card"><div class="goalrow"><span>요일별 지출</span><span class="cap">${spent ? `${DOW[dtop]}요일에 가장 많이 써요` : ""}</span></div>
     <div class="cap" style="margin:-4px 0 6px">${+month.slice(5)}월 요일마다 쓴 돈을 더한 금액이에요</div>
-    ${dow.map((v, i) => `<div class="hr"><span style="width:20px;${i === dtop && v ? `color:${CH.hi}` : ""}">${DOW[i]}</span><span class="m"><i style="width:${v / dmax * 100}%;background:${i === dtop ? CH.hi : CH.lo}"></i></span><span class="num cap" style="width:84px;text-align:right">${won(v)}</span></div>`).join("")}</section>
+    ${dow.map((v, i) => `<div class="hr"><span style="width:20px;${i === dtop && v ? `color:${CH.t || CH.hi}` : ""}">${DOW[i]}</span><span class="m"><i style="width:${v / dmax * 100}%;background:${i === dtop ? CH.hi : CH.lo}"></i></span><span class="num cap" style="width:84px;text-align:right">${won(v)}</span></div>`).join("")}</section>
   <section class="card"><div class="goalrow"><span>많이 쓴 곳 · 물건</span><span class="cap">횟수 · 합계</span></div>
     ${tops.map(([nm, [c, v]], i) => `<div class="hr"><span style="width:18px" class="cap">${i + 1}</span><span style="flex:1">${esc(nm)}</span><span class="cap">${c}번</span><span class="num" style="width:90px;text-align:right">${won(v)}</span></div>`).join("") || `<div class="empty">내역이 없어요</div>`}</section>
   <section class="card"><div class="goalrow"><span>결제 수단</span></div>
@@ -699,7 +699,7 @@ function statsView() {
 
 /* 통계 색 시안 */
 const CHART_PALS = [
-  ["파스텔 핑크 × 파스텔 회색", { o: "#f2a0b6", n: "#b8bdc4", hi: "#f2a0b6", lo: "#c3c8ce", pay: { "카드": "#f2a0b6", "현금": "#b8bdc4", "계좌이체": "#d9c4cb" } }],
+  ["파스텔 핑크 × 파스텔 회색", { o: "#f8c6d3", n: "#d5d8dd", hi: "#f8c6d3", lo: "#dfe1e5", t: "#e6a3b6", track: "#f3f3f0", pay: { "카드": "#f8c6d3", "현금": "#d5d8dd", "계좌이체": "#ecdbe0" } }],
 ];
 
 /* 더보기 */
