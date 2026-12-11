@@ -247,6 +247,15 @@ class MainActivity : ComponentActivity() {
             CardListener.ask(this@MainActivity, t)
         }
         @JavascriptInterface fun pickReceipt() = askReceipt()
+        /** 내가 고른 캐릭터 그림을 위젯에도 쓰게 저장 (빈 값이면 기본 그림) */
+        @JavascriptInterface fun setChar(dataUrl: String) {
+            val f = File(filesDir, "char.png")
+            try {
+                if (dataUrl.isBlank()) f.delete()
+                else f.writeBytes(Base64.decode(dataUrl.substringAfter(","), Base64.DEFAULT))
+            } catch (e: Exception) { f.delete() }
+            Widgets.updateAll(this@MainActivity)
+        }
         @JavascriptInterface fun setDark(d: Boolean) = runOnUiThread {
             val c = Color.parseColor(if (d) "#121413" else "#f4f4f1")
             window.statusBarColor = c; window.navigationBarColor = c
