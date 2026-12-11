@@ -860,8 +860,8 @@ const SUBS = {
   prices: ["가격 기록", () => { const names = [...new Set(S.items.filter((x) => x.type === "out" && x.src !== "fixed").map((x) => x.name))].map((n) => [n, priceHistory(n)]).filter(([, h]) => h.length >= 2).sort((a, b) => b[1].length - a[1].length);
     return back + `<div class="cap" style="margin:0 4px 8px">두 번 이상 산 물건의 한 개 가격이에요</div>` + (names.map(([n, h]) => { const last = h[h.length - 1].unit, prev = h[h.length - 2].unit, lo = Math.min(...h.map((x) => x.unit)), hi = Math.max(...h.map((x) => x.unit)), d = last - prev;
       return `<div class="card"><div class="goalrow"><span>${esc(n)}</span><span class="num">${won(last)} <span class="cap" style="color:${d > 0 ? "var(--warn)" : d < 0 ? "var(--acc)" : "var(--sub)"}">${d > 0 ? "▲" + won(d) : d < 0 ? "▼" + won(-d) : "그대로"}</span></span></div>
-        <div class="cap">가장 쌀 때 <span class="num">${won(lo)}</span> · 가장 비쌀 때 <span class="num">${won(hi)}</span> · ${h.length}번 샀어요</div>
-        <div style="display:flex;gap:3px;align-items:flex-end;height:44px;margin-top:8px">${h.slice(-16).map((x) => `<i title="${x.date}" style="flex:1;background:${x.unit === lo ? "var(--acc)" : "var(--line2)"};border-radius:3px 3px 0 0;height:${30 + (x.unit - lo) / Math.max(1, hi - lo) * 70}%"></i>`).join("")}</div></div>`; }).join("") || `<div class="card empty">같은 물건을 두 번 이상 사면 여기에 모여요</div>`); }],
+        <div class="cap">${hi > lo ? `가장 쌀 때 <span class="num">${won(lo)}</span> · 가장 비쌀 때 <span class="num">${won(hi)}</span> · ` : "가격이 늘 같아요 · "}${h.length}번 샀어요${hi > lo ? " · 분홍 막대가 가장 쌀 때" : ""}</div>
+        <div style="display:flex;gap:3px;align-items:flex-end;height:44px;margin-top:8px">${h.slice(-16).map((x) => `<i title="${x.date}" style="flex:1;background:${x.unit === lo && hi > lo ? (S.dark ? "#c9ccc8" : "#f8c6d3") : (S.dark ? "#4a4f4d" : "#dfe1e5")};border-radius:3px 3px 0 0;height:${30 + (x.unit - lo) / Math.max(1, hi - lo) * 70}%"></i>`).join("")}</div></div>`; }).join("") || `<div class="card empty">같은 물건을 두 번 이상 사면 여기에 모여요</div>`); }],
   widget: ["위젯", widgetView],
   backup: ["저장 · 백업", () => back + `<div class="card"><div class="goalrow"><span>자동 저장</span><span class="cap">켜짐</span></div><div class="cap">올리거나 고칠 때마다 이 폰에 바로 저장돼요. 앱을 지우거나 폰을 바꾸기 전에는 아래에서 내보내 두세요.</div></div>
     <div class="card"><div class="goalrow"><span>내보내기</span></div>
@@ -888,7 +888,7 @@ const SUBS = {
     <div class="cap" style="margin-top:6px">일반 모드는 밀크 파스텔, 다크 모드는 모노크롬 아이콘으로 바뀌어요</div>
     <div class="goalrow" style="margin-top:12px"><span>캐릭터 움직임</span><button class="chip ${S.motion ? "on" : ""}" id="mo">${S.motion ? "움직여요" : "멈춤"}</button></div>
     </div>
-    <button class="card it" data-sub="catstyle" style="width:100%;text-align:left"><span class="tx"><b>카테고리 만들기 · 아이콘 · 버블 색</b><span class="cap">나만의 카테고리를 만들고, 아이콘 · 버블 색을 바꿔요</span></span><span class="cap">›</span></button>`,
+    <button class="card" data-sub="catstyle" style="width:100%;text-align:left;display:flex;align-items:center;gap:12px"><span style="flex:1"><span style="display:block;font-size:14px;margin-bottom:6px">카테고리 만들기 · 아이콘 · 버블 색</span><span class="cap" style="display:block">나만의 카테고리를 만들고, 아이콘 · 버블 색을 바꿔요</span></span><span class="cap">›</span></button>`,
     () => { $("#chF").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const url = await iconFrom(f, 240); if (!url) return toast("그림을 읽지 못했어요");
         S.charImg = url; save(); syncChar(); toast("캐릭터를 바꿨어요"); render(); };
       if ($("#chReset")) $("#chReset").onclick = () => { delete S.charImg; save(); syncChar(); toast("기본 캐릭터로 돌렸어요"); render(); };
