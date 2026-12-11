@@ -76,11 +76,12 @@ class CardListener : NotificationListenerService() {
 /** 결제 알림인지 가려내기 (자세히 읽는 건 앱 화면이 해요) */
 object Card {
     private val PAY = Regex("승인|결제|사용|출금|취소|일시불|할부|누적|체크")
-    private val AD = Regex("\\(광고\\)|이벤트|혜택|캐시백|청구|대금|결제\\s*예정|예정\\s*금액|할인쿠폰|명세서")
+    private val AD = Regex("\\(광고\\)|이벤트|혜택|캐시백|청구|대금|결제\\s*예정|예정\\s*금액|할인쿠폰|명세서|거절|승인\\s*실패|한도\\s*초과|잔액\\s*부족")
+    private val FX = Regex("(USD|EUR|JPY|CNY|GBP|HKD|SGD|AUD|CAD|VND|THB|TWD)\\s*[0-9]|[0-9]\\s*(USD|EUR|JPY|CNY|GBP|달러|엔|유로|위안)")
     private val AMT = Regex("(-?[0-9]{1,3}(?:,[0-9]{3})+|-?[0-9]+)\\s*원(?![가-힣])")
     private val ISSUER = Regex("카드|은행|뱅크|페이|신한|삼성|현대|KB|국민|롯데|하나|우리|BC|비씨|NH|농협|씨티|IBK|기업|수협|우체국|새마을|MG|신협|iM|SC제일|토스|카카오")
 
-    fun isPayment(t: String) = t.isNotBlank() && PAY.containsMatchIn(t) && !AD.containsMatchIn(t) && AMT.containsMatchIn(t) && ISSUER.containsMatchIn(t)
+    fun isPayment(t: String) = t.isNotBlank() && PAY.containsMatchIn(t) && !AD.containsMatchIn(t) && (AMT.containsMatchIn(t) || FX.containsMatchIn(t)) && ISSUER.containsMatchIn(t)
     fun isCancel(t: String) = t.contains("취소")
     fun key(t: String) = t.replace(Regex("\\s+"), "").hashCode().toString()
 
@@ -90,7 +91,7 @@ object Card {
             if (Regex("누적|잔액|한도|포인트|적립|잔여").containsMatchIn(before)) continue
             return m.groupValues[1].trimStart('-') + "원"
         }
-        return ""
+        return if (FX.containsMatchIn(t)) "(해외 결제)" else ""
     }
 
     fun short(t: String) = t.replace("[Web발신]", "").replace(Regex("\\s+"), " ").trim().take(90)

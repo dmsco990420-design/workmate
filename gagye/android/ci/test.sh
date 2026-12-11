@@ -14,6 +14,8 @@ sleep 3
 adb shell "cmd notification post -S bigtext -t '현대카드' card2 '홍*동님 12,000원 일시불 승인 무신사'"
 sleep 3
 adb shell "cmd notification post -S bigtext -t '쿠팡' ad1 '(광고) 신한카드 결제 시 5,000원 할인 이벤트'"
+sleep 2
+adb shell "cmd notification post -S bigtext -t '신한카드' dec1 '신한카드(1234)승인거절 김*동님 12,500원 잔액부족 12/11 14:30 스타벅스'"
 sleep 3
 adb shell dumpsys notification --noredact > "$OUT/notif_all.txt"
 grep -c "카드 결제" "$OUT/notif_all.txt" | xargs -I{} echo "물어보기 알림 {}개 (2개면 정상, 광고는 빼요)" | tee -a "$OUT/log.txt"
