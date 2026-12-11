@@ -227,7 +227,9 @@ const XICON = {
 };
 /* 모노크롬 아이콘 (지출 20 · 수입 5) */
 const MONO = {"식비": "m01.png", "교통비": "m02.png", "공과금": "m03.png", "의료비": "m04.png", "문화생활": "m05.png", "쇼핑": "m06.png", "교육": "m07.png", "구독비": "m08.png", "통신비": "m09.png", "패션/미용": "m10.png", "운동": "m11.png", "술/음료": "m12.png", "기타": "m13.png", "주거": "m14.png", "경조사·선물": "m15.png", "여행": "m16.png", "카페·간식": "m17.png", "반려동물": "m18.png", "보험": "m19.png", "육아": "m20.png", "월급": "m21.png", "용돈": "m22.png", "부수입": "m23.png", "환급": "m24.png", "기타수입": "m25.png"};
-/* 컬러 스타일에서 새 카테고리 그림 */
+/* 밀크 파스텔 아이콘: [그림, 진한 색, 버블 색] */
+const PASTEL = {"식비": ["p01.png", "#ebc6a3", "#faeedd"], "교통비": ["p02.png", "#a4cbdd", "#e1f4f8"], "공과금": ["p03.png", "#aaa7ac", "#f0f3f9"], "의료비": ["p04.png", "#ebafbb", "#fcedf0"], "문화생활": ["p05.png", "#c9b7e3", "#f2ebfc"], "쇼핑": ["p06.png", "#b2d6c8", "#e6f6f0"], "교육": ["p07.png", "#e3d3b6", "#faf2de"], "구독비": ["p08.png", "#c0b9df", "#f1edfc"], "통신비": ["p09.png", "#b1d6eb", "#e6f5fb"], "패션/미용": ["p10.png", "#eec8de", "#fae9f3"], "운동": ["p11.png", "#f5ccbe", "#fbece6"], "술/음료": ["p12.png", "#efd9a8", "#faf2dd"], "기타": ["p13.png", "#dcf2ec", "#ecf8f5"], "주거": ["p14.png", "#efcec1", "#faefe6"], "경조사·선물": ["p15.png", "#ebbace", "#fcebf2"], "여행": ["p16.png", "#a9cbda", "#e5f5fa"], "카페·간식": ["p17.png", "#e8c9b6", "#faf1e6"], "반려동물": ["p18.png", "#e8c0b1", "#fbf2e3"], "보험": ["p19.png", "#afc5e2", "#ebf3fb"], "육아": ["p20.png", "#dbc1e7", "#f6effc"], "월급": ["p21.png", "#add9c3", "#e3f6eb"], "용돈": ["p22.png", "#d9e8c8", "#f0f8e7"], "부수입": ["p23.png", "#b5d0b2", "#e9f4e5"], "환급": ["p24.png", "#abd2d3", "#e7f8f6"], "기타수입": ["p25.png", "#b6e0d4", "#e3f5ef"]};
+/* 예전 컬러 그림 (예비용) */
 const NEWCOLOR = { "주거": "house", "여행": "plane", "카페·간식": "coffee", "반려동물": "paw", "보험": "umbrella", "육아": "bottle" };
 const ETC_DOTS = `<circle cx="32" cy="32" r="23" fill="#e4e4df"/><circle cx="21" cy="32" r="4" fill="#9a9a94"/><circle cx="32" cy="32" r="4" fill="#9a9a94"/><circle cx="43" cy="32" r="4" fill="#9a9a94"/>`;
 const xsvg = (k, size) => `<svg class="cico" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${XICON[k][1]}</svg>`;
@@ -242,17 +244,17 @@ const INCATS = [["월급", "#5f625e", "#ececea"], ["용돈", "#767974", "#efefec
 const PAYS = ["카드", "현금", "계좌이체"];
 const catRow = (c) => CATS.find((x) => x[0] === c) || INCATS.find((x) => x[0] === c) || ["기타", "#999", "#eee"];
 const MONOSOFT = ["#ecebe7", "#e3e3de", "#efeeea", "#e7e7e2", "#f1f0ec", "#e0e1dc"];
-const monoOn = () => S.iconTheme !== "color";
+const monoOn = () => S.iconTheme !== "pastel";
 const catIdx = (c) => Math.max(0, CATS.findIndex((x) => x[0] === c));
-const catColor = (c) => { if (!monoOn() || isCustom(c)) return catRow(c)[1]; const i = catIdx(c), n = Math.max(1, CATS.length - 1), g = Math.round(70 + (i / n) * 130); return `rgb(${g},${g + 3},${g})`; };
-const catSoft = (c) => (S.catSoft && S.catSoft[c]) || (monoOn() && !isCustom(c) ? MONOSOFT[catIdx(c) % MONOSOFT.length] : catRow(c)[2]);
+const catColor = (c) => { if (isCustom(c)) return catRow(c)[1]; if (!monoOn()) return PASTEL[c] ? PASTEL[c][1] : catRow(c)[1]; const i = catIdx(c), n = Math.max(1, CATS.length - 1), g = Math.round(70 + (i / n) * 130); return `rgb(${g},${g + 3},${g})`; };
+const catSoft = (c) => (S.catSoft && S.catSoft[c]) || (isCustom(c) ? catRow(c)[2] : monoOn() ? MONOSOFT[catIdx(c) % MONOSOFT.length] : PASTEL[c] ? PASTEL[c][2] : catRow(c)[2]);
 const catChar = (c) => c.slice(0, 1);
 /* 카테고리 그림 (수입은 글자 동그라미) */
 function catIcon(c, size = 38) {
   if (S.catIcon && S.catIcon[c]) return `<img class="cico" src="${S.catIcon[c]}" width="${size}" height="${size}" alt="" style="object-fit:contain">`;
   if (S.catKey && XICON[S.catKey[c]]) return xsvg(S.catKey[c], size);
-  const mono = S.iconTheme !== "color" || INCATS.some((x) => x[0] === c);
-  if (mono && MONO[c]) return `<img class="cico" src="icons/${MONO[c]}" width="${size}" height="${size}" alt="" style="object-fit:contain">`;
+  const file = monoOn() ? MONO[c] : PASTEL[c] && PASTEL[c][0];
+  if (file) return `<img class="cico" src="icons/${file}" width="${size}" height="${size}" alt="" style="object-fit:contain">`;
   if (c === "경조사·선물") return `<svg class="cico" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${ICON["기타"]}</svg>`;
   if (c === "기타") return `<svg class="cico" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${ETC_DOTS}</svg>`;
   if (NEWCOLOR[c]) return xsvg(NEWCOLOR[c], size);
@@ -322,6 +324,7 @@ function norm() {
   for (let i = CATS.length - 1; i >= 0; i--) if (!BASECATS.includes(CATS[i][0])) CATS.splice(i, 1);
   S.customCats = S.customCats.filter((x) => !BASECATS.includes(x.name));
   if (!S.iconTheme) S.iconTheme = "mono";
+  if (S.iconTheme === "color") S.iconTheme = "pastel";
   S.customCats.forEach(addCatRow);
 }
 norm();
@@ -712,7 +715,7 @@ const HELP = [
   ["고정지출 · 구독", "관리비 · 휴대폰 요금 · 구독처럼 매달 나가는 돈을 넣어 두면, 그 날짜가 되면 자동으로 올라가요."],
   ["저축 · 장보기 · 가격 기록", "<b>저축 목표</b>에 모은 돈을 넣어 진행률을 보고, <b>장보기 목록</b>은 산 것만 체크해 가계부로 올려요. <b>가격 기록</b>은 두 번 이상 산 물건이 지난번보다 비싸졌는지 알려줘요."],
   ["저장 · 백업", "올리거나 고칠 때마다 이 폰에 바로 저장돼요. 폰을 바꾸기 전에는 더보기 → <b>저장 · 백업</b>에서 내보내 두세요. 엑셀용(CSV)으로도 내보낼 수 있어요."],
-  ["꾸미기 · 위젯", "더보기 → <b>꾸미기</b>에서 다크 모드, 아이콘 스타일(모노크롬 · 컬러), 캐릭터 움직임을 바꾸고, <b>카테고리 만들기 · 아이콘 · 버블 색</b>에서 나만의 카테고리(예: 반려동물 · 여행)를 만들고, 아이콘을 내 그림으로, 버블 색을 원하는 색으로 바꿔요. 올리기 화면의 <b>+ 새로 만들기</b>로도 바로 갈 수 있어요. 갤럭시 앱은 홈 화면 위젯으로 오늘 쓴 돈 · 남은 예산을 볼 수 있어요."],
+  ["꾸미기 · 위젯", "더보기 → <b>꾸미기</b>에서 다크 모드, 아이콘 스타일(모노크롬 · 밀크 파스텔), 캐릭터 움직임을 바꾸고, <b>카테고리 만들기 · 아이콘 · 버블 색</b>에서 나만의 카테고리(예: 반려동물 · 여행)를 만들고, 아이콘을 내 그림으로, 버블 색을 원하는 색으로 바꿔요. 올리기 화면의 <b>+ 새로 만들기</b>로도 바로 갈 수 있어요. 갤럭시 앱은 홈 화면 위젯으로 오늘 쓴 돈 · 남은 예산을 볼 수 있어요."],
 ];
 function deepen(hex) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.round(v * 0.62 + 40).toString(16).padStart(2, "0"); return "#" + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); }
 function isCustom(c) { return (S.customCats || []).some((x) => x.name === c); }
@@ -883,7 +886,10 @@ const SUBS = {
       $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, started: TODAY }); norm(); save(); toast("빈 가계부로 시작해요"); render(); };
       $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; const keep = { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules }; S = Object.assign(seed(), keep); norm(); save(); render(); }; }],
   style: ["꾸미기", () => back + `<div class="card"><div class="goalrow"><span>다크 모드</span><button class="chip ${S.dark ? "on" : ""}" id="dk">${S.dark ? "켜짐" : "꺼짐"}</button></div>
-    <div class="goalrow" style="margin-top:12px"><span>아이콘 스타일</span><span class="pills"><button class="chip ${monoOn() ? "on" : ""}" data-it="mono">모노크롬</button><button class="chip ${monoOn() ? "" : "on"}" data-it="color">컬러</button></span></div>
+    <div class="goalrow" style="margin-top:12px"><span>아이콘 스타일</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${[["mono", "모노크롬", MONO, (c) => MONOSOFT[catIdx(c) % MONOSOFT.length]], ["pastel", "밀크 파스텔", Object.fromEntries(Object.entries(PASTEL).map(([k, v]) => [k, v[0]])), (c) => PASTEL[c][2]]].map(([k, label, set, bgc]) => `<button data-it="${k}" style="border-radius:16px;padding:10px 8px;border:1.5px solid ${(monoOn() ? "mono" : "pastel") === k ? "var(--ink)" : "var(--line2)"};background:var(--card)">
+      <span style="display:flex;justify-content:center;gap:4px">${["식비", "카페·간식", "반려동물", "여행"].map((c) => `<span style="width:32px;height:32px;border-radius:50%;background:${bgc(c)};display:grid;place-items:center"><img src="icons/${set[c]}" width="22" height="22" alt=""></span>`).join("")}</span>
+      <span style="display:block;margin-top:6px;font-size:14px">${label}</span></button>`).join("")}</div>
     <div class="goalrow" style="margin-top:12px"><span>캐릭터 움직임</span><button class="chip ${S.motion ? "on" : ""}" id="mo">${S.motion ? "움직여요" : "멈춤"}</button></div>
     </div>
     <button class="card it" data-sub="catstyle" style="width:100%;text-align:left"><span class="tx"><b>카테고리 만들기 · 아이콘 · 버블 색</b><span class="cap">나만의 카테고리를 만들고, 아이콘 · 버블 색을 바꿔요</span></span><span class="cap">›</span></button>`,
