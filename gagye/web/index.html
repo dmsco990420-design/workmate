@@ -587,7 +587,7 @@ function drawBubbles() {
   bubRO.disconnect(); bubRO.observe(box); box._w = W;
 }
 let wf = 0;
-function drawWalker() { const w = $("#walker img"); if (w) w.src = wf ? "study_2.png" : "study_1.png"; }
+function drawWalker() { const w = $("#walker img"); if (w && !w.src.endsWith("study_1.png")) w.src = "study_1.png"; }  // 팝콘 곰 한 장으로 고정
 setInterval(() => { if (S.motion) { wf = 1 - wf; drawWalker(); } }, 1200);
 
 /* 내역 */
