@@ -673,25 +673,29 @@ function statsView() {
   const top = {}; out.filter((x) => x.src !== "fixed").forEach((x) => { top[x.name] = top[x.name] || [0, 0]; top[x.name][0]++; top[x.name][1] += x.amt; });
   const tops = Object.entries(top).sort((a, b) => b[1][1] - a[1][1]).slice(0, 5);
   const pays = PAYS.map((p) => [p, sum(out.filter((x) => x.pay === p))]).filter((x) => x[1]);
+  const CH = monoOn() ? { o: "#4a4d49", n: "#c3c6c0", hi: "#4a4d49", lo: "#d6d8d3", pay: { "카드": "#5d605c", "현금": "#8f928d", "계좌이체": "#b9bcb6" } }
+    : { o: "#ee9e93", n: "#8ccbb3", hi: "#ee9e93", lo: "#f6dcd3", pay: { "카드": "#8fb3d1", "현금": "#9fcfa8", "계좌이체": "#e5b46b" } };
+  const dtop = dow.indexOf(Math.max(...dow)), diff = spent - prev;
   return `<style>.donut{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}.donut svg{width:150px;height:150px}
     .lg{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span:last-child{margin-left:auto}
     .hb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:150px;align-items:end;margin-top:10px}.hb div{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
-    .hb .p{display:flex;gap:3px;align-items:flex-end;height:110px}.hb .p i{width:12px;border-radius:4px 4px 0 0;background:var(--line2)}.hb .p i.o{background:var(--ink)}.hb .p i.n{background:var(--acc)}
+    .hb .p{display:flex;gap:3px;align-items:flex-end;height:110px}.hb .p i{width:12px;border-radius:4px 4px 0 0;background:var(--line2)}.hb .p i.o{background:${CH.o}}.hb .p i.n{background:${CH.n}}
     .hb div.cur .cap{color:var(--ink)}.hr{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px}.hr .m{flex:1;height:8px;border-radius:4px;background:var(--g2);overflow:hidden}.hr .m i{display:block;height:100%;background:var(--ink);border-radius:4px}
     @media(max-width:360px){.donut{grid-template-columns:1fr;justify-items:center}}</style>
   <section class="card"><div class="cap">${+month.slice(5)}월 지출</div><div class="big num" style="font-size:32px">${won(spent)}</div>
-    <div class="cap">지난달보다 <span class="num" style="color:${spent > prev ? "var(--warn)" : "var(--acc)"}">${spent > prev ? "+" : ""}${won(spent - prev)}</span></div>
+    ${prev ? `<div class="cap">지난달보다 <span class="num" style="color:${diff > 0 ? "var(--warn)" : "var(--ink)"}">${won(Math.abs(diff))}</span> ${diff > 0 ? "더 썼어요" : diff < 0 ? "덜 썼어요" : "똑같이 썼어요"}</div>` : `<div class="cap">지난달 내역이 없어요</div>`}
     <div class="donut" style="margin-top:12px"><svg viewBox="0 0 160 160"><circle r="62" cx="80" cy="80" fill="none" stroke="var(--g2)" stroke-width="22"/>${arcs}
-      <text x="80" y="76" text-anchor="middle" font-size="12" fill="var(--sub)">가장 많이</text><text x="80" y="96" text-anchor="middle" font-size="16" fill="var(--ink)">${esc(byCat[0]?.[0] || "-")}</text></svg>
-      <div>${byCat.slice(0, 7).map(([c, col, v]) => `<div class="lg"><i style="background:${col}"></i><span>${esc(c)}</span><span class="num cap">${Math.round(v / spent * 100)}%</span><span class="num">${won(v)}</span></div>`).join("") || `<div class="empty">내역이 없어요</div>`}</div></div></section>
-  <section class="card"><div class="goalrow"><span>6개월 흐름</span><span class="cap"><b style="color:var(--ink);font-weight:normal">■</b> 지출 <b style="color:var(--acc);font-weight:normal">■</b> 수입</span></div>
-    <div class="hb">${months.map(([m, o, n]) => `<div class="${m === month ? "cur" : ""}"><span class="cap num" style="font-size:11px">${Math.round(o / 10000)}만</span><span class="p"><i class="o" style="height:${o / mmax * 100}%"></i><i class="n" style="height:${n / mmax * 100}%"></i></span><span class="cap">${+m.slice(5)}월</span></div>`).join("")}</div></section>
-  <section class="card"><div class="goalrow"><span>요일별 지출</span><span class="cap">${DOW[dow.indexOf(Math.max(...dow))]}요일에 가장 많이 써요</span></div>
-    ${dow.map((v, i) => `<div class="hr"><span style="width:20px">${DOW[i]}</span><span class="m"><i style="width:${v / dmax * 100}%"></i></span><span class="num cap" style="width:84px;text-align:right">${won(v)}</span></div>`).join("")}</section>
+      <text x="80" y="76" text-anchor="middle" font-size="12" fill="var(--sub)">최다 지출</text><text x="80" y="96" text-anchor="middle" font-size="16" fill="var(--ink)">${esc(byCat[0]?.[0] || "-")}</text></svg>
+      <div>${byCat.slice(0, 7).map(([c, col, v]) => `<div class="lg"><i style="background:${col}"></i><span>${esc(c)}</span><span class="num cap">${Math.round(v / spent * 100)}%</span><span class="num">${won(v)}</span></div>`).join("") || `<div class="empty">내역이 없어요</div>`}${byCat.length > 7 ? `<div class="cap" style="padding-top:4px">외 ${byCat.length - 7}개 카테고리 ${won(byCat.slice(7).reduce((a, x) => a + x[2], 0))}</div>` : ""}</div></div></section>
+  <section class="card"><div class="goalrow"><span>6개월 흐름</span><span class="cap"><b style="color:${CH.o};font-weight:normal">■</b> 지출 <b style="color:${CH.n};font-weight:normal">■</b> 수입</span></div>
+    <div class="hb">${months.map(([m, o, n]) => `<div class="${m === month ? "cur" : ""}"><span class="cap num" style="font-size:11px;min-height:15px;color:${CH.o}">${o ? (o >= 10000 ? Math.round(o / 10000) + "만" : (o / 10000).toFixed(1) + "만") : ""}</span><span class="p"><i class="o" style="height:${o / mmax * 100}%"></i><i class="n" style="height:${n / mmax * 100}%"></i></span><span class="cap">${+m.slice(5)}월</span></div>`).join("")}</div></section>
+  <section class="card"><div class="goalrow"><span>요일별 지출</span><span class="cap">${spent ? `${DOW[dtop]}요일에 가장 많이 써요` : ""}</span></div>
+    <div class="cap" style="margin:-4px 0 6px">${+month.slice(5)}월 요일마다 쓴 돈을 더한 금액이에요</div>
+    ${dow.map((v, i) => `<div class="hr"><span style="width:20px;${i === dtop && v ? `color:${CH.hi}` : ""}">${DOW[i]}</span><span class="m"><i style="width:${v / dmax * 100}%;background:${i === dtop ? CH.hi : CH.lo}"></i></span><span class="num cap" style="width:84px;text-align:right">${won(v)}</span></div>`).join("")}</section>
   <section class="card"><div class="goalrow"><span>많이 쓴 곳 · 물건</span><span class="cap">횟수 · 합계</span></div>
     ${tops.map(([nm, [c, v]], i) => `<div class="hr"><span style="width:18px" class="cap">${i + 1}</span><span style="flex:1">${esc(nm)}</span><span class="cap">${c}번</span><span class="num" style="width:90px;text-align:right">${won(v)}</span></div>`).join("") || `<div class="empty">내역이 없어요</div>`}</section>
   <section class="card"><div class="goalrow"><span>결제 수단</span></div>
-    ${pays.map(([p, v]) => `<div class="hr"><span style="width:62px">${p}</span><span class="m"><i style="width:${v / spent * 100}%;background:var(--acc)"></i></span><span class="num cap" style="width:84px;text-align:right">${won(v)}</span></div>`).join("")}</section>`;
+    ${pays.map(([p, v]) => `<div class="hr"><span style="width:84px;display:flex;align-items:center;white-space:nowrap">${payIcon(p)}${p}</span><span class="m"><i style="width:${v / spent * 100}%;background:${CH.pay[p]}"></i></span><span class="num cap" style="width:84px;text-align:right">${won(v)}</span></div>`).join("")}</section>`;
 }
 
 /* 더보기 */
