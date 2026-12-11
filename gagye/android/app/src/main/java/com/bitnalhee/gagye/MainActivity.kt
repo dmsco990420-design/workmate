@@ -76,13 +76,11 @@ class MainActivity : ComponentActivity() {
             try { contentResolver.openOutputStream(u)?.use { it.write(saveText.toByteArray()) }; toast("저장했어요") } catch (e: Exception) { toast("저장하지 못했어요") }
         }
     }
-    private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         live = this
-        CardListener.channel(this)
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#f4f4f1"))
@@ -122,24 +120,12 @@ class MainActivity : ComponentActivity() {
         pendingAction = actionOf(intent)
         web.loadUrl(HOME)
 
-        if (Build.VERSION.SDK_INT >= 33 && !Store.asked(this) &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            Store.setAsked(this)
-            notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val a = actionOf(intent) ?: return
         if (ready) js("__action('$a')") else pendingAction = a
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // 알림 읽기가 끊겼으면 다시 붙여요
-        if (NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName))
-            try { android.service.notification.NotificationListenerService.requestRebind(android.content.ComponentName(this, CardListener::class.java)) } catch (e: Exception) { }
     }
 
     override fun onDestroy() { if (live === this) live = null; super.onDestroy() }
@@ -150,7 +136,6 @@ class MainActivity : ComponentActivity() {
         return when (i?.action) { "add", "receipt", "pending" -> i.action; else -> null }
     }
 
-    fun inboxArrived() = runOnUiThread { if (ready) js("window.__inbox && __inbox()") }
 
     private fun js(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
     private fun toast(t: String) = runOnUiThread { Toast.makeText(this, t, Toast.LENGTH_SHORT).show() }
@@ -228,30 +213,6 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun takeInbox(): String = Store.takeInbox(this@MainActivity)
         @JavascriptInterface fun setWidget(json: String) { Store.setWidget(this@MainActivity, json); Widgets.updateAll(this@MainActivity) }
-        @JavascriptInterface fun listenerOn(): Boolean = NotificationManagerCompat.getEnabledListenerPackages(this@MainActivity).contains(packageName)
-        @JavascriptInterface fun openListenerSettings() = runOnUiThread {
-            try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
-        }
-        @JavascriptInterface fun getAsk(): Boolean = Store.ask(this@MainActivity)
-        @JavascriptInterface fun getLog(): String = Store.log(this@MainActivity)
-        @JavascriptInterface fun clearLog() = Store.clearLog(this@MainActivity)
-        @JavascriptInterface fun appName(pkg: String): String = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
-        @JavascriptInterface fun batteryOk(): Boolean = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName)
-        @SuppressLint("BatteryLife")
-        @JavascriptInterface fun openBattery() = runOnUiThread {
-            try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
-            catch (e: Exception) { try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e2: Exception) { } }
-        }
-        @JavascriptInterface fun setAsk(v: Boolean) {
-            Store.setAsk(this@MainActivity, v)
-            if (v && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                runOnUiThread { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        }
-        @JavascriptInterface fun testNotify() {
-            val t = "[Web발신]\n가계부메이트 시험\n카드 승인 4,500원 일시불\n카페 다온"
-            if (!NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()) { toast("알림이 꺼져 있어요 · 설정에서 가계부메이트 알림을 켜 주세요"); return }
-            CardListener.ask(this@MainActivity, t)
-        }
         @JavascriptInterface fun pickReceipt() = askReceipt()
         /** 내가 고른 캐릭터 그림을 위젯에도 쓰게 저장 (빈 값이면 기본 그림) */
         @JavascriptInterface fun setChar(dataUrl: String) {
