@@ -29,7 +29,7 @@ object Widgets {
     fun updateAll(c: Context) {
         val m = AppWidgetManager.getInstance(c)
         val w = Store.widget(c)
-        val pend = w.optInt("pending", 0) + Store.inboxCount(c)
+        val sample = w.optBoolean("sample", false)
         val month = w.optInt("month", java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1)
 
         m.getAppWidgetIds(ComponentName(c, SmallWidget::class.java)).forEach { id ->
@@ -39,9 +39,9 @@ object Widgets {
             val bmp = if (cf.exists()) android.graphics.BitmapFactory.decodeFile(cf.path) else null
             if (bmp != null) v.setImageViewBitmap(R.id.charImg, bmp) else v.setImageViewResource(R.id.charImg, R.drawable.char_ph)
             v.setTextViewText(R.id.month, "${month}월 ${won(w.optLong("spent", 0))}")
-            v.setViewVisibility(R.id.pend, if (pend > 0) View.VISIBLE else View.GONE)
-            v.setTextViewText(R.id.pend, "보관함 ${pend}건")
-            v.setOnClickPendingIntent(R.id.root, open(c, if (pend > 0) "pending" else "open", 1))
+            v.setViewVisibility(R.id.pend, if (sample) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.pend, "예시 데이터")
+            v.setOnClickPendingIntent(R.id.root, open(c, "open", 1))
             m.updateAppWidget(id, v)
         }
         m.getAppWidgetIds(ComponentName(c, BigWidget::class.java)).forEach { id ->
@@ -61,10 +61,10 @@ object Widgets {
                     else -> ""
                 })
             }
-            v.setViewVisibility(R.id.pend, if (pend > 0) View.VISIBLE else View.GONE)
-            v.setTextViewText(R.id.pend, "보관함에 카드 알림 ${pend}건 · 눌러서 정리")
+            v.setViewVisibility(R.id.pend, if (sample) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.pend, "예시 데이터예요 · 앱 더보기 → 백업에서 지울 수 있어요")
             v.setOnClickPendingIntent(R.id.root, open(c, "open", 2))
-            v.setOnClickPendingIntent(R.id.pend, open(c, "pending", 3))
+            v.setOnClickPendingIntent(R.id.pend, open(c, "open", 3))
             v.setOnClickPendingIntent(R.id.bRcpt, open(c, "receipt", 4))
             v.setOnClickPendingIntent(R.id.bAdd, open(c, "add", 5))
             m.updateAppWidget(id, v)

@@ -133,6 +133,9 @@ html.dark .bb{color:#eceeec}html.dark .bb .v{color:#a9ada8}html.dark .bb::after{
 .ways .on{border-color:var(--ink);background:var(--g1)}
 .ways small{font-size:11px;color:var(--sub)}
 .amt{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid var(--ink);padding:6px 2px;margin-top:6px}
+.amt select{border:0;background:none;font-size:17px;-webkit-appearance:none;appearance:none;padding:0 2px;outline:none;cursor:pointer}
+.ways.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.paste{width:100%;min-height:120px;border:1px solid var(--line2);border-radius:14px;padding:12px;background:var(--card);outline:none;resize:vertical;line-height:1.5}
 .amt input{flex:1;border:0;background:none;font-size:34px;outline:none;width:100%;font-variant-numeric:tabular-nums}
 .quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 2px}
 .quick button{padding:0}
@@ -742,7 +745,7 @@ const moreView = () => backupTip() + `<div class="card" style="padding:4px 16px"
 const back = `<button class="chip" data-back style="margin-bottom:12px">‹ 더보기</button>`;
 
 const HELP_ALL = [
-  ["올리기", "아래 가운데 <b>+</b>를 눌러요. <b>직접 입력</b>은 금액을 넣고 내용 · 카테고리 · 결제수단(카드 · 현금 · 계좌이체)을 고르면 끝이에요. +1천 · +5천 버튼으로 금액을 빠르게 더하고, 자주 쓴 내용은 아래 버튼으로 한 번에 채워요."],
+  ["올리기", "아래 가운데 <b>+</b>를 눌러요. <b>직접 입력</b>은 금액을 넣고 내용 · 카테고리 · 결제수단(카드 · 현금 · 계좌이체)을 고르면 끝이에요. +1천 · +5천 버튼으로 금액을 빠르게 더하고, 자주 쓴 내용은 아래 버튼으로 한 번에 채워요.<br><b>문자 붙여넣기</b>: 카드사 결제 문자를 복사해 붙여 넣고 <b>읽어서 채우기</b>를 누르면 금액 · 가게 · 날짜 · 카드 끝자리가 채워져요.<br><b>외화</b>: 금액 옆 <b>원 ▾</b>에서 달러 · 엔 등을 고르면 오늘 환율로 원화로 바꿔 올려요. 해외 결제 문자도 알아서 바꿔요."],
   ["영수증 올리기", "+ → <b>영수증 찍기</b>로 영수증을 찍으면 줄마다 나눠서 보여줘요. 틀린 금액은 그 자리에서 고치고, 뺄 항목은 체크를 풀고, 카테고리 · 결제수단을 골라 한 번에 올려요."],
   ["카드 알림으로 올리기", "더보기 → <b>카드 알림 연결</b>에서 설정해요. 문자로 받든 카드사 앱 알림으로 받든 쓸 수 있어요 (아이폰 앱 알림은 iOS 27 이상). <b>카드사에 따라 자동으로 들어가지 않을 수도 있으니</b> 처음에 내 카드 문자로 꼭 시험해 보세요. 승인 문자가 오면 <b>지금 올리기</b> 또는 <b>보관해두기</b>를 골라요. 보관된 건 홈 맨 위 안내를 눌러 한 번에 정리하고, 취소 문자가 오면 원래 결제에서 빠져요. 내 카드 문자를 붙여 넣어 잘 읽는지 시험할 수도 있어요."],
   ["카드 알림이 안 읽힐 때", "카드사 앱 알림에 결제 내용이 숨겨져 있으면 못 읽어요. 카드사 앱에서 결제 내용 표시를 켜 주세요. 갤럭시는 배터리 최적화 때문에 알림 읽기가 꺼질 수 있어서, 더보기 → 카드 알림 연결에서 '제한 없음'으로 바꿔 두면 좋아요. ① 보관함 · 올리기 화면에서 금액 · 가게를 바로 고쳐 올려요. ② 더보기 → 카드 알림 연결에 그 문자를 붙이고 <b>직접 알려주기</b>로 금액 · 가게 자리를 한 번 눌러 주면, 같은 모양의 다음 문자부터 저절로 읽어요. ③ <b>이름 · 번호 가리고 복사하기</b>로 만든 사람에게 보내 주면 기본으로 읽게 고쳐 드려요. 못 읽은 문자도 버려지지 않고 보관함에 남아요."],
@@ -920,7 +923,11 @@ const SUBS = {
       return `<div class="card"><div class="goalrow"><span>${esc(n)}</span><span class="num">${won(last)} <span class="cap" style="color:${d > 0 ? "var(--warn)" : d < 0 ? "var(--acc)" : "var(--sub)"}">${d > 0 ? "▲" + won(d) : d < 0 ? "▼" + won(-d) : "그대로"}</span></span></div>
         <div class="cap">${hi > lo ? `가장 쌀 때 <span class="num">${won(lo)}</span> · 가장 비쌀 때 <span class="num">${won(hi)}</span> · ` : "가격이 늘 같아요 · "}${h.length}번 샀어요${hi > lo ? " · 분홍 막대가 가장 쌀 때" : ""}</div>
         <div style="display:flex;gap:3px;align-items:flex-end;height:44px;margin-top:8px">${h.slice(-16).map((x) => `<i title="${x.date}" style="flex:1;background:${x.unit === lo && hi > lo ? (S.dark ? "#c9ccc8" : "#f8c6d3") : (S.dark ? "#4a4f4d" : "#dfe1e5")};border-radius:3px 3px 0 0;height:${30 + (x.unit - lo) / Math.max(1, hi - lo) * 70}%"></i>`).join("")}</div></div>`; }).join("") || `<div class="card empty">같은 물건을 두 번 이상 사면 여기에 모여요</div>`); }],
-  widget: ["위젯", widgetView],
+  widget: ["위젯", widgetView, () => {
+    if ($("#iwSend")) $("#iwSend").onclick = sendIosWidget;
+    if ($("#iwCopy")) $("#iwCopy").onclick = async () => { try { await navigator.clipboard.writeText(IOS_WIDGET_JS); toast("스크립트를 복사했어요 · Scriptable에 붙여 넣어요"); }
+      catch { const t = document.createElement("textarea"); t.value = IOS_WIDGET_JS; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); toast("스크립트를 복사했어요"); } };
+  }],
   backup: ["저장 · 백업", () => back + `<div class="card"><div class="goalrow"><span>자동 저장</span><span class="cap">켜짐 · 이 폰 안에만</span></div><div class="cap" style="line-height:1.7">올리거나 고칠 때마다 이 폰 안에 바로 저장돼요. 하지만 <b style="font-weight:normal;color:var(--ink)">${AND ? "앱을 지우거나 폰을 바꾸면" : "Safari 방문 기록을 지우거나, 7일 넘게 열지 않거나, 폰을 바꾸면"} 내용이 사라져요.</b> 아래 <b style="font-weight:normal;color:var(--ink)">파일로 저장</b>으로 백업 파일을 남겨 두세요.<br>${AND ? "백업 파일은 내 파일 → 다운로드 폴더에 저장돼요." : "파일로 저장 → '파일에 저장' → iCloud Drive에 두면 새 폰에서도 보여요."}<br>마지막 백업: <b style="font-weight:normal;color:var(--ink)">${S.lastBackup ? S.lastBackup.slice(5).replace("-", "/") : "아직 없어요"}</b></div></div>
     <div class="card"><div class="goalrow"><span>내보내기</span></div>
       <div class="pills" style="margin-bottom:8px"><button class="chip on" data-ex="json">백업 파일 (전체)</button><button class="chip" data-ex="csv">엑셀용 (CSV)</button></div>
@@ -1037,6 +1044,8 @@ function addRaw(raw) {
   return 0;
 }
 /* ───────── 해외 결제: 외화 → 원화 (그날 환율로 자동 계산) ───────── */
+const CURS = [["KRW", "원"], ["USD", "달러 $"], ["JPY", "엔 ¥"], ["EUR", "유로 €"], ["CNY", "위안"], ["THB", "바트"], ["VND", "동"], ["TWD", "대만달러"], ["HKD", "홍콩달러"], ["GBP", "파운드 £"]];
+const curName = (c) => (CURS.find((x) => x[0] === c) || [c, c])[1].split(" ")[0];
 const FXCODE = { "달러": "USD", "엔": "JPY", "유로": "EUR", "위안": "CNY", "바트": "THB", "동": "VND" };
 let fxBusy = null;
 async function fxRates() {
@@ -1081,14 +1090,60 @@ function importInbox() {
   try { a = JSON.parse(GagyeAndroid.takeInbox() || "[]"); } catch {}
   let n = 0; a.forEach((it) => (n += addRaw(it.text))); if (a.length) { save(); setTimeout(fxFill, 0); console.log(`inbox ${a.length} → 보관함 +${n} (지금 ${S.pending.length}건)`); } return n;
 }
+function widgetData() {
+  const m = ymOf(TODAY), spent = sum(inMonth(m)), B = S.budget.total || 0;
+  const today = sum(S.items.filter((x) => x.type === "out" && x.date === TODAY));
+  const rec = [...S.items].filter((x) => x.type === "out").sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 3).map((x) => ({ n: x.name, a: x.amt }));
+  return { month: +m.slice(5), today, spent, budget: B, left: B - spent, pct: B ? Math.min(100, Math.round(spent / B * 100)) : 0, rec, sample: !!S.sample, at: new Date().toISOString() };
+}
 function pushWidget() {
   if (!AND) return;
-  try { const m = ymOf(TODAY), spent = sum(inMonth(m)), B = S.budget.total || 0;
-    const today = sum(S.items.filter((x) => x.type === "out" && x.date === TODAY));
-    const rec = [...S.items].filter((x) => x.type === "out").sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 3).map((x) => ({ n: x.name, a: x.amt }));
-    GagyeAndroid.setWidget(JSON.stringify({ month: +m.slice(5), today, spent, budget: B, left: B - spent, pct: B ? Math.min(100, Math.round(spent / B * 100)) : 0, rec, pending: S.pending.length }));
-  } catch {}
+  try { GagyeAndroid.setWidget(JSON.stringify(widgetData())); } catch {}
 }
+/* 아이폰 위젯: Scriptable 앱으로 보내요 */
+const IOS_SCRIPT = "가계부메이트";
+function sendIosWidget() {
+  S.iosWidget = true; save();
+  location.href = `scriptable:///run/${encodeURIComponent(IOS_SCRIPT)}?d=${encodeURIComponent(JSON.stringify(widgetData()))}`;
+}
+const IOS_WIDGET_JS = `// 가계부메이트 위젯 · Scriptable 앱용
+// 가계부메이트 → 더보기 → 위젯 → '위젯에 보내기'를 누르면 내용이 바뀌어요
+const fm = FileManager.local(), p = fm.joinPath(fm.documentsDirectory(), "gagye-widget.json");
+const q = args.queryParameters || {};
+if (q.d) fm.writeString(p, q.d);
+let d = null; try { d = JSON.parse(fm.readString(p)); } catch (e) {}
+const won = (n) => Math.round(n || 0).toLocaleString("ko-KR") + "원";
+const ink = Color.dynamic(new Color("#2b2b2b"), new Color("#eeeeec")), sub = Color.dynamic(new Color("#8a8a85"), new Color("#9a9a96")), pink = new Color("#e6a3b6");
+const w = new ListWidget();
+w.backgroundColor = Color.dynamic(new Color("#fbfbf8"), new Color("#1f1f1e"));
+w.url = "https://bitnalhee-gagye.pages.dev/";
+w.setPadding(14, 16, 14, 16);
+const txt = (s, size, color, bold, to) => { const t = (to || w).addText(s); t.font = bold ? Font.semiboldSystemFont(size) : Font.systemFont(size); t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6; return t; };
+const small = config.widgetFamily === "small";
+if (!d) {
+  txt("가계부메이트", 13, ink, true); w.addSpacer(6);
+  txt("앱 → 더보기 → 위젯 →", 11, sub); txt("'위젯에 보내기'를 눌러요", 11, sub);
+} else {
+  if (small) { if (d.sample) { txt("예시 데이터", 10, pink, true); w.addSpacer(2); } txt(d.month + "월 쓴 돈", 12, sub); }
+  else { const h = w.addStack(); h.centerAlignContent(); txt(d.month + "월 쓴 돈", 12, sub, false, h); h.addSpacer(); if (d.sample) txt("예시 데이터 · 앱에서 지울 수 있어요", 10, pink, true, h); }
+  txt(won(d.spent), small ? 22 : 26, ink, true);
+  w.addSpacer(4);
+  if (small) { txt("오늘 " + won(d.today), 12, ink); if (d.budget) txt("남은 예산 " + won(d.left), 11, sub); }
+  else {
+    txt(d.budget ? "남은 예산 " + won(d.left) + " · " + d.pct + "% 씀" : "오늘 " + won(d.today), 12, ink);
+    w.addSpacer(6);
+    (d.rec || []).forEach((r) => txt(r.n + "  -" + won(r.a), 11, sub));
+    if (!(d.rec || []).length) txt("아직 올린 내역이 없어요", 11, sub);
+  }
+  w.addSpacer();
+  const at = new Date(d.at || Date.now());
+  txt((at.getMonth() + 1) + "/" + at.getDate() + " " + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") + " 기준", 9, sub);
+}
+if (config.runsInWidget) Script.setWidget(w);
+else if (q.d) { const a = new Alert(); a.title = "위젯에 보냈어요"; a.message = "홈 화면 위젯은 잠시 뒤 바뀌어요"; a.addAction("확인"); await a.present(); }
+else await w.presentMedium();
+Script.complete();
+`;
 function saveFile(name, text, mime) {
   if (AND) { GagyeAndroid.saveFile(name, text, mime); return; }
   const blob = new Blob([text], { type: mime });
@@ -1099,9 +1154,13 @@ function saveFile(name, text, mime) {
 /* 위젯 */
 function widgetView() {
   if (AND) return back + `<div class="card"><div class="goalrow"><span>홈 화면에 위젯 올리기</span></div><div class="cap" style="line-height:1.85">1. 홈 화면 빈 곳을 길게 눌러요<br>2. <b style="font-weight:normal;color:var(--ink)">위젯</b>을 누르고 <b style="font-weight:normal;color:var(--ink)">가계부메이트</b>를 찾아요<br>3. 작은 위젯(오늘 · 이번 달)이나 큰 위젯(예산 · 최근 내역 · 바로 올리기)을 끌어다 놓아요</div></div>
-  <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">오늘 쓴 돈 · 이번 달 쓴 돈 · 남은 예산 · 최근 내역 3개<br><b style="font-weight:normal;color:var(--ink)">영수증</b> · <b style="font-weight:normal;color:var(--ink)">직접 입력</b>을 누르면 바로 올리기 화면이 열려요<br>올리거나 고칠 때마다 위젯도 같이 바뀌어요</div></div>`;
-  return back + `<div class="card"><div class="goalrow"><span>아이폰 홈 화면에 두기</span></div><div class="cap" style="line-height:1.85">1. Safari에서 이 페이지를 열어요<br>2. 공유 → <b style="font-weight:normal;color:var(--ink)">홈 화면에 추가</b><br>3. 이름을 확인하고 추가</div></div>
-  <div class="card"><div class="goalrow"><span>위젯은 갤럭시 앱에서만</span></div><div class="cap" style="line-height:1.85">아이폰 웹앱은 홈 화면 위젯을 만들 수 없어요. 홈 화면 아이콘을 눌러 바로 열어 주세요.</div></div>`;
+  <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">오늘 쓴 돈 · 이번 달 쓴 돈 · 남은 예산 · 최근 내역 3개<br>예시 데이터일 땐 위젯에도 '예시 데이터'라고 떠요<br><b style="font-weight:normal;color:var(--ink)">영수증</b> · <b style="font-weight:normal;color:var(--ink)">직접 입력</b>을 누르면 바로 올리기 화면이 열려요<br>올리거나 고칠 때마다 위젯도 같이 바뀌어요</div></div>`;
+  const b = (t) => `<b style="font-weight:normal;color:var(--ink)">${t}</b>`;
+  return back + `<div class="card"><div class="goalrow"><span>위젯에 보내기</span><span class="cap">${S.iosWidget ? "준비됨" : "처음 한 번 준비가 필요해요"}</span></div><div class="cap" style="line-height:1.7;margin-bottom:10px">아이폰 웹앱은 혼자서 위젯을 바꿀 수 없어서, 이 버튼을 누를 때마다 지금 내용을 위젯으로 보내요. 내역을 올린 뒤에도 '위젯에 반영' 버튼이 같이 떠요.</div><button class="btn" id="iwSend" style="width:100%">위젯에 보내기</button></div>
+  <div class="card"><div class="goalrow"><span>처음 한 번 준비하기</span></div><div class="cap" style="line-height:1.85">1. App Store에서 ${b("Scriptable")} 앱을 받아요 (무료)<br>2. 아래 ${b("스크립트 복사")}를 눌러요<br>3. Scriptable을 열고 오른쪽 위 ${b("+")} → 빈 화면에 붙여넣기<br>4. 위쪽 제목을 눌러 이름을 ${b("가계부메이트")}로 바꾸고 ${b("Done")}<br>5. 홈 화면 빈 곳 길게 누르기 → 왼쪽 위 ${b("+")} → ${b("Scriptable")} → 작은/중간 위젯 추가<br>6. 추가한 위젯을 길게 누르기 → ${b("위젯 편집")} → Script에서 ${b("가계부메이트")} 고르기<br>7. 여기로 돌아와 ${b("위젯에 보내기")}</div>
+    <div class="row2"><button class="btn ghost" id="iwCopy">스크립트 복사</button></div></div>
+  <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">이번 달 쓴 돈 · 오늘 쓴 돈 · 남은 예산 · 최근 내역 3개(중간 크기)<br>예시 데이터일 땐 맨 위에 '예시 데이터'라고 떠요<br>위젯을 누르면 가계부메이트가 열려요<br>홈 화면 위젯은 아이폰이 정한 때에 바뀌어서 몇 분 늦을 수 있어요</div></div>
+  <div class="card"><div class="goalrow"><span>아이폰 홈 화면에 두기</span></div><div class="cap" style="line-height:1.85">1. Safari에서 이 페이지를 열어요<br>2. 공유 → ${b("홈 화면에 추가")}<br>3. 이름을 확인하고 추가</div></div>`;
 }
 
 const VIEWS = { home: homeView, list: listView, stats: statsView, more: moreView };
@@ -1144,9 +1203,13 @@ function drawSheet() {
   const last = h.length ? h[h.length - 1] : null;
   $("#pane").innerHTML = `<div class="grab"></div>
   <div class="seg"><button data-ty="out" class="${F.type === "out" ? "on" : ""}">지출</button><button data-ty="in" class="${F.type === "in" ? "on" : ""}">수입</button></div>
-  ${F.id ? `<div class="cap" style="margin-top:10px">내역 고치기 · 금액과 모든 칸을 바꿀 수 있어요</div>` : `<div class="ways">
+  ${F.id ? `<div class="cap" style="margin-top:10px">내역 고치기 · 금액과 모든 칸을 바꿀 수 있어요</div>` : `<div class="ways w3">
     ${AND ? `<button class="${way === "receipt" ? "on" : ""}" id="rcN">영수증 찍기<small>여러 개 한 번에</small></button>` : `<label class="${way === "receipt" ? "on" : ""}">영수증 찍기<small>여러 개 한 번에</small><input type="file" accept="image/*" id="rc" hidden></label>`}
-    <button data-way="manual" class="${way === "manual" ? "on" : ""}">직접 입력<small>금액만 빠르게</small></button></div>`}
+    <button data-way="manual" class="${way === "manual" ? "on" : ""}">직접 입력<small>금액만 빠르게</small></button>
+    <button data-way="paste" class="${way === "paste" ? "on" : ""}">문자 붙여넣기<small>결제 문자 복사</small></button></div>`}
+  ${way === "paste" ? `<div style="margin-top:4px"><textarea id="pst" class="paste" placeholder="결제 문자를 길게 눌러 복사한 뒤&#10;여기에 붙여 넣어요"></textarea>
+    <div class="cap" style="margin:6px 2px 0;line-height:1.6">금액 · 가게 · 날짜 · 카드 끝자리를 읽어서 채워 줘요. 해외 결제는 원화로 바꿔요.</div>
+    <div class="row2"><button class="btn ghost" id="pstClip" style="flex:none;width:110px">붙여넣기</button><button class="btn" id="pstGo">읽어서 채우기</button></div></div>` : ""}
   ${way === "receipt" && rBusy ? `<div class="found"><div class="shot">${rBusy.photo ? `<img src="${rBusy.photo}" alt="">` : ""}<div><div>${esc(rBusy.msg)}</div><div class="cap" id="rbSub">${esc(rBusy.sub || "")}</div></div></div></div>` : ""}
   ${way === "receipt" && rLines ? `<div class="found"><div class="shot">${rLines.photo ? `<img src="${rLines.photo}" alt="">` : ""}<div><div>${esc(rLines.store)} 영수증</div><div class="cap">${rLines.total ? `영수증 합계 <span class="num">${won(rLines.total)}</span>${rLines.match ? " · 줄 합계와 같아요" : " · 줄 합계와 다르면 확인해 주세요"}` : "금액이 틀리면 바로 고쳐요"} · 뺄 것은 체크 해제</div></div></div>
       <div class="fld"><span>날짜</span><input id="rdt" type="date" value="${rLines.date || TODAY}"></div>
@@ -1156,9 +1219,9 @@ function drawSheet() {
       <div class="goalrow" style="margin-top:8px"><span class="cap">합계</span><span class="num" id="rsum">${won(rLines.lines.filter((l) => l[2]).reduce((s, l) => s + (+l[1] || 0), 0))}</span></div>
       <div class="pills" style="margin-top:8px"><button class="chip" id="rOne">합계 한 줄로 올리기</button><button class="chip" id="rAddL">+ 줄 더하기</button></div>
       <div class="row2"><button class="btn acc" id="rSave">체크한 ${rLines.lines.filter((l) => l[2]).length}개 올리기</button></div></div>` : ""}
-  ${way === "receipt" && (rLines || rBusy) ? "" : `
-  <div class="amt"><input id="fa" class="num" inputmode="numeric" value="${F.amt ? F.amt.toLocaleString("ko-KR") : ""}" placeholder="0"><span>원</span></div>
-  <div class="quick">${[1000, 5000, 10000, 50000].map((v) => `<button data-plus="${v}">+${v >= 10000 ? v / 10000 + "만" : v / 1000 + "천"}</button>`).join("")}<button data-plus="0">지우기</button></div>
+  ${(way === "receipt" && (rLines || rBusy)) || way === "paste" ? "" : `
+  <div class="amt"><input id="fa" class="num" inputmode="${fgn() ? "decimal" : "numeric"}" value="${fgn() ? esc(F.fxv || "") : F.amt ? F.amt.toLocaleString("ko-KR") : ""}" placeholder="0"><select id="fcur" aria-label="통화">${CURS.map(([c, l]) => `<option value="${c}" ${(F.cur || "KRW") === c ? "selected" : ""}>${l} ▾</option>`).join("")}</select></div>
+  ${fgn() ? `<div class="prev" id="fxHint">${fxHint()}</div>` : `<div class="quick">${[1000, 5000, 10000, 50000].map((v) => `<button data-plus="${v}">+${v >= 10000 ? v / 10000 + "만" : v / 1000 + "천"}</button>`).join("")}<button data-plus="0">지우기</button></div>`}
   <div id="prevHint">${prevHint()}</div>
   <div class="fld"><span>내용</span><input id="fn" value="${esc(F.name)}" placeholder="${F.type === "in" ? "예: 월급" : "예: 점심 김밥"}" list="favs"><datalist id="favs">${favorites().map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
   ${!F.id && F.type === "out" ? `<div class="pills" style="margin:8px 0">${favorites().map((n) => `<button class="chip" data-fav="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
@@ -1173,16 +1236,43 @@ function drawSheet() {
   bindSheet();
 }
 const num = (s) => +String(s).replace(/[^\d]/g, "") || 0;
+/* 복사한 카드 결제 문자 → 올리기 칸 채우기 */
+function fillFromText(t) {
+  t = String(t || "").trim(); if (!t) return toast("결제 문자를 붙여 넣어 주세요");
+  if (/거절|승인\s*실패|한도\s*초과|잔액\s*부족/.test(t)) return toast("승인이 안 된 결제 문자예요");
+  const r = readMsg(t);
+  if (!r || (!r.amt && !r.fx)) return toast("결제 문자를 못 읽었어요 · 직접 입력으로 넣어 주세요");
+  if (r.cancel) toast("취소 문자예요 · 내역에서 같은 결제를 찾아 지워 주세요");
+  const f = r.fx ? fxParse(r.fx) : null, store = r.store || "";
+  const memo = [r.card && r.last4 ? `${r.card}(${r.last4})` : r.card || (r.last4 ? `카드 ${r.last4}` : ""), r.time].filter(Boolean).join(" · ");
+  Object.assign(F, { type: "out", amt: f ? 0 : r.amt, name: store, cat: store ? guessCat(store) : F.cat, pay: "카드", date: r.date || TODAY, memo, src: "sms" });
+  if (r.last4) F.last4 = r.last4; if (r.inst) F.inst = r.inst;
+  if (f) { F.cur = CURS.some((c) => c[0] === f.code) ? f.code : "USD"; F.fxv = String(f.val); fxRates().then(() => { if (way === "manual") { const h = $("#fxHint"); if (h) h.innerHTML = fxHint(); } }); }
+  way = "manual"; drawSheet();
+  const same = !f && S.items.some((x) => x.type === "out" && x.amt === r.amt && x.date === F.date && (!store || x.name === store));
+  if (!r.cancel) toast(same ? "같은 날 같은 금액이 이미 있어요 · 확인하고 올려 주세요" : "읽어서 채웠어요 · 확인하고 올려 주세요");
+}
 function prevHint() {
   const h = F && F.name ? priceHistory(F.name) : [], last = h.length ? h[h.length - 1] : null;
   return last ? `<div class="prev">지난번 ${esc(F.name)} <span class="num">${won(last.unit)}</span> (${+last.date.slice(5, 7)}/${+last.date.slice(8)})</div>` : "";
 }
-function readForm() { if (!$("#fa")) return; F.amt = num($("#fa").value); F.name = $("#fn").value.trim(); F.date = $("#fdt").value || TODAY; F.memo = $("#fm").value; }
+const fgn = () => F && F.cur && F.cur !== "KRW";
+const fxVal = () => +String(F.fxv || "").replace(/[^\d.]/g, "") || 0;
+const fxRateOf = (c) => (S.fxRates && S.fxRates.r && S.fxRates.r[c]) || 0;
+function fxHint() {
+  const v = fxVal(), r = fxRateOf(F.cur);
+  if (!r) return `환율을 받아오는 중이에요 · 인터넷이 필요해요`;
+  return v ? `≈ <b class="num">${won(Math.round(v * r))}</b> · 오늘 환율 1${curName(F.cur)} = ${(Math.round(r * 100) / 100).toLocaleString("ko-KR")}원` : `오늘 환율 1${curName(F.cur)} = ${(Math.round(r * 100) / 100).toLocaleString("ko-KR")}원`;
+}
+function readForm() { if (!$("#fa")) return; if (fgn()) { F.fxv = $("#fa").value.replace(/[^\d.]/g, ""); F.amt = Math.round(fxVal() * fxRateOf(F.cur)); } else F.amt = num($("#fa").value); F.name = $("#fn").value.trim(); F.date = $("#fdt").value || TODAY; F.memo = $("#fm").value; }
 function bindSheet() {
   const P = $("#pane");
   P.querySelectorAll("[data-ty]").forEach((b) => (b.onclick = () => { readForm(); F.type = b.dataset.ty; F.cat = F.type === "in" ? "월급" : "식비"; if (!PAYS.includes(F.pay)) F.pay = "카드"; if (way === "receipt") way = "manual"; drawSheet(); }));
   P.querySelectorAll("[data-way]").forEach((b) => (b.onclick = () => { readForm(); way = b.dataset.way; drawSheet(); }));
-  const fa = $("#fa"); if (fa) fa.oninput = () => { const v = num(fa.value); fa.value = v ? v.toLocaleString("ko-KR") : ""; };
+  const fa = $("#fa"); if (fa) fa.oninput = () => { if (fgn()) { F.fxv = fa.value.replace(/[^\d.]/g, ""); if (fa.value !== F.fxv) fa.value = F.fxv; const h = $("#fxHint"); if (h) h.innerHTML = fxHint(); return; } const v = num(fa.value); fa.value = v ? v.toLocaleString("ko-KR") : ""; };
+  if ($("#fcur")) $("#fcur").onchange = (e) => { readForm(); const was = fgn(); F.cur = e.target.value; if (fgn() && !was) F.fxv = ""; if (!fgn()) delete F.fxv; drawSheet(); if (fgn() && !fxRateOf(F.cur)) fxRates().then(() => { const h = $("#fxHint"); if (h) h.innerHTML = fxHint(); }); $("#fa") && $("#fa").focus(); };
+  if ($("#pstClip")) $("#pstClip").onclick = async () => { try { $("#pst").value = await navigator.clipboard.readText(); } catch { toast("칸을 길게 눌러 붙여넣기를 골라 주세요"); } };
+  if ($("#pstGo")) $("#pstGo").onclick = () => fillFromText($("#pst").value);
   P.querySelectorAll("[data-plus]").forEach((b) => (b.onclick = () => { readForm(); F.amt = +b.dataset.plus ? F.amt + +b.dataset.plus : 0; drawSheet(); }));
   P.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { readForm(); const u = F.amt / (F.qty || 1); F.qty = Math.max(1, (F.qty || 1) + +b.dataset.q); if (u) F.amt = Math.round(u * F.qty); drawSheet(); }));
   P.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => { readForm(); F.cat = b.dataset.cat; drawSheet(); }));
@@ -1196,10 +1286,15 @@ function bindSheet() {
   if ($("#phDel")) $("#phDel").onclick = () => { readForm(); delete F.photo; drawSheet(); };
   if ($("#fX")) $("#fX").onclick = closeSheet;
   if ($("#fSave")) $("#fSave").onclick = () => {
-    readForm(); if (!F.amt) return toast("금액을 넣어주세요"); if (!F.name) F.name = F.cat;
+    readForm();
+    if (fgn()) { if (!fxVal()) return toast("금액을 넣어주세요"); if (!fxRateOf(F.cur)) { fxRates().then(() => drawSheet()); return toast("환율을 받아오지 못했어요 · 인터넷을 켜거나 원화로 넣어 주세요"); }
+      const r = fxRateOf(F.cur); F.amt = Math.round(fxVal() * r); F.fx = `${F.cur} ${F.fxv}`; F.fxRate = Math.round(r * 100) / 100;
+      const note = `${curName(F.cur)} ${(+F.fxv).toLocaleString("ko-KR")} · 환율 ${F.fxRate.toLocaleString("ko-KR")}원`; if (!(F.memo || "").includes(note)) F.memo = F.memo ? `${F.memo} · ${note}` : note; }
+    delete F.cur; delete F.fxv;
+    if (!F.amt) return toast("금액을 넣어주세요"); if (!F.name) F.name = F.cat;
     if (F.src === "sms" && F.name) S.storeCat[F.name] = F.cat;
     if (F.id) { const i = S.items.findIndex((x) => x.id === F.id); S.items[i] = F; toast("고쳤어요"); }
-    else { F.id = S.nextId++; S.items.push(F); popCat = F.cat; toast(`${F.name} ${won(F.amt)} 올렸어요`); }
+    else { F.id = S.nextId++; S.items.push(F); popCat = F.cat; if (!AND && S.iosWidget) toast(`${F.name} ${won(F.amt)} 올렸어요`, "위젯에 반영", sendIosWidget); else toast(`${F.name} ${won(F.amt)} 올렸어요`); }
     save(); closeSheet(); month = ymOf(F.date); render();
   };
   if ($("#fDel")) $("#fDel").onclick = () => { const old = S.items.find((x) => x.id === F.id); S.items = S.items.filter((x) => x.id !== F.id); save(); closeSheet(); render();
