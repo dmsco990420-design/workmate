@@ -354,7 +354,7 @@ function parseSms(t, now = new Date()) {
   const FX = /(USD|EUR|JPY|CNY|GBP|HKD|SGD|AUD|CAD|VND|THB|TWD)\s*([0-9][0-9,]*(?:\.[0-9]+)?)|([0-9][0-9,]*(?:\.[0-9]+)?)\s*(USD|EUR|JPY|CNY|GBP|달러|엔|유로|위안|바트|동)(?![가-힣])/;
   const fxm = amt ? null : txt.match(FX);
   if (!amt && !fxm) return null;
-  const fx = fxm ? `${fxm[1] || fxm[4]} ${fxm[2] || fxm[3]}` : "";
+  const fx = fxm ? `${fxm[1] || ({ "달러": "USD", "엔": "JPY", "유로": "EUR", "위안": "CNY", "바트": "THB", "동": "VND" }[fxm[4]] || fxm[4])} ${fxm[2] || fxm[3]}` : "";
   if (fxm) txt = txt.replace(fxm[0], " ");
   const cm = txt.match(CARDRX);
   const card = cm ? cm[0].replace(/\s+/g, "").replace(/체크$/, "체크카드").replace(/^(.*?)(?<!카드|은행|뱅크)$/, "$1카드").replace(/^KB카드$/, "KB국민카드") : "카드";
@@ -798,11 +798,11 @@ const SUBS = {
       · <b style="font-weight:normal;color:var(--ink)">문자 대신 카드사 앱 알림으로 받는 분</b> — 갤럭시는 앱 알림도 읽어요. 아이폰은 iOS 27 이상에서 단축어 '알림' 자동화로 카드사 앱을 고르면 돼요. 그보다 낮은 iOS는 문자만 돼요.<br>
       · 신한 · 삼성 · 현대 · KB국민 · 롯데 · 하나 · 우리 · BC · NH농협 · IBK기업 · 씨티 · 수협 · 신협 · 카카오뱅크 · 토스뱅크 · 케이뱅크 · iM뱅크 · 광주은행 · 우체국 · 새마을금고의 문자와 앱 알림 모양으로 맞춰 두었어요<br>
       · 이벤트 · 혜택 · 청구서 · 결제 예정 알림, <b style="font-weight:normal;color:var(--ink)">승인거절</b>(한도초과 · 잔액부족)은 결제로 치지 않고 건너뛰어요<br>
-      · <b style="font-weight:normal;color:var(--ink)">해외 결제</b>(USD 같은 외화)는 금액을 비워서 보관함에 넣어요. 카드사 앱에서 원화 금액을 보고 적어 주세요<br>
+      · <b style="font-weight:normal;color:var(--ink)">해외 결제</b>(USD · 엔 · 유로 같은 외화)는 그날 환율로 원화를 자동으로 채워요. 실제 청구 금액은 카드사 수수료 · 청구일 환율 때문에 조금 다를 수 있어서, 명세서가 나오면 고쳐 주세요 (환율: ExchangeRate-API)<br>
       · 같은 결제가 문자 · 앱 알림 · 카카오톡으로 여러 번 와도 한 번만 들어가요</div></div>`,
     () => {
       bindConnect();
-      const show = () => { const r = readMsg($("#smIn").value); $("#smOut").innerHTML = r ? `${r.rule ? "직접 알려준 모양으로 읽었어요 · " : ""}금액 <b style="font-weight:normal;color:var(--ink)" class="num">${r.fx ? esc(r.fx) + " (해외 결제 · 원화는 직접 적어요)" : won(r.amt)}</b> · 가게 <b style="font-weight:normal;color:var(--ink)">${esc(r.store)}</b> · ${esc(r.card)} · ${r.date.slice(5).replace("-", "/")} ${esc(r.time)}${r.cancel ? " · <b style='font-weight:normal;color:var(--acc)'>취소 문자 (합계에서 빠져요)</b>" : ""}` : "결제 문자로 읽지 못했어요 (광고 · 청구 알림이거나 처음 보는 모양이에요). 이 모양을 알려 주시면 읽게 고칠게요"; return r; };
+      const show = () => { const r = readMsg($("#smIn").value); $("#smOut").innerHTML = r ? `${r.rule ? "직접 알려준 모양으로 읽었어요 · " : ""}금액 <b style="font-weight:normal;color:var(--ink)" class="num">${r.fx ? esc(r.fx) + " (해외 결제 · 보관함에 넣으면 그날 환율로 원화가 채워져요)" : won(r.amt)}</b> · 가게 <b style="font-weight:normal;color:var(--ink)">${esc(r.store)}</b> · ${esc(r.card)} · ${r.date.slice(5).replace("-", "/")} ${esc(r.time)}${r.cancel ? " · <b style='font-weight:normal;color:var(--acc)'>취소 문자 (합계에서 빠져요)</b>" : ""}` : "결제 문자로 읽지 못했어요 (광고 · 청구 알림이거나 처음 보는 모양이에요). 이 모양을 알려 주시면 읽게 고칠게요"; return r; };
       $("#smTry").onclick = show;
       $("#smAdd").onclick = () => { const raw = $("#smIn").value.trim(); if (!raw) return; const r = show();
         if (!r) { S.pending.push({ id: Date.now(), raw, unread: true, amt: 0, store: "", ...msgMeta(raw) }); save(); toast("못 읽은 문자도 보관했어요 · 정리할 때 고쳐요"); return; }
@@ -968,9 +968,37 @@ function addRaw(raw) {
   if (/승인|결제|사용|출금|취소|일시불|할부|체크/.test(raw) && /\d[\d,]*\s*원/.test(raw)) { S.pending.push({ id: Date.now() + pid++, raw, unread: true, amt: 0, store: "", ...msgMeta(raw) }); return 1; }
   return 0;
 }
+/* ───────── 해외 결제: 외화 → 원화 (그날 환율로 자동 계산) ───────── */
+const FXCODE = { "달러": "USD", "엔": "JPY", "유로": "EUR", "위안": "CNY", "바트": "THB", "동": "VND" };
+let fxBusy = null;
+async function fxRates() {
+  if (S.fxRates && S.fxRates.date === TODAY) return S.fxRates.r;
+  if (fxBusy) return fxBusy;
+  fxBusy = (async () => {
+    try {
+      const j = await (await fetch("https://open.er-api.com/v6/latest/KRW", { cache: "no-store" })).json();
+      if (j.result !== "success" || !j.rates) throw 0;
+      const r = {}; Object.entries(j.rates).forEach(([k, v]) => { if (v > 0) r[k] = 1 / v; });   // 외화 1단위 = 몇 원
+      S.fxRates = { date: TODAY, r }; save(); return r;
+    } catch { return S.fxRates ? S.fxRates.r : null; }   // 인터넷이 안 되면 마지막에 받은 환율
+    finally { fxBusy = null; }
+  })();
+  return fxBusy;
+}
+function fxParse(fx) { const m = String(fx || "").match(/^(\S+)\s+([\d,.]+)$/); if (!m) return null; return { code: FXCODE[m[1]] || m[1], val: +m[2].replace(/,/g, "") }; }
+async function fxFill() {
+  const todo = (S.pending || []).filter((x) => x.fx && !x.amt);
+  if (!todo.length) return;
+  const r = await fxRates(); if (!r) return;
+  let n = 0;
+  todo.forEach((x) => { const f = fxParse(x.fx); const rate = f && r[f.code]; if (!rate) return; x.amt = Math.round(f.val * rate); x.fxRate = Math.round(rate * 100) / 100; n++; });
+  if (n) { save(); render(); if ($("#sheet").classList.contains("open") && PD) { PD.forEach((p) => { const q = S.pending.find((y) => y.id === p.id); if (q && q.fxRate && !p.amt) { p.amt = q.amt; p.fxRate = q.fxRate; } }); drawPending(); } }
+}
+const fxNote = (x) => x.fx ? (x.fxRate ? ` · ${esc(x.fx)} → 환율 ${x.fxRate.toLocaleString("ko-KR")}원 (예상 금액)` : ` · <b style="font-weight:normal;color:var(--warn)">${esc(x.fx)} · 인터넷이 연결되면 원화로 바꿔요</b>`) : "";
+
 function takeText(kind, txt) {
   const parts = kind === "inbox" ? String(txt).split(/\s*⁂\s*/) : [txt];
-  let n = 0; parts.forEach((t) => (n += addRaw(t))); save(); render();
+  let n = 0; parts.forEach((t) => (n += addRaw(t))); save(); render(); fxFill();
   if (kind === "add" && S.pending.length) openPending();
   else toast(n ? `카드 알림 ${n}건을 보관함에 넣었어요` : "새로 넣을 결제 알림이 없어요");
 }
@@ -983,7 +1011,7 @@ function takeHash() {
 function importInbox() {
   if (!AND) return 0; let a = [];
   try { a = JSON.parse(GagyeAndroid.takeInbox() || "[]"); } catch {}
-  let n = 0; a.forEach((it) => (n += addRaw(it.text))); if (a.length) { save(); console.log(`inbox ${a.length} → 보관함 +${n} (지금 ${S.pending.length}건)`); } return n;
+  let n = 0; a.forEach((it) => (n += addRaw(it.text))); if (a.length) { save(); setTimeout(fxFill, 0); console.log(`inbox ${a.length} → 보관함 +${n} (지금 ${S.pending.length}건)`); } return n;
 }
 function pushWidget() {
   if (!AND) return;
@@ -1161,7 +1189,7 @@ function drawPending() {
   ${PD.map((x, i) => `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
     <div class="rline" style="border:0;padding:0"><input type="checkbox" data-pc="${i}" ${x.on ? "checked" : ""}>${x.cancel ? `<span class="chip on" style="height:24px;padding:0 8px;font-size:12px;display:grid;place-items:center">취소</span>` : ""}<input type="text" data-pn="${i}" value="${esc(x.store)}" placeholder="가게 이름"><input class="ra num" data-pa="${i}" inputmode="numeric" value="${x.amt || ""}" placeholder="금액"><span class="cap">원</span></div>
     ${x.unread ? `<div class="cap" style="margin:6px 0 0 26px;padding:8px 10px;border-radius:10px;background:var(--g1);white-space:pre-wrap">${esc(x.raw)}</div><div style="margin:6px 0 0 26px"><span class="cap">못 읽은 문자예요 · 위 칸에 직접 적거나 </span><button class="cap" data-pteach="${i}" style="text-decoration:underline">이 모양 알려주기</button></div>` : ""}
-    <div style="display:flex;gap:8px;align-items:center;margin:6px 0 0 26px"><span class="cap">${+x.date.slice(5, 7)}/${+x.date.slice(8)} ${esc(x.time)} · ${esc(x.card)}${x.fx ? ` · <b style="font-weight:normal;color:var(--warn)">${esc(x.fx)} 원화로 적어 주세요</b>` : ""}</span>
+    <div style="display:flex;gap:8px;align-items:center;margin:6px 0 0 26px"><span class="cap">${+x.date.slice(5, 7)}/${+x.date.slice(8)} ${esc(x.time)} · ${esc(x.card)}${fxNote(x)}</span>
       <select data-pk="${i}" style="margin-left:auto;border:1px solid var(--line2);border-radius:10px;background:var(--card);padding:4px 8px;font-size:14px">${CATS.map(([c]) => `<option ${x.cat === c ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>`).join("")}
   <div class="row2"><button class="btn ghost" id="pdX" style="flex:none;width:90px">나중에</button><button class="btn acc" id="pdGo">체크한 ${PD.filter((x) => x.on).length}건 올리기</button></div>
   <div class="hint">체크를 풀면 그 문자는 지워져요 (현금 · 중복 결제 등) · 금액이나 가게가 빈 건 올리지 않고 보관함에 남겨 둬요</div>`;
@@ -1176,7 +1204,7 @@ function drawPending() {
     const ok = PD.filter((x) => x.on && x.amt && x.store);
     ok.sort((a, b) => !!a.cancel - !!b.cancel);   // 결제 먼저, 취소는 나중에
     let cn = 0;
-    ok.forEach((x) => { if (x.cancel) { addCancel(x); cn++; return; } S.items.push({ id: S.nextId++, type: "out", amt: x.amt, cat: x.cat, name: x.store, pay: "카드", date: x.date, qty: 1, memo: `${x.card} ${x.time}`.trim(), src: "sms" }); S.storeCat[x.store] = x.cat; });
+    ok.forEach((x) => { if (x.cancel) { addCancel(x); cn++; return; } S.items.push({ id: S.nextId++, type: "out", amt: x.amt, cat: x.cat, name: x.store, pay: "카드", date: x.date, qty: 1, memo: `${x.card} ${x.time}${x.fx ? ` · ${x.fx}${x.fxRate ? ` · 환율 ${x.fxRate.toLocaleString("ko-KR")}원` : ""}` : ""}`.trim(), src: "sms" }); S.storeCat[x.store] = x.cat; });
     S.pending = PD.filter((x) => x.on && !(x.amt && x.store)).map(({ cat, on, ...x }) => x);   // 못 채운 건 남겨 둬요
     if (ok.length) popCat = ok[ok.length - 1].cat; save(); closeSheet(); month = ymOf(TODAY); render(); toast(`카드 알림 ${ok.length}건을 올렸어요${cn ? ` (취소 ${cn}건은 합계에서 뺐어요)` : ""}`);
   };
@@ -1238,9 +1266,9 @@ if (AND) {
   window.__action = (a) => { importInbox(); view = "home"; sub = ""; render();
     if (a === "add") openAdd(); else if (a === "receipt") { openAdd(); nativeReceipt(); } else if (a === "pending" && S.pending.length) openPending(); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { const n = importInbox(); if (n || (view === "more" && sub === "sms")) render(); } });
-  pushWidget(); if (S.charImg) syncChar(); setTimeout(() => GagyeAndroid.ready(), 0);
+  pushWidget(); if (S.charImg) syncChar(); setTimeout(() => GagyeAndroid.ready(), 0); setTimeout(fxFill, 500);
 } else {
-  takeHash(); addEventListener("hashchange", takeHash);
+  takeHash(); addEventListener("hashchange", takeHash); setTimeout(fxFill, 500);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 try { if (!localStorage.getItem("gagye.seenHelp")) { localStorage.setItem("gagye.seenHelp", "1"); setTimeout(() => toast("처음이라면 더보기 → 사용방법을 먼저 봐요", "보기", () => { view = "more"; sub = "help"; render(); main.scrollTop = 0; }), 900); } } catch {}
