@@ -1160,12 +1160,12 @@ if (d) {
   if (d.ym && d.ym !== ym) { d.spent = 0; d.left = d.budget; d.pct = 0; d.month = m; }
 }
 const won = (n) => Math.round(n || 0).toLocaleString("ko-KR") + "원";
-const ink = Color.dynamic(new Color("#2b2b2b"), new Color("#eeeeec")), sub = Color.dynamic(new Color("#8a8a85"), new Color("#9a9a96")), pink = new Color("#e6a3b6");
+const ink = Color.dynamic(new Color("#1d1f1e"), new Color("#eceeec")), sub = Color.dynamic(new Color("#8a8c88"), new Color("#8e9491")), pink = Color.dynamic(new Color("#6b6e6a"), new Color("#b4b8b3"));
 const w = new ListWidget();
-w.backgroundColor = Color.dynamic(new Color("#fbfbf8"), new Color("#1f1f1e"));
+w.backgroundColor = Color.dynamic(new Color("#ffffff"), new Color("#1b1e1d"));
 w.url = "https://bitnalhee-gagye.pages.dev/";
 w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
-w.setPadding(14, 16, 14, 16);
+w.setPadding(14, 14, 14, 14);
 const txt = (to, s, size, color, bold) => { const t = to.addText(s); t.font = bold ? Font.semiboldSystemFont(size) : Font.systemFont(size); t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6; return t; };
 const pic = (to, size) => { const r = to.addImage(img); r.imageSize = new Size(size, size); return r; };
 const small = config.widgetFamily === "small";
