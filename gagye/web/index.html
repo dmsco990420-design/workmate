@@ -673,8 +673,7 @@ function statsView() {
   const top = {}; out.filter((x) => x.src !== "fixed").forEach((x) => { top[x.name] = top[x.name] || [0, 0]; top[x.name][0]++; top[x.name][1] += x.amt; });
   const tops = Object.entries(top).sort((a, b) => b[1][1] - a[1][1]).slice(0, 5);
   const pays = PAYS.map((p) => [p, sum(out.filter((x) => x.pay === p))]).filter((x) => x[1]);
-  const CH = monoOn() ? { o: "#4a4d49", n: "#c3c6c0", hi: "#4a4d49", lo: "#d6d8d3", pay: { "카드": "#5d605c", "현금": "#8f928d", "계좌이체": "#b9bcb6" } }
-    : { o: "#ee9e93", n: "#8ccbb3", hi: "#ee9e93", lo: "#f6dcd3", pay: { "카드": "#8fb3d1", "현금": "#9fcfa8", "계좌이체": "#e5b46b" } };
+  const CH = monoOn() ? { o: "#4a4d49", n: "#c3c6c0", hi: "#4a4d49", lo: "#d6d8d3", pay: { "카드": "#5d605c", "현금": "#8f928d", "계좌이체": "#b9bcb6" } } : CHART_PALS[S.chartPal || 0][1];
   const dtop = dow.indexOf(Math.max(...dow)), diff = spent - prev;
   return `<style>.donut{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}.donut svg{width:150px;height:150px}
     .lg{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;white-space:nowrap}.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span:last-child{margin-left:auto}
@@ -697,6 +696,11 @@ function statsView() {
   <section class="card"><div class="goalrow"><span>결제 수단</span></div>
     ${pays.map(([p, v]) => `<div class="hr"><span style="width:84px;display:flex;align-items:center;white-space:nowrap">${payIcon(p)}${p}</span><span class="m"><i style="width:${v / spent * 100}%;background:${CH.pay[p]}"></i></span><span class="num cap" style="width:84px;text-align:right">${won(v)}</span></div>`).join("")}</section>`;
 }
+
+/* 통계 색 시안 */
+const CHART_PALS = [
+  ["파스텔 핑크 × 파스텔 회색", { o: "#f2a0b6", n: "#b8bdc4", hi: "#f2a0b6", lo: "#c3c8ce", pay: { "카드": "#f2a0b6", "현금": "#b8bdc4", "계좌이체": "#d9c4cb" } }],
+];
 
 /* 더보기 */
 const MENU = [["help", "사용방법", "처음이라면 여기부터"], ["budget", "예산 정하기", "한 달 예산 · 카테고리별 예산"], ["fixed", "고정지출 · 구독", "날짜가 되면 자동으로 올라가요"], ["goals", "저축 목표", "모으는 중인 돈"],
