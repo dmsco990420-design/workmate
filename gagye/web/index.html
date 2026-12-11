@@ -65,7 +65,9 @@ nav.tabs .plus svg{display:block}
 .track .bar i{display:block;height:100%;border-radius:2px;background:var(--ink);transition:width .6s}
 .track.over .bar i{background:var(--warn)}
 .walker{position:absolute;bottom:26px;width:66px;transform:translateX(-50%);transition:left .6s}
-.walker img{width:100%;display:block}
+.walker img{width:100%;display:block;transform-origin:50% 100%}
+.walker.mv img{animation:waddle 1.3s ease-in-out infinite}
+@keyframes waddle{0%,100%{transform:translateY(0) rotate(-4deg)}25%{transform:translateY(-6px) rotate(0)}50%{transform:translateY(0) rotate(4deg)}75%{transform:translateY(-6px) rotate(0)}}
 .chup{width:54px;height:54px;margin:0 auto 2px;border-radius:50%;border:1.5px dashed var(--line2);background:var(--card);color:var(--sub);font-size:20px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.chup small{font-size:10px}
 .ends{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between}
 .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -594,7 +596,7 @@ function homeView() {
     <div class="top"><div><div class="cap">${+month.slice(5)}월 지출${perRange(month) ? ` · ${perRange(month)}` : ""}</div><div class="big num">${Math.round(spent).toLocaleString("ko-KR")}<small>원</small></div></div>
       <div style="text-align:right"><div class="cap">수입</div><div class="num" style="color:var(--acc)">+${won(inc)}</div></div></div>
     <div class="track ${p > 100 ? "over" : ""}" id="track"><div class="bar"><i style="width:${Math.min(100, p)}%"></i></div>
-      <div class="walker" id="walker" style="left:clamp(33px,${Math.min(100, p)}%,calc(100% - 33px))">${charSrc() ? `<img alt="">` : `<button class="chup" data-sub="style" aria-label="캐릭터 올리기">+<small>캐릭터</small></button>`}</div>
+      <div class="walker${S.motion ? " mv" : ""}" id="walker" style="left:clamp(33px,${Math.min(100, p)}%,calc(100% - 33px))">${charSrc() ? `<img alt="">` : `<button class="chup" data-sub="style" aria-label="캐릭터 올리기">+<small>캐릭터</small></button>`}</div>
       <div class="ends cap"><span>0원</span><span class="num">예산 ${won(B)}</span></div></div>
     <div style="margin-top:10px;font-size:15px">${!B ? "예산을 정하면 얼마나 남았는지 알려줘요" : left >= 0
       ? `남은 예산 <b class="num" style="font-weight:normal;color:var(--acc)">${won(left)}</b>${isNow && dleft > 0 ? ` · 하루 <span class="num">${won(left / dleft)}</span>씩 쓰면 돼요` : ""}`
