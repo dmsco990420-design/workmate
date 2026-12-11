@@ -91,6 +91,7 @@ nav.tabs .plus{width:52px;height:52px;margin:0 auto;align-self:center;border-rad
 .pays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .pays button{background:var(--card);border-radius:18px;padding:12px 12px 10px;text-align:left}
 .pays button.on{outline:1.5px solid var(--ink)}
+@media (max-width:370px){.pays .pw{display:none}}
 .pays b{display:block;font-weight:normal;font-size:17px;margin-top:2px}
 .pays .meter{height:4px;margin-top:8px}
 /* 카테고리 버블 */
@@ -542,7 +543,7 @@ function homeView() {
       ? `남은 예산 <b class="num" style="font-weight:normal;color:var(--acc)">${won(left)}</b>${isNow && dleft > 0 ? ` · 하루 <span class="num">${won(left / dleft)}</span>씩 쓰면 돼요` : ""}`
       : `예산보다 <b class="num" style="font-weight:normal;color:var(--warn)">${won(-left)}</b> 더 썼어요`}</div>
   </section>
-  <div class="pays">${PAYS.map((p) => { const v = sum(out.filter((x) => x.pay === p)); return `<button data-pay-go="${p}" class="${payF === p ? "on" : ""}"><span class="cap" style="display:flex;align-items:center">${payIcon(p)}${p} 지출</span><b class="num">${won(v)}</b><div class="meter"><i style="width:${spent ? v / spent * 100 : 0}%"></i></div></button>`; }).join("")}</div>
+  <div class="pays">${PAYS.map((p) => { const v = sum(out.filter((x) => x.pay === p)); return `<button data-pay-go="${p}" class="${payF === p ? "on" : ""}"><span class="cap" style="display:flex;align-items:center;white-space:nowrap">${payIcon(p)}${p}<span class="pw">&nbsp;지출</span></span><b class="num">${won(v)}</b><div class="meter"><i style="width:${spent ? v / spent * 100 : 0}%"></i></div></button>`; }).join("")}</div>
   <div class="sh"><span>${payF ? payF + "로 쓴 돈" : "카테고리 버블"}</span><button data-pay-go="">${payF ? "전체 보기" : "많이 쓸수록 커져요"}</button></div>
   <div class="card" style="padding:10px"><div class="bub" id="bub"></div><div class="cap" style="text-align:center;margin-top:4px">버블을 누르면 그 카테고리 내역만 보여요</div></div>
   <div class="mini">
