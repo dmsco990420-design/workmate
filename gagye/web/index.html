@@ -1104,40 +1104,58 @@ function pushWidget() {
 const IOS_SCRIPT = "가계부메이트";
 function sendIosWidget() {
   S.iosWidget = true; save();
-  location.href = `scriptable:///run/${encodeURIComponent(IOS_SCRIPT)}?d=${encodeURIComponent(JSON.stringify(widgetData()))}`;
+  location.href = `scriptable:///run/${encodeURIComponent(IOS_SCRIPT)}?d=${encodeURIComponent(JSON.stringify(widgetData()))}&c=${encodeURIComponent(CHAR_B64 || "-")}`;
 }
 const IOS_WIDGET_JS = `// 가계부메이트 위젯 · Scriptable 앱용
 // 가계부메이트 → 더보기 → 위젯 → '위젯에 보내기'를 누르면 내용이 바뀌어요
-const fm = FileManager.local(), p = fm.joinPath(fm.documentsDirectory(), "gagye-widget.json");
+const fm = FileManager.local(), dir = fm.documentsDirectory();
+const p = fm.joinPath(dir, "gagye-widget.json"), cp = fm.joinPath(dir, "gagye-char.png");
 const q = args.queryParameters || {};
 if (q.d) fm.writeString(p, q.d);
+if (q.c === "-") { if (fm.fileExists(cp)) fm.remove(cp); }
+else if (q.c) { try { fm.write(cp, Data.fromBase64String(q.c)); } catch (e) {} }
 let d = null; try { d = JSON.parse(fm.readString(p)); } catch (e) {}
+let img = null; try { if (fm.fileExists(cp)) img = Image.fromFile(cp); } catch (e) {}
 const won = (n) => Math.round(n || 0).toLocaleString("ko-KR") + "원";
 const ink = Color.dynamic(new Color("#2b2b2b"), new Color("#eeeeec")), sub = Color.dynamic(new Color("#8a8a85"), new Color("#9a9a96")), pink = new Color("#e6a3b6");
 const w = new ListWidget();
 w.backgroundColor = Color.dynamic(new Color("#fbfbf8"), new Color("#1f1f1e"));
 w.url = "https://bitnalhee-gagye.pages.dev/";
 w.setPadding(14, 16, 14, 16);
-const txt = (s, size, color, bold, to) => { const t = (to || w).addText(s); t.font = bold ? Font.semiboldSystemFont(size) : Font.systemFont(size); t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6; return t; };
+const txt = (to, s, size, color, bold) => { const t = to.addText(s); t.font = bold ? Font.semiboldSystemFont(size) : Font.systemFont(size); t.textColor = color; t.lineLimit = 1; t.minimumScaleFactor = 0.6; return t; };
+const pic = (to, size) => { const r = to.addImage(img); r.imageSize = new Size(size, size); return r; };
 const small = config.widgetFamily === "small";
 if (!d) {
-  txt("가계부메이트", 13, ink, true); w.addSpacer(6);
-  txt("앱 → 더보기 → 위젯 →", 11, sub); txt("'위젯에 보내기'를 눌러요", 11, sub);
+  txt(w, "가계부메이트", 13, ink, true); w.addSpacer(6);
+  txt(w, "앱 → 더보기 → 위젯 →", 11, sub); txt(w, "'위젯에 보내기'를 눌러요", 11, sub);
 } else {
-  if (small) { if (d.sample) { txt("예시 데이터", 10, pink, true); w.addSpacer(2); } txt(d.month + "월 쓴 돈", 12, sub); }
-  else { const h = w.addStack(); h.centerAlignContent(); txt(d.month + "월 쓴 돈", 12, sub, false, h); h.addSpacer(); if (d.sample) txt("예시 데이터 · 앱에서 지울 수 있어요", 10, pink, true, h); }
-  txt(won(d.spent), small ? 22 : 26, ink, true);
-  w.addSpacer(4);
-  if (small) { txt("오늘 " + won(d.today), 12, ink); if (d.budget) txt("남은 예산 " + won(d.left), 11, sub); }
-  else {
-    txt(d.budget ? "남은 예산 " + won(d.left) + " · " + d.pct + "% 씀" : "오늘 " + won(d.today), 12, ink);
-    w.addSpacer(6);
-    (d.rec || []).forEach((r) => txt(r.n + "  -" + won(r.a), 11, sub));
-    if (!(d.rec || []).length) txt("아직 올린 내역이 없어요", 11, sub);
-  }
-  w.addSpacer();
   const at = new Date(d.at || Date.now());
-  txt((at.getMonth() + 1) + "/" + at.getDate() + " " + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") + " 기준", 9, sub);
+  const when = (at.getMonth() + 1) + "/" + at.getDate() + " " + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") + " 기준";
+  if (small && img) {
+    // 갤럭시 작은 위젯처럼: 오늘 쓴 돈 · 이번 달 · 캐릭터
+    txt(w, "오늘 쓴 돈", 12, sub); txt(w, won(d.today), 22, ink, true); txt(w, d.month + "월 " + won(d.spent), 12, sub);
+    w.addSpacer(4);
+    const r = w.addStack(); r.addSpacer(); pic(r, 58); r.addSpacer();
+    w.addSpacer();
+    if (d.sample) txt(w, "예시 데이터", 10, pink, true); else txt(w, when, 9, sub);
+  } else if (small) {
+    if (d.sample) { txt(w, "예시 데이터", 10, pink, true); w.addSpacer(2); }
+    txt(w, d.month + "월 쓴 돈", 12, sub); txt(w, won(d.spent), 22, ink, true);
+    w.addSpacer(4);
+    txt(w, "오늘 " + won(d.today), 12, ink); if (d.budget) txt(w, "남은 예산 " + won(d.left), 11, sub);
+    w.addSpacer(); txt(w, when, 9, sub);
+  } else {
+    const h = w.addStack(); h.centerAlignContent(); txt(h, d.month + "월 쓴 돈", 12, sub); h.addSpacer(); if (d.sample) txt(h, "예시 데이터 · 앱에서 지울 수 있어요", 10, pink, true);
+    const body = w.addStack(); body.centerAlignContent();
+    const col = body.addStack(); col.layoutVertically();
+    txt(col, won(d.spent), 26, ink, true); col.addSpacer(4);
+    txt(col, d.budget ? "남은 예산 " + won(d.left) + " · " + d.pct + "% 씀" : "오늘 " + won(d.today), 12, ink);
+    col.addSpacer(6);
+    (d.rec || []).forEach((r) => txt(col, r.n + "  -" + won(r.a), 11, sub));
+    if (!(d.rec || []).length) txt(col, "아직 올린 내역이 없어요", 11, sub);
+    if (img) { body.addSpacer(); pic(body, 84); }
+    w.addSpacer(); txt(w, when, 9, sub);
+  }
 }
 if (config.runsInWidget) Script.setWidget(w);
 else if (q.d) { const a = new Alert(); a.title = "위젯에 보냈어요"; a.message = "홈 화면 위젯은 잠시 뒤 바뀌어요"; a.addAction("확인"); await a.present(); }
@@ -1159,7 +1177,7 @@ function widgetView() {
   return back + `<div class="card"><div class="goalrow"><span>위젯에 보내기</span><span class="cap">${S.iosWidget ? "준비됨" : "처음 한 번 준비가 필요해요"}</span></div><div class="cap" style="line-height:1.7;margin-bottom:10px">아이폰 웹앱은 혼자서 위젯을 바꿀 수 없어서, 이 버튼을 누를 때마다 지금 내용을 위젯으로 보내요. 내역을 올린 뒤에도 '위젯에 반영' 버튼이 같이 떠요.</div><button class="btn" id="iwSend" style="width:100%">위젯에 보내기</button></div>
   <div class="card"><div class="goalrow"><span>처음 한 번 준비하기</span></div><div class="cap" style="line-height:1.85">1. App Store에서 ${b("Scriptable")} 앱을 받아요 (무료)<br>2. 아래 ${b("스크립트 복사")}를 눌러요<br>3. Scriptable을 열고 오른쪽 위 ${b("+")} → 빈 화면에 붙여넣기<br>4. 위쪽 제목을 눌러 이름을 ${b("가계부메이트")}로 바꾸고 ${b("Done")}<br>5. 홈 화면 빈 곳 길게 누르기 → 왼쪽 위 ${b("+")} → ${b("Scriptable")} → 작은/중간 위젯 추가<br>6. 추가한 위젯을 길게 누르기 → ${b("위젯 편집")} → Script에서 ${b("가계부메이트")} 고르기<br>7. 여기로 돌아와 ${b("위젯에 보내기")}</div>
     <div class="row2"><button class="btn ghost" id="iwCopy">스크립트 복사</button></div></div>
-  <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">이번 달 쓴 돈 · 오늘 쓴 돈 · 남은 예산 · 최근 내역 3개(중간 크기)<br>예시 데이터일 땐 맨 위에 '예시 데이터'라고 떠요<br>위젯을 누르면 가계부메이트가 열려요<br>홈 화면 위젯은 아이폰이 정한 때에 바뀌어서 몇 분 늦을 수 있어요</div></div>
+  <div class="card"><div class="goalrow"><span>위젯에 보이는 것</span></div><div class="cap" style="line-height:1.85">이번 달 쓴 돈 · 오늘 쓴 돈 · 남은 예산 · 최근 내역 3개(중간 크기)<br>꾸미기에서 올린 캐릭터도 같이 떠요 (캐릭터를 바꾸면 다시 보내기)<br>예시 데이터일 땐 맨 위에 '예시 데이터'라고 떠요<br>위젯을 누르면 가계부메이트가 열려요<br>홈 화면 위젯은 아이폰이 정한 때에 바뀌어서 몇 분 늦을 수 있어요</div></div>
   <div class="card"><div class="goalrow"><span>아이폰 홈 화면에 두기</span></div><div class="cap" style="line-height:1.85">1. Safari에서 이 페이지를 열어요<br>2. 공유 → ${b("홈 화면에 추가")}<br>3. 이름을 확인하고 추가</div></div>`;
 }
 
@@ -1378,7 +1396,17 @@ function drawPending() {
 }
 
 /* 아이콘 그림: 정사각형 160px PNG로 줄여서 저장 (투명 배경 유지) */
-function syncChar() { if (AND) try { GagyeAndroid.setChar(S.charImg || ""); } catch {} }
+function syncChar() { if (AND) try { GagyeAndroid.setChar(S.charImg || ""); } catch {} else charSmall(); }
+let CHAR_B64 = "";
+function charSmall() {
+  const src = S.charImg; if (!src) { CHAR_B64 = ""; return; }
+  const im = new Image();
+  im.onload = () => { const k = Math.min(1, 200 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    try { CHAR_B64 = c.toDataURL("image/png").split(",")[1] || ""; } catch { CHAR_B64 = ""; } };
+  im.src = src;
+}
+if (!AND) charSmall();
 function iconFrom(file, N = 160) { return new Promise((res) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => {
   const c = document.createElement("canvas"); c.width = c.height = N; const s = Math.min(N / im.width, N / im.height);
   c.getContext("2d").drawImage(im, (N - im.width * s) / 2, (N - im.height * s) / 2, im.width * s, im.height * s); res(c.toDataURL("image/png")); };
