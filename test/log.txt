@@ -1,0 +1,18 @@
+click #hDone ok
+click #btnClose ok
+click #edgeTab ok
+click #btnSettings ok
+click #btnHome ok
+click #btnColors ok
+click #btnHome ok
+click #btnHelp ok
+click #btnHome ok
+click #btnDark ok
+click #btnFold ok
+click #btnFold ok
+settings open after click: true
+earned text: ₩0
+autostart pills: 켜기끄기
+api: object
+after close -> body: tab
+main errors: 
