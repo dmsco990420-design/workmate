@@ -38,6 +38,18 @@ object Store {
         return false
     }
 
+    /** 확인용: 금액이 들어 있는 최근 알림 20개 (폰 안에만) */
+    @Synchronized
+    fun addLog(c: Context, pkg: String, text: String, ok: Boolean) {
+        val a = JSONArray(p(c).getString("log", "[]"))
+        a.put(JSONObject().put("pkg", pkg).put("text", text.take(300)).put("ok", ok).put("ts", System.currentTimeMillis()))
+        val keep = JSONArray(); val from = maxOf(0, a.length() - 20)
+        for (i in from until a.length()) keep.put(a.get(i))
+        p(c).edit().putString("log", keep.toString()).apply()
+    }
+    fun log(c: Context): String = p(c).getString("log", "[]") ?: "[]"
+    fun clearLog(c: Context) = p(c).edit().putString("log", "[]").apply()
+
     fun ask(c: Context) = p(c).getBoolean("ask", true)
     fun setAsk(c: Context, v: Boolean) = p(c).edit().putBoolean("ask", v).apply()
 

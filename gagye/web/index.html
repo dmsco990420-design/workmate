@@ -955,7 +955,13 @@ function connectCard() {
       <div style="background:var(--g1);border-radius:18px;padding:14px;margin:6px 0 10px"><div class="cap">가계부메이트 · 지금</div><div style="margin:4px 0 10px">카페 다온 <span class="num">4,500원</span> · 신한카드</div>
         <div style="display:flex;gap:8px"><span class="btn small acc" style="flex:1;display:grid;place-items:center">지금 올리기</span><span class="btn small ghost" style="flex:1;background:var(--card);display:grid;place-items:center">보관해두기</span></div></div>
       <div class="cap" style="line-height:1.7">알림에서 <b style="font-weight:normal;color:var(--ink)">지금 올리기</b>를 누르면 바로 열려요. <b style="font-weight:normal;color:var(--ink)">보관해두기</b>를 누르거나 그냥 두면 보관함에 쌓이고, 나중에 홈에서 한 번에 정리해요. 끄면 묻지 않고 조용히 쌓기만 해요.</div>
-      <div class="row2"><button class="btn ghost" id="lnTest">시험 알림 받아 보기</button></div></div>`; }
+      <div class="row2"><button class="btn ghost" id="lnTest">시험 알림 받아 보기</button></div></div>
+    <div class="card"><div class="goalrow"><span>최근 받은 알림 (확인용)</span><button class="cap" id="lgClr">비우기</button></div>
+      <div class="cap" style="margin-bottom:6px">금액이 들어 있는 알림을 최근 20개까지 보여줘요. 이름 · 번호는 가렸어요. 카드 결제가 안 들어오면 이 화면을 캡처해 보내 주세요</div>
+      ${(() => { let a = []; try { a = JSON.parse(GagyeAndroid.getLog() || "[]"); } catch {} if (!a.length) return `<div class="cap" style="padding:10px 0">아직 받은 알림이 없어요. 알림 접근이 켜져 있는지 먼저 확인해 주세요</div>`;
+        return a.slice().reverse().map((x, i) => { const d = new Date(x.ts); let nm = x.pkg; try { nm = GagyeAndroid.appName(x.pkg); } catch {}
+          return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="goalrow" style="margin:0"><span class="cap">${esc(nm)} · ${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="cap" style="color:${x.ok ? "var(--ink)" : "var(--warn)"}">${x.ok ? "읽었어요" : "결제로 못 읽었어요"}</span></div>
+            <div class="cap" style="white-space:pre-wrap;color:var(--ink);margin-top:2px">${esc(maskMsg(x.text))}</div>${x.ok ? "" : `<button class="cap" data-lgt="${a.length - 1 - i}" style="text-decoration:underline;margin-top:4px">이 알림으로 직접 알려주기</button>`}</div>`; }).join(""); })()}</div>`; }
   const u = SITE();
   return `<div class="card"><div class="goalrow"><span>아이폰은 단축어로 연결해요</span></div><div class="cap" style="line-height:1.75">결제 문자가 오면 단축어가 <b style="font-weight:normal;color:var(--ink)">지금 올리기 / 보관해두기</b>를 물어봐요. 보관한 건 아이폰 파일 앱의 '가계부메이트.txt'에 쌓였다가, '가계부메이트 열기'로 열 때 한 번에 들어와요.</div>
       <div class="pills" style="margin-top:10px"><button class="chip" data-cp="${esc(u)}#add=">올리기 주소 복사</button><button class="chip" data-cp="${esc(u)}#inbox=">열기 주소 복사</button></div></div>
@@ -984,6 +990,8 @@ function bindConnect() {
     if ($("#lnOpen")) $("#lnOpen").onclick = () => GagyeAndroid.openListenerSettings();
     if ($("#btOpen")) $("#btOpen").onclick = () => GagyeAndroid.openBattery();
     $("#lnAsk").onclick = () => { GagyeAndroid.setAsk(!GagyeAndroid.getAsk()); render(); };
+    if ($("#lgClr")) $("#lgClr").onclick = () => { GagyeAndroid.clearLog(); render(); };
+    document.querySelectorAll("[data-lgt]").forEach((b) => (b.onclick = () => { let a = []; try { a = JSON.parse(GagyeAndroid.getLog() || "[]"); } catch {} const x = a[+b.dataset.lgt]; if (!x) return; $("#smIn").value = x.text; $("#smTeachGo").click(); $("#smIn").scrollIntoView({ block: "center" }); }));
     $("#lnTest").onclick = () => { GagyeAndroid.testNotify(); toast("시험 알림을 보냈어요 · 위에서 내려 확인해요"); };
     return;
   }

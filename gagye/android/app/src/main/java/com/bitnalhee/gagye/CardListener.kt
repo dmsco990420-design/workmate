@@ -17,7 +17,9 @@ class CardListener : NotificationListenerService() {
         val n = sbn.notification ?: return
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val text = textOf(n)
-        if (!Card.isPayment(text)) return
+        val pay = Card.isPayment(text)
+        if (Card.looksMoney(text)) Store.addLog(this, sbn.packageName, text, pay)   // 확인용 기록
+        if (!pay) return
         if (Store.seenBefore(this, Card.key(text))) return
         Store.addInbox(this, text)
         Widgets.updateAll(this)
@@ -82,6 +84,8 @@ object Card {
     private val ISSUER = Regex("카드|은행|뱅크|페이|신한|삼성|현대|KB|국민|롯데|하나|우리|BC|비씨|NH|농협|씨티|IBK|기업|수협|우체국|새마을|MG|신협|iM|SC제일|토스|카카오")
 
     fun isPayment(t: String) = t.isNotBlank() && PAY.containsMatchIn(t) && !AD.containsMatchIn(t) && (AMT.containsMatchIn(t) || FX.containsMatchIn(t)) && ISSUER.containsMatchIn(t)
+    private val MONEY = Regex("[0-9][0-9,]*\\s*원|USD|JPY|EUR|달러")
+    fun looksMoney(t: String) = MONEY.containsMatchIn(t)
     fun isCancel(t: String) = t.contains("취소")
     fun key(t: String) = t.replace(Regex("\\s+"), "").hashCode().toString()
 

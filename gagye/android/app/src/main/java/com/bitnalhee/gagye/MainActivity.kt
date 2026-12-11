@@ -233,6 +233,9 @@ class MainActivity : ComponentActivity() {
             try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         }
         @JavascriptInterface fun getAsk(): Boolean = Store.ask(this@MainActivity)
+        @JavascriptInterface fun getLog(): String = Store.log(this@MainActivity)
+        @JavascriptInterface fun clearLog() = Store.clearLog(this@MainActivity)
+        @JavascriptInterface fun appName(pkg: String): String = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
         @JavascriptInterface fun batteryOk(): Boolean = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName)
         @SuppressLint("BatteryLife")
         @JavascriptInterface fun openBattery() = runOnUiThread {
