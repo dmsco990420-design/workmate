@@ -305,7 +305,9 @@ function seed() {
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
 function blank() { return Object.assign(seed(), { items: [], nextId: 1, goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }); }
-if (!S || !Array.isArray(S.items)) { if (AND) S = blank(); else { S = seed(); S.pending = []; } S.started = TODAY; }
+if (!S || !Array.isArray(S.items)) { S = seed(); S.pending = []; S.started = TODAY; }
+// 갤럭시: 예전 버전에서 빈 가계부로 시작했고 아직 아무것도 안 넣었으면 예시 데이터로 한 번 채워요
+else if (AND && !S.items.length && !S.sampleDone && !(S.goals || []).length && !(S.fixed || []).length) { const k = {}; for (const f of ["dark", "motion", "catIcon", "charImg", "catKey"]) if (S[f] !== undefined) k[f] = S[f]; S = Object.assign(seed(), k); S.pending = []; S.started = TODAY; }
 if (!CARD) S.pending = [];
 function addCatRow(c) { if (!CATS.some((x) => x[0] === c.name)) CATS.splice(CATS.length - 1, 0, [c.name, c.color, c.soft]); }
 const BASECATS = CATS.map((x) => x[0]);
@@ -730,7 +732,12 @@ const CHART_PALS = [
 const MENU = [["help", "사용방법", "처음이라면 여기부터"], ["budget", "예산 정하기", "한 달 예산 · 카테고리별 예산"], ["fixed", "고정지출 · 구독", "날짜가 되면 자동으로 올라가요"], ["goals", "저축 목표", "모으는 중인 돈"],
   ["shop", "장보기 목록", "산 것만 골라 가계부로"], ["prices", "가격 기록", "같은 물건 지난번엔 얼마였는지"], ["widget", "위젯", AND ? "홈 화면에 올려 두기" : "아이폰 홈 화면에서 쓰기"], ...(AND && CARD ? [["sms", "카드 알림 연결", "결제 알림이 오면 바로 쌓여요"]] : []),
   ["backup", "저장 · 백업", "이 폰에 자동 저장 · 내보내기"], ["style", "꾸미기", "다크 모드 · 캐릭터 움직임"]];
-const moreView = () => `<div class="card" style="padding:4px 16px">${MENU.map(([k, t, d]) => `<button class="it" data-sub="${k}" style="width:100%;text-align:left"><span class="tx"><b>${t}</b><span class="cap">${d}</span></span><span class="cap">›</span></button>`).join("")}</div>
+/* 더보기 맨 위: 백업 안내 (아이폰 · 갤럭시 따로) */
+const BACKUP_TIP = AND
+  ? ["갤럭시 백업", "내용은 <b>이 폰 안에 자동 저장</b>돼요. 하지만 <b>앱을 지우거나 폰을 바꾸면 사라져요.</b><br>가끔 <b>파일로 저장</b>을 눌러 두세요. 내 파일 → <b>다운로드</b> 폴더에 저장돼요. 폰을 바꿀 땐 이 파일을 카톡 · 메일 · 클라우드로 옮겨서 새 폰에서 <b>백업 파일 고르기</b>로 불러와요."]
+  : ["아이폰 백업", "내용은 <b>Safari 안에 저장</b>돼요. <b>Safari 방문 기록을 지우거나, 홈 화면에 추가하지 않고 오래 안 열면 지워질 수 있어요.</b><br>공유 → <b>홈 화면에 추가</b>해서 쓰고, 가끔 <b>파일로 저장</b> → '파일에 저장' → <b>iCloud Drive</b>에 두세요. 새 폰에서는 <b>백업 파일 고르기</b>로 불러와요."];
+const backupTip = () => `<div class="card"><div class="goalrow"><span>${BACKUP_TIP[0]}</span><span class="cap">마지막 백업 ${S.lastBackup ? S.lastBackup.slice(5).replace("-", ".") : "없음"}</span></div><div class="cap" style="line-height:1.7;margin-bottom:10px">${BACKUP_TIP[1]}</div><button class="btn" data-sub="backup" style="width:100%">지금 백업하기</button></div>`;
+const moreView = () => backupTip() + `<div class="card" style="padding:4px 16px">${MENU.map(([k, t, d]) => `<button class="it" data-sub="${k}" style="width:100%;text-align:left"><span class="tx"><b>${t}</b><span class="cap">${d}</span></span><span class="cap">›</span></button>`).join("")}</div>
   <div class="cap" style="text-align:center;margin-top:14px">가계부메이트 1.0 · 입력한 내용은 이 기기에만 저장돼요</div>`;
 const back = `<button class="chip" data-back style="margin-bottom:12px">‹ 더보기</button>`;
 
@@ -748,9 +755,10 @@ const HELP_ALL = [
   ["예산", "더보기 → <b>예산 정하기</b>에서 한 달 예산과 카테고리별 예산을 정해요. 80%를 넘으면 홈에 알려줘요."],
   ["고정지출 · 구독", "관리비 · 휴대폰 요금 · 구독처럼 매달 나가는 돈을 넣어 두면, 그 날짜가 되면 자동으로 올라가요."],
   ["저축 · 장보기 · 가격 기록", "<b>저축 목표</b>에 모은 돈을 넣어 진행률을 보고, <b>장보기 목록</b>은 산 것만 체크해 가계부로 올려요. <b>가격 기록</b>은 두 번 이상 산 물건이 지난번보다 비싸졌는지 알려줘요."],
-  ["저장 · 백업 (꼭 읽어 주세요)", "올리거나 고칠 때마다 <b>이 폰 안에 자동 저장</b>돼요. 앱을 껐다 켜도, 폰을 다시 켜도 그대로예요. 하지만 <b>앱을 지우거나 폰을 바꾸면 내용이 같이 사라져요.</b> 그래서 가끔 더보기 → <b>저장 · 백업 → 파일로 저장</b>을 눌러 백업 파일을 남겨 두세요. 새 폰에서는 같은 화면의 <b>백업 파일 고르기</b>로 그대로 불러와요.<br><b>갤럭시</b>: 백업 파일이 내 파일 → 다운로드 폴더에 저장돼요. 폰을 바꿀 땐 이 파일을 카톡 · 메일 · 클라우드로 옮겨 두세요.<br><b>아이폰</b>: 파일로 저장 → 공유 창에서 '파일에 저장' → iCloud Drive에 두면 새 폰에서도 보여요. 아이폰은 Safari에 저장되는 방식이라, <b>Safari 방문 기록을 지우거나 7일 넘게 열지 않으면 내용이 지워질 수 있어요.</b> 일주일에 한 번은 열고, 백업도 자주 해 주세요.<br>마지막 백업이 2주 넘으면 홈 화면 위에 알려 드려요. 엑셀용(CSV)으로도 내보낼 수 있어요."],
+  ["저장 · 백업 (꼭 읽어 주세요)", "BACKUP"],
   ["꾸미기 · 위젯", "더보기 → <b>꾸미기</b>에서 다크 모드, 다크 모드(아이콘도 밀크 파스텔 → 모노크롬으로 같이 바뀌어요), 캐릭터 움직임을 바꾸고, <b>카테고리 만들기 · 아이콘 · 버블 색</b>에서 나만의 카테고리(예: 반려동물 · 여행)를 만들고, 아이콘을 내 그림으로, 버블 색을 원하는 색으로 바꿔요. 올리기 화면의 <b>+ 새로 만들기</b>로도 바로 갈 수 있어요. 갤럭시 앱은 홈 화면 위젯으로 오늘 쓴 돈 · 남은 예산을 볼 수 있어요."],
 ];
+HELP_ALL.forEach((h) => { if (h[1] === "BACKUP") h[1] = `<b>${BACKUP_TIP[0]}</b> · ${BACKUP_TIP[1]}<br>마지막 백업이 2주 넘으면 홈 화면 위에 알려 드려요. 엑셀용(CSV)으로도 내보낼 수 있어요. 더보기 맨 위에서 바로 백업할 수 있어요.`; });
 const HELP = HELP_ALL.filter(([t]) => (AND && CARD) || !/^카드 알림/.test(t)).map(([t, d]) => (!(AND && CARD) && t.startsWith("취소 · 할부") ? ["할부 · 한 달 시작일", "더보기 → <b>예산 정하기</b>에서 <b>할부는 매달 나눠서 잡기</b>를 켜면 직접 입력한 카드 할부가 달마다 나눠 잡히고, <b>한 달 시작일</b>을 월급날로 바꿀 수 있어요."] : [t, d]));
 function deepen(hex) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.round(v * 0.62 + 40).toString(16).padStart(2, "0"); return "#" + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); }
 function isCustom(c) { return (S.customCats || []).some((x) => x.name === c); }
@@ -928,7 +936,7 @@ const SUBS = {
       $("#exFile").onclick = () => { if (ex === "json") { S.lastBackup = TODAY; save(); setTimeout(render, 300); } saveFile(ex === "json" ? `가계부메이트_백업_${TODAY}.json` : `가계부메이트_${TODAY}.csv`, ex === "json" ? JSON.stringify(S) : "\ufeff" + $("#exo").value, ex === "json" ? "application/json" : "text/csv"); };
       $("#imf").onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $("#imi").value = r.result; $("#imGo").click(); }; r.readAsText(f); };
       let armed = false;
-      $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, started: TODAY }); norm(); save(); toast("빈 가계부로 시작해요"); render(); };
+      $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { sampleDone: true, items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, started: TODAY }); norm(); save(); toast("빈 가계부로 시작해요"); render(); };
       $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; const keep = { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules }; S = Object.assign(seed(), keep); if (!AND || !CARD) S.pending = []; norm(); save(); render(); }; }],
   style: ["꾸미기", () => back + `<div class="card"><div class="goalrow"><span>캐릭터</span>${S.charImg ? `<button class="chip" id="chReset">지우기</button>` : ""}</div>
       <div style="display:flex;align-items:center;gap:14px;margin-top:8px"><span style="width:84px;height:84px;border-radius:22px;background:var(--g1);display:grid;place-items:center;flex:none;${charSrc() ? "" : "border:1.5px dashed var(--line2)"}">${charSrc() ? `<img src="${charSrc()}" width="68" height="68" alt="" style="object-fit:contain">` : `<span class="cap" style="text-align:center;line-height:1.35">이미지를<br>업로드하세요</span>`}</span>
