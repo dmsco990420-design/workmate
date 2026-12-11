@@ -207,6 +207,29 @@ const CATS = [
   ["문화생활", "#c98b4d", "#fbefd2"], ["쇼핑", "#7fa6c4", "#e4eef6"], ["교육", "#c57b55", "#f7e7dc"], ["구독비", "#3a3a3a", "#e6e4e9"],
   ["통신비", "#e2a594", "#fbe6df"], ["패션/미용", "#d98a8a", "#f9e1e6"], ["운동", "#b9675b", "#f3dfdb"], ["술/음료", "#e9b93f", "#fdf2cc"], ["기타", "#8fb79c", "#e3f0e7"],
 ];
+/* 새 카테고리에 고를 수 있는 그림 */
+const XICON = {
+  house: ["집", `<rect x="39" y="13" width="6" height="12" rx="1.5" fill="#b9675b"/><path d="M9 31 L32 12 L55 31 Z" fill="#e88f7a" stroke="#e88f7a" stroke-width="3" stroke-linejoin="round"/><rect x="15" y="29" width="34" height="26" rx="3" fill="#fbeee0"/><rect x="28" y="39" width="9" height="16" rx="2" fill="#c98b4d"/><rect x="19" y="34" width="7" height="7" rx="1.5" fill="#bfe3f5"/><rect x="40" y="34" width="6" height="6" rx="1.5" fill="#bfe3f5"/>`],
+  plane: ["비행기", `<g transform="rotate(-40 32 32)"><path d="M32 25 L7 37 L7 42 L32 35 L57 42 L57 37 Z" fill="#7fa6c4"/><path d="M32 49 L21 55 L21 58 L32 55 L43 58 L43 55 Z" fill="#7fa6c4"/><rect x="27" y="5" width="10" height="53" rx="5" fill="#e4eef6" stroke="#c8d8e6" stroke-width="1.5"/><circle cx="32" cy="14" r="2.6" fill="#7fa6c4"/></g>`],
+  paw: ["발바닥", `<ellipse cx="32" cy="43" rx="13" ry="11" fill="#c98b4d"/><circle cx="16" cy="29" r="5.5" fill="#c98b4d"/><circle cx="25" cy="19" r="5.5" fill="#c98b4d"/><circle cx="39" cy="19" r="5.5" fill="#c98b4d"/><circle cx="48" cy="29" r="5.5" fill="#c98b4d"/><ellipse cx="27" cy="40" rx="4" ry="2.5" fill="#e0a774"/>`],
+  heart: ["하트", `<path d="M32 54 C12 40 8 30 8 22 C8 14 14 9 21 9 C26 9 30 12 32 16 C34 12 38 9 43 9 C50 9 56 14 56 22 C56 30 52 40 32 54 Z" fill="#f2a1a8"/><ellipse cx="19" cy="19" rx="4.5" ry="2.6" fill="#fff" opacity=".6" transform="rotate(-35 19 19)"/>`],
+  coffee: ["커피", `<path d="M22 21 q-3 -5 0 -10 M31 21 q-3 -5 0 -10" stroke="#cfcfcb" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="8" y="51" width="44" height="5" rx="2.5" fill="#e4e4df"/><path d="M44 31 h3 a6.5 6.5 0 0 1 0 13 h-3" fill="none" stroke="#e2e2dc" stroke-width="4"/><rect x="12" y="25" width="33" height="27" rx="7" fill="#fbfbf8" stroke="#e2e2dc" stroke-width="1.5"/><rect x="15" y="28" width="27" height="5" rx="2.5" fill="#a0704c"/>`],
+  umbrella: ["우산", `<path d="M8 33 A24 24 0 0 1 56 33 Z" fill="#7fa6c4"/><path d="M32 9 A12 24 0 0 0 20 33 L44 33 A12 24 0 0 0 32 9 Z" fill="#a9c7dd"/><path d="M32 33 v15 a5 5 0 0 1 -10 0" fill="none" stroke="#6b6e6a" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="8" r="2.4" fill="#6b6e6a"/>`],
+  bottle: ["젖병", `<path d="M27 15 q5 -11 10 0 Z" fill="#f2c14e"/><rect x="22" y="14" width="20" height="8" rx="2.5" fill="#f2a1a8"/><rect x="20" y="21" width="24" height="36" rx="8" fill="#e4eef6" stroke="#cfdde8" stroke-width="1.5"/><rect x="23" y="35" width="18" height="19" rx="6" fill="#fbfbf8"/><rect x="35" y="26" width="6" height="2" rx="1" fill="#9aa0a6"/><rect x="35" y="30" width="4" height="2" rx="1" fill="#9aa0a6"/>`],
+  piggy: ["저금통", `<circle cx="31" cy="11" r="6" fill="#f2c14e"/><rect x="18" y="47" width="7" height="9" rx="2.5" fill="#f09aa4"/><rect x="37" y="47" width="7" height="9" rx="2.5" fill="#f09aa4"/><path d="M18 24 l3 -10 l8 7 Z" fill="#f09aa4"/><ellipse cx="31" cy="36" rx="22" ry="16" fill="#f6b8bf"/><ellipse cx="52" cy="36" rx="5" ry="6" fill="#f09aa4"/><circle cx="51" cy="34" r="1.2" fill="#d9808b"/><circle cx="51" cy="38" r="1.2" fill="#d9808b"/><circle cx="42" cy="30" r="2" fill="#3a3a3a"/><rect x="25" y="21" width="11" height="3" rx="1.5" fill="#d9808b"/>`],
+  flower: ["꽃", `<rect x="30" y="33" width="4" height="23" rx="2" fill="#8fb79c"/><ellipse cx="39" cy="48" rx="7" ry="3.5" fill="#8fb79c" transform="rotate(-30 39 48)"/><circle cx="32" cy="16" r="7.5" fill="#f6b8bf"/><circle cx="41" cy="23" r="7.5" fill="#f6b8bf"/><circle cx="37" cy="33" r="7.5" fill="#f6b8bf"/><circle cx="27" cy="33" r="7.5" fill="#f6b8bf"/><circle cx="23" cy="23" r="7.5" fill="#f6b8bf"/><circle cx="32" cy="25" r="5.5" fill="#f2c14e"/>`],
+  game: ["게임", `<rect x="7" y="21" width="50" height="25" rx="12.5" fill="#c9c4dc"/><rect x="15" y="31.5" width="13" height="4.5" rx="1.5" fill="#6b6e6a"/><rect x="19.25" y="27.25" width="4.5" height="13" rx="1.5" fill="#6b6e6a"/><circle cx="43" cy="30" r="3.2" fill="#e0766a"/><circle cx="49" cy="37" r="3.2" fill="#7fa6c4"/>`],
+  car: ["자동차", `<path d="M17 31 L24 18 H40 L48 31 Z" fill="#e0766a"/><rect x="7" y="29" width="50" height="17" rx="6" fill="#e0766a"/><path d="M23 30 L27 21 H31 V30 Z" fill="#bfe3f5"/><path d="M34 30 V21 H38 L43 30 Z" fill="#bfe3f5"/><rect x="51" y="33" width="5" height="4" rx="2" fill="#f2c14e"/><circle cx="19" cy="46" r="6.5" fill="#3a3a3a"/><circle cx="45" cy="46" r="6.5" fill="#3a3a3a"/><circle cx="19" cy="46" r="2.6" fill="#cfcfcb"/><circle cx="45" cy="46" r="2.6" fill="#cfcfcb"/>`],
+  star: ["별", `<path d="M32 9 L38.5 23.5 L54 25 L42.3 35.5 L45.8 51 L32 43 L18.2 51 L21.7 35.5 L10 25 L25.5 23.5 Z" fill="#f2c14e" stroke="#f2c14e" stroke-width="4" stroke-linejoin="round"/><ellipse cx="27" cy="29" rx="3" ry="2" fill="#fff" opacity=".55"/>`],
+};
+const xsvg = (k, size) => `<svg class="cico" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${XICON[k][1]}</svg>`;
+/* 결제수단 작은 그림 */
+const PAYICON = {
+  "카드": `<rect x="2" y="5" width="20" height="14" rx="3" fill="#7fa6c4"/><rect x="2" y="8.5" width="20" height="3" fill="#3f5f78" opacity=".5"/><rect x="5" y="14" width="6" height="2" rx="1" fill="#fff"/>`,
+  "현금": `<rect x="2" y="6" width="20" height="12" rx="2.5" fill="#9fcfa8"/><circle cx="12" cy="12" r="3.2" fill="#e8f5ea"/><circle cx="5.5" cy="9" r="1" fill="#e8f5ea"/><circle cx="18.5" cy="15" r="1" fill="#e8f5ea"/>`,
+  "계좌이체": `<path d="M4 8.5h12.5" stroke="#c98b4d" stroke-width="2.4" stroke-linecap="round"/><path d="M13.5 5l3.5 3.5-3.5 3.5" fill="none" stroke="#c98b4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.5H7.5" stroke="#e3b23c" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 12L7 15.5l3.5 3.5" fill="none" stroke="#e3b23c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+};
+const payIcon = (p, size = 16) => PAYICON[p] ? `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" style="vertical-align:-3px;margin-right:4px;flex:none">${PAYICON[p]}</svg>` : "";
 const INCATS = [["월급", "#5f625e", "#ececea"], ["용돈", "#767974", "#efefec"], ["부수입", "#8b8e89", "#f1f1ee"], ["환급", "#a0a39e", "#f3f3f0"], ["기타수입", "#b5b8b3", "#f5f5f2"]];
 const PAYS = ["카드", "현금", "계좌이체"];
 const catRow = (c) => CATS.find((x) => x[0] === c) || INCATS.find((x) => x[0] === c) || ["기타", "#999", "#eee"];
@@ -216,6 +239,7 @@ const catChar = (c) => c.slice(0, 1);
 /* 카테고리 그림 (수입은 글자 동그라미) */
 function catIcon(c, size = 38) {
   if (S.catIcon && S.catIcon[c]) return `<img class="cico" src="${S.catIcon[c]}" width="${size}" height="${size}" alt="" style="object-fit:contain">`;
+  if (S.catKey && XICON[S.catKey[c]]) return xsvg(S.catKey[c], size);
   return ICON[c] ? `<svg class="cico" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${ICON[c]}</svg>`
     : `<span class="ic" style="width:${size}px;height:${size}px;background:${catColor(c)}">${esc(catChar(c))}</span>`;
 }
@@ -273,7 +297,16 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
 function blank() { return Object.assign(seed(), { items: [], nextId: 1, goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }); }
 if (!S || !Array.isArray(S.items)) { S = blank(); S.started = TODAY; }
-S.pending = S.pending || []; S.storeCat = S.storeCat || {}; S.rules = S.rules || []; S.catIcon = S.catIcon || {}; S.catSoft = S.catSoft || {};
+function addCatRow(c) { if (!CATS.some((x) => x[0] === c.name)) CATS.splice(CATS.length - 1, 0, [c.name, c.color, c.soft]); }
+const BASECATS = CATS.map((x) => x[0]);
+/* 저장된 내용을 바꿔 끼울 때마다 빠진 칸을 채우고, 내가 만든 카테고리를 다시 맞춰요 */
+function norm() {
+  S.pending = S.pending || []; S.storeCat = S.storeCat || {}; S.rules = S.rules || []; S.catIcon = S.catIcon || {}; S.catSoft = S.catSoft || {};
+  S.customCats = S.customCats || []; S.catKey = S.catKey || {}; S.budget = S.budget || { total: 0, cats: {} }; S.budget.cats = S.budget.cats || {};
+  for (let i = CATS.length - 1; i >= 0; i--) if (!BASECATS.includes(CATS[i][0])) CATS.splice(i, 1);
+  S.customCats.forEach(addCatRow);
+}
+norm();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} pushWidget(); };
 let payF = "", lastBig = {}, popCat = "";
 let view = "home", sub = "", month = ymOf(TODAY), calDay = "", q = "", fType = "all", fCat = "", fPay = "";
@@ -509,7 +542,7 @@ function homeView() {
       ? `남은 예산 <b class="num" style="font-weight:normal;color:var(--acc)">${won(left)}</b>${isNow && dleft > 0 ? ` · 하루 <span class="num">${won(left / dleft)}</span>씩 쓰면 돼요` : ""}`
       : `예산보다 <b class="num" style="font-weight:normal;color:var(--warn)">${won(-left)}</b> 더 썼어요`}</div>
   </section>
-  <div class="pays">${PAYS.map((p) => { const v = sum(out.filter((x) => x.pay === p)); return `<button data-pay-go="${p}" class="${payF === p ? "on" : ""}"><span class="cap">${p} 지출</span><b class="num">${won(v)}</b><div class="meter"><i style="width:${spent ? v / spent * 100 : 0}%"></i></div></button>`; }).join("")}</div>
+  <div class="pays">${PAYS.map((p) => { const v = sum(out.filter((x) => x.pay === p)); return `<button data-pay-go="${p}" class="${payF === p ? "on" : ""}"><span class="cap" style="display:flex;align-items:center">${payIcon(p)}${p} 지출</span><b class="num">${won(v)}</b><div class="meter"><i style="width:${spent ? v / spent * 100 : 0}%"></i></div></button>`; }).join("")}</div>
   <div class="sh"><span>${payF ? payF + "로 쓴 돈" : "카테고리 버블"}</span><button data-pay-go="">${payF ? "전체 보기" : "많이 쓸수록 커져요"}</button></div>
   <div class="card" style="padding:10px"><div class="bub" id="bub"></div><div class="cap" style="text-align:center;margin-top:4px">버블을 누르면 그 카테고리 내역만 보여요</div></div>
   <div class="mini">
@@ -651,20 +684,57 @@ const HELP = [
   ["고정지출 · 구독", "관리비 · 휴대폰 요금 · 구독처럼 매달 나가는 돈을 넣어 두면, 그 날짜가 되면 자동으로 올라가요."],
   ["저축 · 장보기 · 가격 기록", "<b>저축 목표</b>에 모은 돈을 넣어 진행률을 보고, <b>장보기 목록</b>은 산 것만 체크해 가계부로 올려요. <b>가격 기록</b>은 두 번 이상 산 물건이 지난번보다 비싸졌는지 알려줘요."],
   ["저장 · 백업", "올리거나 고칠 때마다 이 폰에 바로 저장돼요. 폰을 바꾸기 전에는 더보기 → <b>저장 · 백업</b>에서 내보내 두세요. 엑셀용(CSV)으로도 내보낼 수 있어요."],
-  ["꾸미기 · 위젯", "더보기 → <b>꾸미기</b>에서 다크 모드와 캐릭터 움직임을 바꾸고, <b>카테고리 아이콘 · 버블 색 바꾸기</b>에서 아이콘을 내 그림으로, 버블 색을 원하는 색으로 바꿔요. 갤럭시 앱은 홈 화면 위젯으로 오늘 쓴 돈 · 남은 예산을 볼 수 있어요."],
+  ["꾸미기 · 위젯", "더보기 → <b>꾸미기</b>에서 다크 모드와 캐릭터 움직임을 바꾸고, <b>카테고리 만들기 · 아이콘 · 버블 색</b>에서 나만의 카테고리(예: 반려동물 · 여행)를 만들고, 아이콘을 내 그림으로, 버블 색을 원하는 색으로 바꿔요. 올리기 화면의 <b>+ 새로 만들기</b>로도 바로 갈 수 있어요. 갤럭시 앱은 홈 화면 위젯으로 오늘 쓴 돈 · 남은 예산을 볼 수 있어요."],
 ];
+function deepen(hex) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.round(v * 0.62 + 40).toString(16).padStart(2, "0"); return "#" + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); }
+const isCustom = (c) => (S.customCats || []).some((x) => x.name === c);
+const newNC = () => ({ name: "", key: "house", soft: "#fbe6df", img: null });
+let NC = newNC();
 const SWATCH = ["#f1ede6", "#fbf0cc", "#fde4e1", "#f9e1e6", "#fbe6df", "#f7e7dc", "#fbefd2", "#fdf2cc", "#e3f0e7", "#e4eef6", "#e6e4e9", "#eef0f1", "#ffffff", "#e2e2dc"];
 const SUBS = {
-  catstyle: ["아이콘 · 버블 색", () => `<button class="chip" data-sub="style" style="margin-bottom:12px">‹ 꾸미기</button>
+  catstyle: ["카테고리 · 아이콘 · 버블 색", () => `<button class="chip" data-sub="style" style="margin-bottom:12px">‹ 꾸미기</button>
+    <div class="card"><div class="goalrow"><span>새 카테고리 만들기</span></div>
+      <div class="fld"><span>이름</span><input id="ncN" maxlength="8" value="${esc(NC.name)}" placeholder="예: 반려동물"></div>
+      <div class="cap" style="margin:10px 0 6px">그림 고르기</div>
+      <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px">${Object.keys(XICON).map((k) => `<button data-xk="${k}" title="${XICON[k][0]}" style="aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:${NC.key === k && !NC.img ? NC.soft : "var(--g1)"};${NC.key === k && !NC.img ? "outline:2px solid var(--ink);outline-offset:1px" : ""}">${xsvg(k, 30)}</button>`).join("")}</div>
+      <label class="chip" style="display:inline-grid;place-items:center;margin-top:10px;cursor:pointer;${NC.img ? "background:var(--ink);color:var(--bg);border-color:var(--ink)" : ""}">${NC.img ? "내 그림 넣음 ✓" : "내 그림 올리기"}<input type="file" accept="image/*" id="ncF" hidden></label>
+      <div class="cap" style="margin:12px 0 6px">버블 색</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${SWATCH.map((col) => `<button data-ncs="${col}" aria-label="버블 색" style="width:28px;height:28px;border-radius:50%;background:${col};border:1px solid var(--line2);${NC.soft === col ? "outline:2px solid var(--ink);outline-offset:2px" : ""}"></button>`).join("")}</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span style="width:56px;height:56px;border-radius:50%;background:${NC.soft};display:grid;place-items:center;flex:none">${NC.img ? `<img src="${NC.img}" width="38" height="38" alt="" style="object-fit:contain">` : xsvg(NC.key, 38)}</span><span class="cap" id="ncL">미리보기 · ${esc(NC.name || "이름")}</span></div>
+      <div class="row2"><button class="btn" id="ncGo">만들기</button></div></div>
     <div class="cap" style="margin:0 4px 10px">아이콘을 누르면 내 그림(PNG 추천 · 배경 없는 그림이 예뻐요)으로 바뀌어요. 아래 동그라미로 버블 색을 골라요.</div>
     ${CATS.map(([c]) => `<div class="card" style="padding:14px">
       <div style="display:flex;align-items:center;gap:12px">
         <label class="icb" style="width:64px;height:64px;border-radius:50%;background:${catSoft(c)};cursor:pointer;flex:none" title="눌러서 아이콘 바꾸기">${catIcon(c, 44)}<input type="file" accept="image/*" data-icf="${c}" hidden></label>
-        <div style="flex:1"><div>${c}</div><div class="cap">${S.catIcon[c] ? "내 그림" : "기본 그림"}${S.catSoft[c] ? " · 내 색" : ""}</div></div>
-        ${S.catIcon[c] || S.catSoft[c] ? `<button class="chip" data-reset="${c}">기본으로</button>` : ""}</div>
+        <div style="flex:1"><div>${c}</div><div class="cap">${isCustom(c) ? "내가 만든 카테고리" : (S.catIcon[c] ? "내 그림" : "기본 그림") + (S.catSoft[c] ? " · 내 색" : "")}</div></div>
+        ${isCustom(c) ? `<button class="chip" data-cdel="${c}">지우기</button>` : S.catIcon[c] || S.catSoft[c] ? `<button class="chip" data-reset="${c}">기본으로</button>` : ""}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">${SWATCH.map((col) => `<button data-sw="${c}|${col}" aria-label="버블 색" style="width:28px;height:28px;border-radius:50%;background:${col};border:1px solid var(--line2);${catSoft(c) === col ? "outline:2px solid var(--ink);outline-offset:2px" : ""}"></button>`).join("")}
         <label style="width:28px;height:28px;border-radius:50%;border:1px dashed var(--line2);display:grid;place-items:center;font-size:13px;color:var(--sub);cursor:pointer;position:relative" title="직접 고르기">+<input type="color" data-cc="${c}" value="${catSoft(c)}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div></div>`).join("")}`,
     () => {
+      $("#ncN").oninput = (e) => { NC.name = e.target.value; const l = $("#ncL"); if (l) l.textContent = "미리보기 · " + (NC.name || "이름"); };
+      document.querySelectorAll("[data-xk]").forEach((b) => (b.onclick = () => { NC.key = b.dataset.xk; NC.img = null; render(); }));
+      document.querySelectorAll("[data-ncs]").forEach((b) => (b.onclick = () => { NC.soft = b.dataset.ncs; render(); }));
+      $("#ncF").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const url = await iconFrom(f); if (!url) return toast("그림을 읽지 못했어요"); NC.img = url; render(); };
+      $("#ncGo").onclick = () => {
+        const name = NC.name.trim().replace(/[|"<>]/g, "");
+        if (!name) return toast("카테고리 이름을 적어 주세요");
+        if (CATS.some((x) => x[0] === name) || INCATS.some((x) => x[0] === name)) return toast("같은 이름의 카테고리가 이미 있어요");
+        const c = { name, soft: NC.soft, color: deepen(NC.soft) };
+        S.customCats.push(c); addCatRow(c);
+        if (NC.img) S.catIcon[name] = NC.img; else S.catKey[name] = NC.key;
+        NC = newNC(); save(); toast(`'${name}' 카테고리를 만들었어요`); render();
+      };
+      document.querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = () => {
+        const c = b.dataset.cdel, n = S.items.filter((x) => x.cat === c).length;
+        if (!confirm(`'${c}' 카테고리를 지울까요?${n ? `\n이 카테고리 내역 ${n}건은 '기타'로 옮겨요.` : ""}`)) return;
+        S.items.forEach((x) => { if (x.cat === c) x.cat = "기타"; });
+        Object.keys(S.storeCat).forEach((k) => { if (S.storeCat[k] === c) S.storeCat[k] = "기타"; });
+        (S.fixed || []).forEach((x) => { if (x.cat === c) x.cat = "기타"; });
+        delete S.budget.cats[c]; delete S.catIcon[c]; delete S.catKey[c]; delete S.catSoft[c];
+        S.customCats = S.customCats.filter((x) => x.name !== c);
+        const i = CATS.findIndex((x) => x[0] === c); if (i >= 0) CATS.splice(i, 1);
+        save(); toast(`'${c}' 카테고리를 지웠어요`); render();
+      }));
       document.querySelectorAll("[data-icf]").forEach((inp) => (inp.onchange = async (e) => {
         const f = e.target.files[0]; if (!f) return;
         const url = await iconFrom(f); if (!url) return toast("그림을 읽지 못했어요");
@@ -778,16 +848,16 @@ const SUBS = {
     () => { let ex = "json"; const fill = () => { $("#exo").value = ex === "json" ? JSON.stringify(S) : "날짜,구분,카테고리,이름,수량,금액,결제수단,메모\n" + S.items.slice().sort((a, b) => a.date.localeCompare(b.date)).map((x) => [x.date, x.type === "in" ? "수입" : "지출", x.cat, x.name, x.qty || 1, x.amt, x.pay, x.memo].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n"); };
       fill(); document.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = () => { ex = b.dataset.ex; document.querySelectorAll("[data-ex]").forEach((c) => c.classList.toggle("on", c === b)); fill(); }));
       $("#exCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#exo").value); toast("복사했어요"); } catch { $("#exo").select(); toast("길게 눌러 복사해 주세요"); } };
-      $("#imGo").onclick = () => { try { const d = JSON.parse($("#imi").value); if (!Array.isArray(d.items)) throw 0; S = Object.assign(seed(), d); save(); toast(`${S.items.length}건을 불러왔어요`); render(); } catch { toast("백업 내용이 맞는지 확인해 주세요"); } };
+      $("#imGo").onclick = () => { try { const d = JSON.parse($("#imi").value); if (!Array.isArray(d.items)) throw 0; S = Object.assign(seed(), d); norm(); save(); toast(`${S.items.length}건을 불러왔어요`); render(); } catch { toast("백업 내용이 맞는지 확인해 주세요"); } };
       $("#exFile").onclick = () => saveFile(ex === "json" ? `가계부메이트_백업_${TODAY}.json` : `가계부메이트_${TODAY}.csv`, ex === "json" ? JSON.stringify(S) : "\ufeff" + $("#exo").value, ex === "json" ? "application/json" : "text/csv");
       $("#imf").onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $("#imi").value = r.result; $("#imGo").click(); }; r.readAsText(f); };
       let armed = false;
-      $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, rules: S.rules }); save(); toast("빈 가계부로 시작해요"); render(); };
-      $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; S = seed(); save(); render(); }; }],
+      $("#wipe").onclick = () => { if (!S.sample && !armed) { armed = true; $("#wipe").textContent = "한 번 더 누르면 지워져요"; return; } const keep = { dark: S.dark, motion: S.motion }; S = Object.assign(seed(), { items: [], goals: [], shop: [], fixed: [], posted: {}, pending: [], storeCat: {}, budget: { total: 0, cats: {} }, sample: false }, keep, { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules, started: TODAY }); norm(); save(); toast("빈 가계부로 시작해요"); render(); };
+      $("#reseed").onclick = () => { if (S.items.length && !S.sample && !confirm("지금 내역이 예시 데이터로 바뀌어요. 먼저 백업해 두셨나요?")) return; const keep = { catIcon: S.catIcon, catSoft: S.catSoft, catKey: S.catKey, customCats: S.customCats, rules: S.rules }; S = Object.assign(seed(), keep); norm(); save(); render(); }; }],
   style: ["꾸미기", () => back + `<div class="card"><div class="goalrow"><span>다크 모드</span><button class="chip ${S.dark ? "on" : ""}" id="dk">${S.dark ? "켜짐" : "꺼짐"}</button></div>
     <div class="goalrow" style="margin-top:12px"><span>캐릭터 움직임</span><button class="chip ${S.motion ? "on" : ""}" id="mo">${S.motion ? "움직여요" : "멈춤"}</button></div>
     </div>
-    <button class="card it" data-sub="catstyle" style="width:100%;text-align:left"><span class="tx"><b>카테고리 아이콘 · 버블 색 바꾸기</b><span class="cap">내 그림으로 아이콘을 바꾸고, 버블 색을 골라요</span></span><span class="cap">›</span></button>`,
+    <button class="card it" data-sub="catstyle" style="width:100%;text-align:left"><span class="tx"><b>카테고리 만들기 · 아이콘 · 버블 색</b><span class="cap">나만의 카테고리를 만들고, 아이콘 · 버블 색을 바꿔요</span></span><span class="cap">›</span></button>`,
     () => { $("#dk").onclick = () => { S.dark = !S.dark; save(); render(); }; $("#mo").onclick = () => { S.motion = !S.motion; save(); render(); }; }],
 };
 
@@ -948,11 +1018,11 @@ function drawSheet() {
   ${way === "receipt" && (rLines || rBusy) ? "" : `
   <div class="amt"><input id="fa" class="num" inputmode="numeric" value="${F.amt ? F.amt.toLocaleString("ko-KR") : ""}" placeholder="0"><span>원</span></div>
   <div class="quick">${[1000, 5000, 10000, 50000].map((v) => `<button data-plus="${v}">+${v >= 10000 ? v / 10000 + "만" : v / 1000 + "천"}</button>`).join("")}<button data-plus="0">지우기</button></div>
-  ${last ? `<div class="prev">지난번 ${esc(F.name)} <span class="num">${won(last.unit)}</span> (${+last.date.slice(5, 7)}/${+last.date.slice(8)})</div>` : ""}
+  <div id="prevHint">${prevHint()}</div>
   <div class="fld"><span>내용</span><input id="fn" value="${esc(F.name)}" placeholder="${F.type === "in" ? "예: 월급" : "예: 점심 김밥"}" list="favs"><datalist id="favs">${favorites().map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
   ${!F.id && F.type === "out" ? `<div class="pills" style="margin:8px 0">${favorites().map((n) => `<button class="chip" data-fav="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
   <div class="fld"><span>수량</span><div class="qty"><button data-q="-1">−</button><span class="num" style="min-width:24px;text-align:center">${F.qty || 1}</span><button data-q="1">+</button></div>${F.qty > 1 ? `<span class="cap num" style="margin-left:auto">한 개 ${won(F.amt / F.qty)}</span>` : ""}</div>
-  <div class="cats">${list.map(([c]) => `<button data-cat="${c}" class="${F.cat === c ? "on" : ""}">${catIcon(c, 40)}${c}</button>`).join("")}</div>
+  <div class="cats">${list.map(([c]) => `<button data-cat="${c}" class="${F.cat === c ? "on" : ""}">${catIcon(c, 40)}${c}</button>`).join("")}${F.type === "out" ? `<button id="catNew"><span style="width:40px;height:40px;border-radius:50%;border:1.5px dashed var(--line2);display:grid;place-items:center;font-size:20px;color:var(--sub)">+</span>새로 만들기</button>` : ""}</div>
   <div class="fld"><span>결제</span><div class="pills">${PAYS.map((p) => `<button class="chip ${F.pay === p ? "on" : ""}" data-pay="${p}">${p}</button>`).join("")}</div></div>
   <div class="fld"><span>날짜</span><input id="fdt" type="date" value="${F.date}"></div>
   <div class="fld"><span>메모</span><input id="fm" value="${esc(F.memo)}" placeholder="어디서 · 누구랑"></div>
@@ -961,6 +1031,10 @@ function drawSheet() {
   bindSheet();
 }
 const num = (s) => +String(s).replace(/[^\d]/g, "") || 0;
+function prevHint() {
+  const h = F && F.name ? priceHistory(F.name) : [], last = h.length ? h[h.length - 1] : null;
+  return last ? `<div class="prev">지난번 ${esc(F.name)} <span class="num">${won(last.unit)}</span> (${+last.date.slice(5, 7)}/${+last.date.slice(8)})</div>` : "";
+}
 function readForm() { if (!$("#fa")) return; F.amt = num($("#fa").value); F.name = $("#fn").value.trim(); F.date = $("#fdt").value || TODAY; F.memo = $("#fm").value; }
 function bindSheet() {
   const P = $("#pane");
@@ -970,9 +1044,10 @@ function bindSheet() {
   P.querySelectorAll("[data-plus]").forEach((b) => (b.onclick = () => { readForm(); F.amt = +b.dataset.plus ? F.amt + +b.dataset.plus : 0; drawSheet(); }));
   P.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { readForm(); const u = F.amt / (F.qty || 1); F.qty = Math.max(1, (F.qty || 1) + +b.dataset.q); if (u) F.amt = Math.round(u * F.qty); drawSheet(); }));
   P.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => { readForm(); F.cat = b.dataset.cat; drawSheet(); }));
+  if ($("#catNew")) $("#catNew").onclick = () => { closeSheet(); view = "more"; sub = "catstyle"; render(); main.scrollTop = 0; };
   P.querySelectorAll("[data-pay]").forEach((b) => (b.onclick = () => { readForm(); F.pay = b.dataset.pay; drawSheet(); }));
   P.querySelectorAll("[data-fav]").forEach((b) => (b.onclick = () => { readForm(); const x = [...S.items].reverse().find((y) => y.name === b.dataset.fav); Object.assign(F, { name: x.name, cat: x.cat, pay: x.pay, amt: Math.round(x.amt / (x.qty || 1)), qty: 1 }); drawSheet(); }));
-  const fn = $("#fn"); if (fn) fn.onchange = () => { readForm(); drawSheet(); };
+  const fn = $("#fn"); if (fn) fn.onchange = () => { readForm(); const h = $("#prevHint"); if (h) h.innerHTML = prevHint(); };
   const rc = $("#rc"); if (rc) rc.onchange = (e) => pickReceipt(e.target.files[0]);
   if ($("#rcN")) $("#rcN").onclick = nativeReceipt;
   if ($("#phDel")) $("#phDel").onclick = () => { readForm(); delete F.photo; drawSheet(); };
