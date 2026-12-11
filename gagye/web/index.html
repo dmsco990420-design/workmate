@@ -1114,7 +1114,7 @@ main.addEventListener("click", (e) => {
 });
 document.querySelectorAll("#tabs button[data-v]").forEach((b) => (b.onclick = () => { view = b.dataset.v; sub = ""; calDay = ""; if (view === "list") { fCat = ""; fPay = ""; fType = "all"; } render(); main.scrollTop = 0; }));
 $("#mPrev").onclick = () => { month = shiftM(month, -1); calDay = ""; render(); };
-$("#mNext").onclick = () => { if (month < ymOf(TODAY) || (S.instSplit && month < shiftM(ymOf(TODAY), 24))) { month = shiftM(month, 1); calDay = ""; render(); } };
+$("#mNext").onclick = () => { if (month < shiftM(ymOf(TODAY), S.instSplit ? 24 : 12)) { month = shiftM(month, 1); calDay = ""; render(); } };
 
 /* ───────── 올리기 · 고치기 시트 ───────── */
 let F = null, way = "manual", rLines = null, rBusy = null;
