@@ -33,18 +33,10 @@ window.SKIN = {
       nightLights: [{ src: "school_lights.png", x: 553, y: 447, w: 804, h: 239 }] },
     { id: "winter", name: "겨울", background: "school_winter.webp", thumb: "school/ver_winter.jpg", snow: true,
       nightLights: [{ src: "school_winter_lights.png", x: 553, y: 447, w: 804, h: 239 }],
-      // 켜 둔 시간이 지날수록 눈이 쌓여요: 길 위(하얗게) · 창틀 위 · 화면 아래 둔덕
+      // 켜 둔 시간이 지날수록 눈이 쌓여요: 길 위(하얗게) · 화면 아래 둔덕
       accum: {
         path: { src: "school/snow/path.png", x: 387, y: 809, w: 1093, h: 271, max: 0.62 },
         drift: { src: "school/snow/drift.svg", x: 0, y: 960, w: 1920, h: 120 },
-        sills: [
-          { src: "school/snow/sill_full.svg", x: 708, y: 508.5, w: 113, h: 16 },
-          { src: "school/snow/sill_full.svg", x: 1075, y: 508.5, w: 113, h: 16 },
-          { src: "school/snow/sill_full.svg", x: 708, y: 628.5, w: 113, h: 16 },
-          { src: "school/snow/sill_full.svg", x: 1075, y: 628.5, w: 113, h: 16 },
-          { src: "school/snow/sill_left.svg", x: 547, y: 670.5, w: 84, h: 16 },
-          { src: "school/snow/sill_right.svg", x: 1286, y: 670.5, w: 77, h: 16 },
-        ],
       } },
   ],
   // 밤에 창문 둘레 은은한 빛
@@ -90,7 +82,7 @@ window.SKIN = {
   memo: { x: 255, y: 520, s: 0.92, design: "board", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
   // 메모지 디자인 (area: 글씨 칸, rowH: 줄 간격)
   memoDesigns: [
-    { id: "board", name: "01", src: "memos/mboard.png", w: 306.9, h: 232.2, area: { x: 21.9, y: 29.3, w: 266.8, h: 177.0 }, rowH: 34.2, titleH: 34.2 },
+        { id: "board", name: "01", src: "memos/mboard.png", w: 310, h: 268.6, area: { x: 27.6, y: 53.4, w: 254.8, h: 174.8 }, rowH: 34.4, titleH: 37.3 },
     { id: "01", name: "02", src: "memos/m01.png", w: 311.5, h: 267.4, area: { x: 19.6, y: 47.0, w: 272.2, h: 184.5 }, rowH: 35.7, titleH: 35.7 },
     { id: "05", name: "03", src: "memos/m05.png", w: 310.4, h: 253.0, area: { x: 23.7, y: 34.1, w: 260.3, h: 177.2 }, rowH: 34.2, titleH: 34.2 },
     { id: "10", name: "04", src: "memos/m10.png", w: 311.1, h: 280.6, area: { x: 24.0, y: 64.6, w: 252.8, h: 169.8 }, rowH: 32.8, titleH: 32.8 },

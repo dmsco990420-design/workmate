@@ -5,7 +5,38 @@ const fs = require("fs");
 const { spawn } = require("child_process");
 
 app.setPath("userData", path.join(app.getPath("appData"), "바탕화면메이트"));
-if (!app.requestSingleInstanceLock()) { app.quit(); }
+// ── 한 번에 하나만 켜기 · 새 버전을 실행하면 예전 버전을 끄고 바꾸기 ──
+const BUILD = "2026-12-12-school-3";             // 새로 내보낼 때마다 바꿔요
+const runPath = () => path.join(app.getPath("userData"), "running.json");
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function stopOtherCopies(pid) {
+  if (process.platform !== "win32") return;
+  const name = path.basename(process.execPath, ".exe").replace(/'/g, "''");
+  const keep = [process.pid, process.ppid].join(",");
+  const ps = `$k=@(${keep}); ` + (pid ? `Stop-Process -Id ${Number(pid)} -Force -ErrorAction SilentlyContinue; ` : "") +
+    `Get-Process -Name '${name}' -ErrorAction SilentlyContinue | Where-Object { $k -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue`;
+  try {
+    require("child_process").execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(ps, "utf16le").toString("base64")],
+      { windowsHide: true, timeout: 8000, stdio: "ignore" });
+  } catch {}
+}
+let gotLock = app.requestSingleInstanceLock({ build: BUILD });
+if (!gotLock) {
+  let other = null;
+  try { other = JSON.parse(fs.readFileSync(runPath(), "utf8")); } catch {}
+  if (other && other.build === BUILD) {
+    app.quit();                                   // 같은 버전이 켜져 있으면 그쪽을 보여 주고 끝
+  } else {
+    // 다른(새) 버전이 켜지려는 중: 예전 버전이 스스로 꺼지길 잠깐 기다리고, 안 꺼지면 끄기
+    for (let i = 0; i < 8 && !gotLock; i++) { sleepSync(250); gotLock = app.requestSingleInstanceLock({ build: BUILD }); }
+    if (!gotLock) {
+      stopOtherCopies(other && other.pid);
+      for (let i = 0; i < 24 && !gotLock; i++) { sleepSync(250); gotLock = app.requestSingleInstanceLock({ build: BUILD }); }
+    }
+    if (!gotLock) app.quit();
+  }
+}
+if (gotLock) { try { fs.mkdirSync(app.getPath("userData"), { recursive: true }); fs.writeFileSync(runPath(), JSON.stringify({ pid: process.pid, build: BUILD })); } catch {} }
 
 let win, tray;
 let cfg = { autoStart: true, hidden: false };
@@ -203,7 +234,10 @@ function buildTray() {
   ]));
 }
 
-app.on("second-instance", () => setHidden(false));
+app.on("second-instance", (_e, _argv, _cwd, data) => {
+  if (data && data.build && data.build !== BUILD) { app.isQuitting = true; app.quit(); return; }   // 다른 버전이 켜지면 자리를 비켜 줘요
+  setHidden(false);
+});
 app.whenReady().then(() => {
   create(); buildTray(); applyAutoStart();
 });
