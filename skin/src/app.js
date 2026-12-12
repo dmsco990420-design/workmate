@@ -105,10 +105,13 @@
       if (S.sky.clouds) {
         $("sky").querySelectorAll(".cloud").forEach((c) => c.remove());
         for (const c of S.sky.clouds) {
-          const im = new Image(); im.src = BASE + c.src; im.alt = ""; im.draggable = false; im.className = "piccloud";
-          Object.assign(im.style, { top: c.y + "px", width: c.w + "px", animationDuration: c.dur + "s", animationDelay: -c.dur * c.at + "s" });
-          im.style.setProperty("--from", -c.w - 20 + "px"); im.style.setProperty("--to", S.sky.w + 20 + "px");
-          $("sky").appendChild(im);
+          // 바깥 칸: 옆으로 천천히 흘러가기 / 안쪽 그림: 아주 살짝 위아래로 떠다니기
+          const wrap = document.createElement("div"); wrap.className = "piccloud";
+          Object.assign(wrap.style, { top: c.y + "px", width: c.w + "px", animationDuration: c.dur + "s", animationDelay: -c.dur * c.at + "s" });
+          wrap.style.setProperty("--from", -c.w - 20 + "px"); wrap.style.setProperty("--to", S.sky.w + 20 + "px");
+          const im = new Image(); im.src = BASE + c.src; im.alt = ""; im.draggable = false;
+          Object.assign(im.style, { animationDuration: (c.bob || 11) + "s", animationDelay: -(c.bob || 11) * c.at + "s" });
+          wrap.appendChild(im); $("sky").appendChild(wrap);
         }
       }
     }
@@ -899,7 +902,8 @@
     }
     if (!S.sky) return;
     // 그림 구름은 밤에 조금 옅게
-    document.querySelectorAll(".piccloud").forEach((c) => { c.style.opacity = (1 - 0.45 * night).toFixed(2); });
+    // 그림 구름은 밤에도 비치지 않게 그대로 두고 색만 어둑하게 (뒤의 달·별은 가려져요)
+    document.querySelectorAll(".piccloud").forEach((c) => { c.style.filter = `brightness(${(1 - 0.22 * night).toFixed(3)}) saturate(${(1 - 0.15 * night).toFixed(3)})`; });
     // 해 · 달 (스킨에 경로가 있으면 그 창으로 지나가게)
     const sun = $("sun"), moon = $("moon"), W = S.sky.w;
     const SP = S.sky.sun || { x0: W * 0.08, x1: W * 0.92, yLow: 470, yHigh: 110 };
@@ -1005,6 +1009,7 @@
 
   // ── 시작 ──
   fit(); buildStatic(); renderItems(); renderWidgets(); renderDock(); renderThumbs(); tick();
+  setTimeout(() => $("sky").classList.add("glide"), 600);   // 처음 자리 잡은 뒤부터 해·달이 부드럽게 움직이게
   setInterval(tick, 250);          // 초가 바뀌는 순간을 놓치지 않게 자주 확인 (바뀔 때만 다시 그림)
   document.addEventListener("pointerdown", (e) => {
     if (!menu.contains(e.target)) closeMenu();

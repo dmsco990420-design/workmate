@@ -19,9 +19,10 @@ window.SKIN = {
     starSrc: "school/star.svg",
     picStars: [[150, 120, 30], [420, 70, 22], [690, 170, 26], [1240, 95, 24], [1520, 175, 30], [1780, 80, 22], [300, 300, 20], [1680, 330, 20]],
     clouds: [
-      { src: "school/cloud1.svg", w: 170, y: 215, dur: 260, at: 0.22 },
-      { src: "school/cloud3.svg", w: 210, y: 300, dur: 330, at: 0.71 },
-      { src: "school/cloud2.svg", w: 130, y: 120, dur: 210, at: 0.48 },
+      // dur: 화면을 한 번 가로지르는 데 걸리는 초 (클수록 느려요), bob: 살짝 떠다니는 주기
+      { src: "school/cloud1.svg", w: 170, y: 215, dur: 780, at: 0.22, bob: 12 },
+      { src: "school/cloud3.svg", w: 210, y: 300, dur: 980, at: 0.71, bob: 14 },
+      { src: "school/cloud2.svg", w: 130, y: 120, dur: 640, at: 0.48, bob: 10 },
     ],
   },
   // 밤에 창문에 불이 켜져요 (글로우 = 창 둘레 은은한 빛)

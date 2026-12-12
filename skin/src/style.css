@@ -279,7 +279,11 @@ button, input, textarea, select { font-family: inherit; font-synthesis: none; }
 #sun.pic img, #moon.pic img { width: 100%; height: 100%; display: block; }
 #sun.pic { filter: drop-shadow(0 0 18px rgba(255, 240, 190, .55)); }
 .picstar { position: absolute; animation: twinkle 3.2s ease-in-out infinite; }
-.piccloud { position: absolute; left: 0; animation: skydrift linear infinite; will-change: transform; transition: opacity 2s; }
+.piccloud { position: absolute; left: 0; animation: skydrift linear infinite; will-change: transform; transition: filter 2s; }
+.piccloud img { display: block; width: 100%; animation: cloudbob ease-in-out infinite alternate; }
+@keyframes cloudbob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+/* 시간이 바뀔 때 해·달이 툭 튀지 않고 미끄러지듯 (처음 그릴 때는 바로 제자리) */
+#sky.glide #sun.pic, #sky.glide #moon.pic { transition: left 1.6s ease-out, top 1.6s ease-out, opacity 2s; }
 @keyframes skydrift { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
 .fixedw > img.face { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 #nightlights { position: absolute; z-index: 3050; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; opacity: 0; transition: opacity 2s; }
