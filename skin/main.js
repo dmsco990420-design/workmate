@@ -1,0 +1,206 @@
+// 바탕화면메이트 — 바탕화면 위에 깔리는 스킨 창 (아이콘 실행 · 꾸미기 · 트레이 · 자동 실행)
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog, clipboard } = require("electron");
+const path = require("path");
+const fs = require("fs");
+const { spawn } = require("child_process");
+
+app.setPath("userData", path.join(app.getPath("appData"), "바탕화면메이트"));
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+
+let win, tray;
+let cfg = { autoStart: true, hidden: false };
+const cfgPath = () => path.join(app.getPath("userData"), "window.json");
+function loadCfg() { try { Object.assign(cfg, JSON.parse(fs.readFileSync(cfgPath(), "utf8"))); } catch {} }
+function saveCfg() { try { fs.writeFileSync(cfgPath(), JSON.stringify(cfg)); } catch {} }
+const alive = () => win && !win.isDestroyed();
+
+// portable exe는 임시 폴더에서 돌아가므로 원래 exe 경로로 자동 실행 등록
+const exePath = () => process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+function applyAutoStart() {
+  if (!app.isPackaged || process.platform !== "win32") return;
+  app.setLoginItemSettings({ openAtLogin: !!cfg.autoStart, path: exePath(), args: [] });
+}
+
+// ── 바탕화면 층에 붙이기 (윈도우 전용) ─────────────────────────
+//  · 다른 창을 누르면 그 창이 항상 스킨 위로 올라오고
+//  · 스킨을 눌러도 다른 창 위로 튀어나오지 않고
+//  · Win+D(바탕화면 보기)를 눌러도 사라지지 않게
+const desk = { koffi: false, owner: false, bottom: false, error: "" };
+global.deskStatus = desk;
+let W32 = null;
+function loadWin32() {
+  if (process.platform !== "win32" || W32) return W32;
+  try {
+    const koffi = require("koffi");
+    const u = koffi.load("user32.dll");
+    W32 = {
+      FindWindowW: u.func("intptr __stdcall FindWindowW(str16 cls, str16 name)"),
+      SetWindowPos: u.func("bool __stdcall SetWindowPos(intptr hWnd, intptr after, int x, int y, int cx, int cy, uint flags)"),
+      SetWindowLongPtrW: u.func("intptr __stdcall SetWindowLongPtrW(intptr hWnd, int index, intptr value)"),
+    };
+    desk.koffi = true;
+  } catch (e) { desk.error = String(e && e.message || e); W32 = null; }
+  return W32;
+}
+function hwndOf(w) {
+  const b = w.getNativeWindowHandle();
+  return b.length >= 8 ? Number(b.readBigUInt64LE(0)) : b.readUInt32LE(0);
+}
+function pinToDesktop() {
+  if (!alive() || !loadWin32()) return;
+  try {
+    const h = hwndOf(win);
+    const progman = W32.FindWindowW("Progman", null);
+    if (progman) { W32.SetWindowLongPtrW(h, -8 /* GWLP_HWNDPARENT */, progman); desk.owner = true; }
+    pushBottom();
+  } catch (e) { desk.error = String(e && e.message || e); }
+}
+function pushBottom() {
+  if (!alive() || !W32) return;
+  try {
+    // HWND_BOTTOM(1), SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE = 0x13
+    desk.bottom = !!W32.SetWindowPos(hwndOf(win), 1, 0, 0, 0, 0, 0x13);
+  } catch (e) { desk.error = String(e && e.message || e); }
+}
+
+// ── 창 ───────────────────────────────────────────────
+function fitToScreen() {
+  if (!alive()) return;
+  const wa = screen.getPrimaryDisplay().workArea;
+  win.setBounds({ x: wa.x, y: wa.y, width: wa.width, height: wa.height });
+}
+function create() {
+  loadCfg();
+  const wa = screen.getPrimaryDisplay().workArea;
+  win = new BrowserWindow({
+    x: wa.x, y: wa.y, width: wa.width, height: wa.height, show: false,
+    frame: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
+    focusable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: false, backgroundColor: "#2b2520",
+    title: "바탕화면메이트", icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
+  });
+  win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); setHidden(true); } });
+  win.loadFile(path.join(__dirname, "src", "index.html"));
+  win.once("ready-to-show", () => {
+    if (!cfg.hidden) win.showInactive();
+    pinToDesktop();
+  });
+  win.on("focus", () => { if (!typing) pushBottom(); });
+  win.on("show", pushBottom);
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  win.webContents.on("will-navigate", (e) => e.preventDefault());
+
+  screen.on("display-metrics-changed", fitToScreen);
+  screen.on("display-added", fitToScreen);
+  screen.on("display-removed", fitToScreen);
+}
+
+function setHidden(h) {
+  cfg.hidden = !!h; saveCfg();
+  if (!alive()) return;
+  if (h) win.hide(); else { win.showInactive(); pushBottom(); }
+  buildTray();
+}
+
+// 메모·이름 입력할 때만 키보드 받기
+let typing = false;
+ipcMain.handle("copy", (_e, text) => { clipboard.writeText(String(text || "")); return true; });
+ipcMain.handle("keyboard", (_e, on) => {
+  if (!alive()) return;
+  typing = !!on;
+  if (on) { win.setFocusable(true); win.focus(); }
+  else { win.setFocusable(false); win.blur(); pushBottom(); }
+});
+
+// ── 아이콘 실행 ───────────────────────────────────────
+const expand = (s) => String(s || "").replace(/%([^%]+)%/g, (m, k) => process.env[k] ?? process.env[k.toUpperCase()] ?? m);
+// target이 [ ] 목록이면 앞에서부터 컴퓨터에 있는 것을 열어요 (예: 크롬 설치 위치 여러 곳 → 없으면 기본 브라우저)
+async function openOne(raw) {
+  const t = expand(raw).trim();
+  if (!t) return { error: "비어 있음" };
+  if (/^https?:\/\//i.test(t)) { await shell.openExternal(t); return { ok: true }; }
+  if (/^[a-z][a-z0-9+.-]*:(?![\\/])/i.test(t)) {             // ms-settings:, shell:RecycleBinFolder 같은 주소
+    spawn("explorer.exe", [t], { detached: true, stdio: "ignore" }).unref(); return { ok: true };
+  }
+  let p = t;
+  if (!/[\\/]/.test(p)) {                                     // notepad.exe처럼 이름만 있으면 시스템 폴더에서 찾기
+    const sys = path.join(process.env.SystemRoot || "C:\\Windows", "System32", p);
+    if (fs.existsSync(sys)) p = sys;
+  }
+  if (p.includes("%") || !fs.existsSync(p)) return { error: "찾을 수 없음", missing: true };
+  const err = await shell.openPath(p);
+  return err ? { error: err } : { ok: true };
+}
+ipcMain.handle("launch", async (_e, target) => {
+  let last = { error: "없음" };
+  for (const t of Array.isArray(target) ? target : [target]) {
+    try { const r = await openOne(t); if (r.ok) return r; last = r; }
+    catch (e) { last = { error: String(e && e.message || e) }; }
+  }
+  return last;
+});
+
+async function describe(p) {
+  if (!p) return null;
+  const ext = path.extname(p).toLowerCase();
+  let name = path.basename(p, ext) || p;
+  let iconPath = p;
+  if (ext === ".lnk") {
+    try { const l = shell.readShortcutLink(p); if (l.icon) iconPath = l.icon; else if (l.target) iconPath = l.target; } catch {}
+  }
+  let icon = null;
+  try { const img = await app.getFileIcon(iconPath, { size: "large" }); if (!img.isEmpty()) icon = img.toDataURL(); } catch {}
+  return { target: p, name: name.slice(0, 12), icon };
+}
+ipcMain.handle("describe", (_e, p) => describe(p));
+ipcMain.handle("pick", async (_e, kind) => {
+  if (!alive()) return null;
+  typing = true; win.setFocusable(true);
+  try {
+    const r = await dialog.showOpenDialog(win, kind === "folder"
+      ? { title: "비눗방울에 연결할 폴더", properties: ["openDirectory"] }
+      : { title: "비눗방울에 연결할 프로그램", properties: ["openFile"],
+          filters: [{ name: "프로그램·바로가기", extensions: ["exe", "lnk", "url", "bat", "cmd"] }, { name: "모든 파일", extensions: ["*"] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return await describe(r.filePaths[0]);
+  } finally { typing = false; if (alive()) { win.setFocusable(false); pushBottom(); } }
+});
+
+// 꾸미기에 넣을 내 사진 고르기
+ipcMain.handle("pickImage", async () => {
+  if (!alive()) return null;
+  typing = true; win.setFocusable(true);
+  try {
+    const r = await dialog.showOpenDialog(win, { title: "꾸미기에 넣을 사진", properties: ["openFile"],
+      filters: [{ name: "사진", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp"] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const p = r.filePaths[0], ext = path.extname(p).slice(1).toLowerCase();
+    const mime = { jpg: "jpeg", jpeg: "jpeg", png: "png", webp: "webp", gif: "gif", bmp: "bmp" }[ext] || "png";
+    const buf = fs.readFileSync(p);
+    if (buf.length > 40 * 1024 * 1024) return null;
+    return { name: path.basename(p), data: `data:image/${mime};base64,${buf.toString("base64")}` };
+  } catch { return null; }
+  finally { typing = false; if (alive()) { win.setFocusable(false); pushBottom(); } }
+});
+
+// ── 트레이 ───────────────────────────────────────────
+function buildTray() {
+  const icon = nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 });
+  if (!tray) { tray = new Tray(icon); tray.setToolTip("바탕화면메이트"); tray.on("double-click", () => setHidden(!cfg.hidden)); }
+  const send = (ch) => { if (alive()) { if (cfg.hidden) setHidden(false); win.webContents.send(ch); } };
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: "꾸미기", click: () => send("edit") },
+    { label: cfg.hidden ? "스킨 보이기" : "스킨 잠깐 숨기기", click: () => setHidden(!cfg.hidden) },
+    { type: "separator" },
+    { label: "컴퓨터 켤 때 자동 실행", type: "checkbox", checked: !!cfg.autoStart, click: (m) => { cfg.autoStart = m.checked; saveCfg(); applyAutoStart(); } },
+    { label: "처음 상태로 되돌리기", click: () => send("reset") },
+    { type: "separator" },
+    { label: "완전히 끄기", click: () => { app.isQuitting = true; app.quit(); } },
+  ]));
+}
+
+app.on("second-instance", () => setHidden(false));
+app.whenReady().then(() => {
+  create(); buildTray(); applyAutoStart();
+});
+app.on("window-all-closed", () => app.quit());

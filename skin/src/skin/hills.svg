@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" width="200" height="100" preserveAspectRatio="none">
+  <!-- 창밖 눈 언덕 (창문 아래쪽에 깔림) -->
+  <path d="M0 40C40 30 80 38 120 48C150 55 175 58 200 58V100H0Z" fill="#FBEFF3" stroke="#E8BFC8" stroke-width="1.2"/>
+  <g fill="#C2D2BA" stroke="#E8BFC8" stroke-width="1"><path d="M22 40l7 -17 7 17z"/><path d="M38 41l5 -12 5 12z"/><path d="M160 57l6 -14 6 14z"/></g>
+  <path d="M0 62C50 52 100 64 140 72C165 77 185 78 200 80V100H0Z" fill="#FFFFFF" stroke="#E8BFC8" stroke-width="1.2"/>
+</svg>

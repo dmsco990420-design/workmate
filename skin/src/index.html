@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바탕화면메이트 — 핑크 크리스마스</title>
+<meta name="claude:search" content="연핑크 크리스마스 거실 그림으로 꾸민 윈도우 바탕화면 스킨 미리보기. 분홍 알람시계와 할 일 메모판, 비눗방울 모양 앱 아이콘 줄이 있고, 꾸미기 서랍에서 트리·선물·리스·눈사람 같은 소품을 끌어다 놓을 수 있어요. 창밖 하늘이 시간에 따라 낮·노을·밤으로 바뀌고 눈이 내리며, 밤에는 벽난로와 촛불이 은은하게 빛나요. 레인미터 스킨 같은 바탕화면 위젯.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="sky">
+      <div id="stars"></div>
+      <div id="sun"></div>
+      <div id="moon"></div>
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+      <div class="cloud c3"></div>
+    </div>
+    <img id="view" alt="" draggable="false">
+    <img id="bg" alt="" draggable="false">
+    <div id="sunlight"></div>
+    <div id="items"></div>
+    <div id="tint"></div>
+    <div id="glows"></div>
+    <div id="dock"></div>
+    <div id="tip"></div>
+  </div>
+</div>
+  <div id="drawer" aria-hidden="true">
+    <div class="dhead">
+      <b>꾸미기</b>
+      <span class="hint">끌어 올려 추가 · 모서리 손잡이로 크기 · 시계·메모·창문 더블클릭 = 디자인</span>
+      <button id="btnFold" type="button" title="서랍을 내려서 아래쪽 물건도 만질 수 있게 해요">서랍 내리기</button>
+      <button id="btnCopy" type="button" title="지금 배치를 글자로 복사해요. 채팅에 붙여 넣으면 이 배치를 기본으로 만들 수 있어요">배치 복사</button>
+      <button id="btnReset" type="button">처음 배치로</button>
+      <button id="btnDone" type="button" class="primary">완료</button>
+    </div>
+    <div id="thumbs"></div>
+    <button id="arrL" class="arr" type="button" aria-label="왼쪽으로 넘기기">‹</button>
+    <button id="arrR" class="arr" type="button" aria-label="오른쪽으로 넘기기">›</button>
+  </div>
+<div id="menu" role="menu"></div>
+<div id="pop"><input id="popInput" maxlength="12" placeholder="이름"><button id="popOk" type="button">확인</button></div>
+<div id="toast"></div>
+<script src="skin/skin.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
