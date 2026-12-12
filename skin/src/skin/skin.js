@@ -99,7 +99,7 @@ window.SKIN = {
   // 기본 비눗방울 (윈도우 앱에서 오른쪽 클릭 → 다른 프로그램으로 바꿀 수 있어요)
   //  target을 [ ] 안에 여러 개 적으면 앞에서부터 컴퓨터에 있는 걸 찾아서 열어요.
   // 바탕화면 아이콘 자리 (왼쪽 위부터 3칸씩)
-  deskGrid: { x: 30, y: 30, cw: 100, ch: 108, cols: 3, rows: 8 },
+  deskGrid: { x: 34, y: 40, cw: 100, ch: 108, cols: 3, rows: 9 },
   appsVersion: 4,
   apps: [
     { name: "내 폴더", icon: "folder.png", target: "%USERPROFILE%" },

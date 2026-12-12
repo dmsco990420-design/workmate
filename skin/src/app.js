@@ -42,6 +42,7 @@
     stage.style.setProperty("--inv", (1 / scale).toFixed(4));
     vis = { x0: -offX / scale, y0: -offY / scale, x1: (W - offX) / scale, y1: (H - offY) / scale };
     if (store.widgets) document.querySelectorAll(".widget").forEach((el) => { const it = store.widgets[el.dataset.widget]; if (it) place(el, it); });
+    if (typeof renderDeskGrid === "function" && $("deskgrid")) renderDeskGrid();   // 화면에 실제로 보이는 곳 기준으로 다시 놓기
   }
   let vis = { x0: 0, y0: 0, x1: 1920, y1: 1080 };
   const toStage = (cx, cy) => ({ x: (cx - offX) / scale, y: (cy - offY) / scale });
@@ -135,6 +136,7 @@
       }
       if (S.sky.clouds) {
         $("sky").querySelectorAll(".cloud").forEach((c) => c.remove());
+        var cloudLayer = () => { let l = $("cloudlayer"); if (!l) { l = document.createElement("div"); l.id = "cloudlayer"; $("sky").appendChild(l); } return l; };
         for (const c of S.sky.clouds) {
           // 바깥 칸: 옆으로 천천히 흘러가기 / 안쪽 그림: 아주 살짝 위아래로 떠다니기
           const wrap = document.createElement("div"); wrap.className = "piccloud";
@@ -142,7 +144,7 @@
           wrap.style.setProperty("--from", -c.w - 20 + "px"); wrap.style.setProperty("--to", S.sky.w + 20 + "px");
           const im = new Image(); im.src = BASE + c.src; im.alt = ""; im.draggable = false;
           Object.assign(im.style, { animationDuration: (c.bob || 11) + "s", animationDelay: -(c.bob || 11) * c.at + "s" });
-          wrap.appendChild(im); $("sky").appendChild(wrap);
+          wrap.appendChild(im); cloudLayer().appendChild(wrap);
         }
       }
     }
@@ -632,11 +634,21 @@
     const list = [];
     if (iconMode() === "desk") { store.apps.forEach((a, i) => list.push({ app: a, i })); list.push({ more: true }); }
     if (iconMode() === "desk") for (const f of deskFiles) list.push({ file: f });
-    const per = G.cols * G.rows;
+    // 화면 위·왼쪽이 잘려 보이는 모니터(작업 표시줄 등)에서도 보이는 곳 안쪽에서 시작
+    const left = Math.max(0, vis.x0) + G.x, top = Math.max(0, vis.y0) + G.y;
+    const bottom = Math.min(1080, vis.y1) - (iconMode() === "desk" ? 30 : 150);
+    const rows = Math.max(3, Math.min(G.rows, Math.floor((bottom - top) / G.ch)));
+    const per = G.cols * rows;
+    const cl = $("cloudlayer");
+    if (cl) {
+      const blocks = Math.ceil(list.length / per), right = list.length ? left + Math.min(list.length, blocks * G.cols) * G.cw - (S.sky ? S.sky.x : 0) : 0;
+      const m = list.length ? `linear-gradient(to right, transparent 0, transparent ${right + 10}px, #000 ${right + 90}px)` : "none";
+      cl.style.webkitMaskImage = m; cl.style.maskImage = m;
+    }
     list.forEach((o, k) => {
       const blk = Math.floor(k / per), kk = k % per;
       const el = document.createElement("div"); el.className = "dicon";
-      Object.assign(el.style, { left: G.x + (blk * G.cols + (kk % G.cols)) * G.cw + "px", top: G.y + Math.floor(kk / G.cols) * G.ch + "px", width: G.cw + "px" });
+      Object.assign(el.style, { left: left + (blk * G.cols + (kk % G.cols)) * G.cw + "px", top: top + Math.floor(kk / G.cols) * G.ch + "px", width: G.cw + "px" });
       const im = new Image(); im.draggable = false; im.alt = "";
       let name;
       if (o.more) { im.src = iconUrl(S.dock.more || "bag.png"); name = "꾸미기"; el.id = "deskMore"; }
