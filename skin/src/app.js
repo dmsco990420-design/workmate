@@ -599,6 +599,7 @@
         b.addEventListener("dragleave", () => b.classList.remove("drop"));
         b.addEventListener("drop", async (e) => {
           e.preventDefault(); b.classList.remove("drop");
+          if (o.a.special === "desktop") return addToDesktop(e);
           const f = e.dataTransfer.files[0];
           if (!f) return;
           if (!api) return toast("윈도우 앱에서는 아이콘을 끌어다 놓으면 바로 연결돼요");
@@ -616,7 +617,7 @@
   async function loadDesktop() {
     if (!api || !api.desktopList) return;
     try { deskFiles = (await api.desktopList()) || []; } catch { deskFiles = []; }
-    renderDeskGrid();
+    renderDeskGrid(); if ($("deskpanel")) fillDeskPanel();
   }
   function setIconMode(m) {
     store.iconMode = m; save(); renderDock(); renderThumbs();
@@ -630,7 +631,7 @@
     const G = S.deskGrid || { x: 30, y: 30, cw: 100, ch: 108, cols: 3, rows: 8 };
     const list = [];
     if (iconMode() === "desk") { store.apps.forEach((a, i) => list.push({ app: a, i })); list.push({ more: true }); }
-    for (const f of deskFiles) list.push({ file: f });
+    if (iconMode() === "desk") for (const f of deskFiles) list.push({ file: f });
     const per = G.cols * G.rows;
     list.forEach((o, k) => {
       const blk = Math.floor(k / per), kk = k % per;
@@ -669,14 +670,62 @@
   }
   document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".dicon")) document.querySelectorAll(".dicon.sel").forEach((x) => x.classList.remove("sel")); }, true);
   // 탐색기에서 파일·폴더·프로그램을 스킨 위에 끌어 놓으면 바탕화면에 바로가기가 생겨요
-  document.addEventListener("drop", async (e) => {
-    if (e.target.closest && e.target.closest(".bubble")) return;
+  async function addToDesktop(e) {
     const fs_ = [...(e.dataTransfer && e.dataTransfer.files || [])];
     if (!fs_.length) return;
     if (!api || !api.desktopAdd) return toast("윈도우 앱에서는 끌어 놓으면 바탕화면에 생겨요");
     const n = await api.desktopAdd(fs_.map((f) => api.pathOf(f)).filter(Boolean));
-    if (n) toast(`바탕화면에 ${n}개 놓았어요`);
-  });
+    toast(n ? `바탕화면에 ${n}개 놓았어요` : "이미 바탕화면에 있어요");
+    setTimeout(loadDesktop, 700);
+  }
+  document.addEventListener("drop", (e) => { if (e.target.closest && e.target.closest(".bubble")) return; e.preventDefault(); addToDesktop(e); });
+
+  // ── 바탕화면 보관함 (아래 줄 '바탕화면' 방울) ──
+  let deskPanelFor = -1;
+  function toggleDeskPanel(i, forceOpen) {
+    const old = $("deskpanel");
+    if (old && !forceOpen) { closeDeskPanel(); return; }
+    if (old) old.remove();
+    deskPanelFor = i;
+    const p = document.createElement("div"); p.id = "deskpanel";
+    p.innerHTML = `<div class="dph"><b>바탕화면</b><span class="cnt"></span><button type="button" class="folder">폴더 열기</button><button type="button" class="x" aria-label="닫기">×</button></div><div class="dpg"></div><p class="dpn">파일 · 폴더 · 프로그램을 이 칸이나 ‘바탕화면’ 방울에 끌어 놓으면 바탕화면에 생겨요</p>`;
+    p.querySelector(".x").addEventListener("click", closeDeskPanel);
+    p.querySelector(".folder").addEventListener("click", () => api && api.desktopFolder && api.desktopFolder());
+    p.addEventListener("dragover", (e) => { e.preventDefault(); p.classList.add("drop"); });
+    p.addEventListener("dragleave", () => p.classList.remove("drop"));
+    p.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); p.classList.remove("drop"); addToDesktop(e); });
+    $("stage").appendChild(p);
+    // 방울 바로 위에
+    const b = document.querySelector(`.bubble[data-i="${i}"]`) || $("deskMore");
+    const bx = b ? parseFloat(b.style.left) + S.dock.size / 2 : 960;
+    const W = 600;
+    Object.assign(p.style, { left: Math.max(20, Math.min(1900 - W, bx - W / 2)) + "px", width: W + "px", bottom: 1080 - (S.dock.cy - S.dock.size / 2) + 26 + "px" });
+    fillDeskPanel(); loadDesktop();
+  }
+  function closeDeskPanel() { const p = $("deskpanel"); if (p) p.remove(); deskPanelFor = -1; }
+  function fillDeskPanel() {
+    const p = $("deskpanel"); if (!p) return;
+    const g = p.querySelector(".dpg"); g.innerHTML = "";
+    p.querySelector(".cnt").textContent = deskFiles.length ? `${deskFiles.length}개` : "";
+    if (!api) { g.innerHTML = '<div class="empty">윈도우 앱에서는 바탕화면의 파일 · 폴더가 여기에 모두 보여요</div>'; return; }
+    if (!deskFiles.length) { g.innerHTML = '<div class="empty">바탕화면이 비어 있어요</div>'; return; }
+    for (const f of deskFiles) {
+      const el = document.createElement("div"); el.className = "dpi"; el.title = f.name;
+      const im = new Image(); im.draggable = false; im.alt = "";
+      if (f.cute) im.src = iconUrl(f.cute + ".png"); else if (f.icon) { im.src = f.icon; im.className = "sys"; } else im.src = iconUrl(f.isDir ? "folder.png" : "note.png");
+      const lab = document.createElement("span"); lab.textContent = f.name;
+      el.append(im, lab);
+      el.addEventListener("click", () => openFile(f));
+      el.addEventListener("contextmenu", (e) => { e.preventDefault(); e.stopPropagation(); fileMenu(e, f); });
+      g.appendChild(el);
+    }
+  }
+  document.addEventListener("pointerdown", (e) => {
+    const p = $("deskpanel"); if (!p) return;
+    if (p.contains(e.target) || e.target.closest(".bubble") || e.target.closest("#menu") || e.target.closest(".dicon")) return;
+    closeDeskPanel();
+  }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDeskPanel(); });
   function showTip(b) {
     const D = S.dock;
     tip.textContent = b.dataset.name;
@@ -689,6 +738,7 @@
 
   async function launch(i) {
     const a = store.apps[i]; if (!a) return;
+    if (a.special === "desktop") return toggleDeskPanel(i);
     if (!a.target) return pickFor(i, "file");
     if (!api) return toast(`‘${a.name}’ 열기 — 윈도우 앱에서는 바로 실행돼요`);
     const r = await api.launch(a.target);
@@ -736,6 +786,16 @@
       const d = document.createElement("div"); d.textContent = label;
       d.addEventListener("click", () => { closeMenu(); fn(); }); menu.appendChild(d);
     };
+    if (store.apps[i] && store.apps[i].special === "desktop") {
+      add("바탕화면 열기", () => toggleDeskPanel(i, true));
+      add("바탕화면 폴더 열기 (탐색기)", () => api && api.desktopFolder && api.desktopFolder());
+      add("이름 바꾸기", () => rename(i, e.clientX, e.clientY));
+      menu.classList.add("on");
+      const r0 = menu.getBoundingClientRect();
+      menu.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r0.width - 8)) + "px";
+      menu.style.top = Math.max(8, e.clientY - r0.height - 8) + "px";
+      return;
+    }
     add("프로그램 연결하기…", () => pickFor(i, "file"));
     add("폴더 연결하기…", () => pickFor(i, "folder"));
     add("이름 바꾸기", () => rename(i, e.clientX, e.clientY));
@@ -778,7 +838,7 @@
     edit = !!on;
     document.body.classList.toggle("edit", edit);
     $("drawer").setAttribute("aria-hidden", String(!edit));
-    hideTip(); closeMenu(); closeDesigns();
+    hideTip(); closeMenu(); closeDesigns(); closeDeskPanel();
     if (edit) requestAnimationFrame(updArrows);
     if (!edit) save();
   }

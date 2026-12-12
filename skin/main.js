@@ -6,7 +6,7 @@ const { spawn } = require("child_process");
 
 app.setPath("userData", path.join(app.getPath("appData"), "바탕화면메이트"));
 // ── 한 번에 하나만 켜기 · 새 버전을 실행하면 예전 버전을 끄고 바꾸기 ──
-const BUILD = "2026-12-12-school-5";             // 새로 내보낼 때마다 바꿔요
+const BUILD = "2026-12-12-school-6";             // 새로 내보낼 때마다 바꿔요
 const runPath = () => path.join(app.getPath("userData"), "running.json");
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function stopOtherCopies(pid) {
@@ -240,6 +240,7 @@ async function listDesktop() {
 }
 ipcMain.handle("desktop:list", () => listDesktop());
 ipcMain.handle("desktop:open", async (_e, p) => { const err = await shell.openPath(String(p || "")); return err ? { error: err } : { ok: true }; });
+ipcMain.handle("desktop:folder", async () => { const d = desktopDirs()[0]; if (d) await shell.openPath(d); return true; });
 ipcMain.handle("desktop:reveal", (_e, p) => { shell.showItemInFolder(String(p || "")); return true; });
 // 탐색기에서 스킨 위로 끌어 놓은 것 → 바탕화면에 바로가기 만들기
 ipcMain.handle("desktop:add", (_e, paths) => {

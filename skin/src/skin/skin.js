@@ -122,6 +122,8 @@ window.SKIN = {
     { name: "다운로드", icon: "download.png", target: ["shell:Downloads", "%USERPROFILE%\\Downloads"] },
     { name: "설정", icon: "gear.png", target: "ms-settings:" },
     { name: "휴지통", icon: "trash.png", target: "shell:RecycleBinFolder" },
+    // 바탕화면 보관함: 누르면 바탕화면의 모든 파일·폴더가 보이고, 파일·폴더를 끌어 놓으면 바탕화면에 생겨요
+    { name: "바탕화면", icon: "kitty.png", special: "desktop" },
   ],
 
   // 꾸미기 소품 (w·h: 그림 크기, wall: 벽에 거는 것, floor: 바닥에 까는 것, glow: 밤에 켜지는 불빛)
