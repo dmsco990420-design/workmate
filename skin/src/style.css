@@ -312,3 +312,21 @@ body.vonly #thumbs { justify-content: center; gap: 22px; }
 #accum .clip { position: absolute; overflow: hidden; }
 #accum .clip img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform: translateY(calc((1 - var(--snow, 0)) * 100%)); }
 #accum .pathsnow { position: absolute; opacity: calc(var(--snow, 0) * var(--pmax, .6)); }
+
+/* 바탕화면 아이콘 (윈도우 바탕화면의 파일·폴더 · 아이콘 모양 '바탕화면') */
+#deskgrid { position: absolute; z-index: 3250; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.dicon { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 5px; border-radius: 14px;
+  pointer-events: auto; cursor: pointer; box-sizing: border-box; }
+.dicon img { width: 60px; height: 60px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(150, 90, 100, .22)); pointer-events: none; }
+.dicon img.sys { width: 44px; height: 44px; margin: 8px; border-radius: 8px; }
+.dicon span { max-width: 96px; font-size: 16px; line-height: 1.18; color: #8a4f5b; text-align: center; word-break: keep-all; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 6px rgba(255, 255, 255, .95); }
+.dicon:hover { background: rgba(255, 255, 255, .32); }
+.dicon.sel { background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 2px rgba(236, 152, 170, .55); }
+body.edit #deskgrid { opacity: .4; }
+body.edit #deskgrid .dicon { pointer-events: none; }
+.optgroup { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 8px; margin-left: 10px; padding-left: 22px; border-left: 2px dashed #f3cfd8; }
+.optgroup b { font-size: 17px; color: #b8677a; font-weight: 400; }
+.optgroup .opt { border: 0; border-radius: 999px; padding: 7px 18px; font: inherit; font-size: 17px; background: #fbe3e8; color: #b8677a; cursor: pointer; }
+.optgroup .opt.on { background: #ec98aa; color: #fff; }

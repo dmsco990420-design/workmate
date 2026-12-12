@@ -8,5 +8,9 @@ contextBridge.exposeInMainWorld("desk", {
   pathOf: (file) => { try { return webUtils.getPathForFile(file); } catch { return ""; } },
   keyboard: (on) => ipcRenderer.invoke("keyboard", !!on),
   copy: (text) => ipcRenderer.invoke("copy", text),
-  on: (ch, cb) => { if (["edit", "reset"].includes(ch)) ipcRenderer.on(ch, () => cb()); },
+  desktopList: () => ipcRenderer.invoke("desktop:list"),
+  desktopOpen: (p) => ipcRenderer.invoke("desktop:open", p),
+  desktopReveal: (p) => ipcRenderer.invoke("desktop:reveal", p),
+  desktopAdd: (paths) => ipcRenderer.invoke("desktop:add", paths),
+  on: (ch, cb) => { if (["edit", "reset", "iconmode", "desktop-changed"].includes(ch)) ipcRenderer.on(ch, () => cb()); },
 });

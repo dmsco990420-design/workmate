@@ -79,7 +79,7 @@ window.SKIN = {
   clockDesigns: [],
 
   // 메모 칸: 줄에 맞춰 할 일 4줄 — 지울 수 없고 옮기기·크기·디자인만
-  memo: { x: 255, y: 520, s: 0.92, design: "board", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
+  memo: { x: 1690, y: 520, s: 0.92, design: "board", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
   // 메모지 디자인 (area: 글씨 칸, rowH: 줄 간격)
   memoDesigns: [
         { id: "board", name: "01", src: "memos/mboard.png", w: 310, h: 268.6, area: { x: 27.6, y: 53.4, w: 254.8, h: 174.8 }, rowH: 34.4, titleH: 37.3 },
@@ -98,22 +98,28 @@ window.SKIN = {
 
   // 기본 비눗방울 (윈도우 앱에서 오른쪽 클릭 → 다른 프로그램으로 바꿀 수 있어요)
   //  target을 [ ] 안에 여러 개 적으면 앞에서부터 컴퓨터에 있는 걸 찾아서 열어요.
-  appsVersion: 3,
+  // 바탕화면 아이콘 자리 (왼쪽 위부터 3칸씩)
+  deskGrid: { x: 30, y: 30, cw: 100, ch: 108, cols: 3, rows: 8 },
+  appsVersion: 4,
   apps: [
     { name: "내 폴더", icon: "folder.png", target: "%USERPROFILE%" },
     { name: "인터넷", icon: "globe.png", target: [
         "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe",
         "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe",
         "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe",
+        "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe",
+        "%ProgramFiles%\\Naver\\Naver Whale\\Application\\whale.exe",
+        "find:chrome|whale|웨일|edge|firefox",
         "https://www.google.com" ] },
     { name: "카카오톡", icon: "chat.png", target: [
         "%ProgramFiles(x86)%\\Kakao\\KakaoTalk\\KakaoTalk.exe",
         "%ProgramFiles%\\Kakao\\KakaoTalk\\KakaoTalk.exe",
-        "%LOCALAPPDATA%\\Kakao\\KakaoTalk\\KakaoTalk.exe" ] },
+        "%LOCALAPPDATA%\\Kakao\\KakaoTalk\\KakaoTalk.exe",
+        "find:카카오톡|kakaotalk" ] },
     { name: "메모장", icon: "note.png", target: "notepad.exe" },
     { name: "계산기", icon: "calc.png", target: "calc.exe" },
     { name: "사진", icon: "photo.png", target: "%USERPROFILE%\\Pictures" },
-    { name: "다운로드", icon: "download.png", target: "%USERPROFILE%\\Downloads" },
+    { name: "다운로드", icon: "download.png", target: ["shell:Downloads", "%USERPROFILE%\\Downloads"] },
     { name: "설정", icon: "gear.png", target: "ms-settings:" },
     { name: "휴지통", icon: "trash.png", target: "shell:RecycleBinFolder" },
   ],
@@ -149,6 +155,6 @@ window.SKIN = {
   drop: { floor: 900, wall: 330, stand: 880, x0: 700, x1: 1300, upX: 1730, upY: 840 },
 
   // 처음 배치 (직접 맞춘 구도) — 꾸미기에서 옮긴 뒤 "배치 복사"로 다시 바꿀 수 있어요
-  layoutVersion: 15,
+  layoutVersion: 16,
   layout: [],
 };

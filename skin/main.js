@@ -6,7 +6,7 @@ const { spawn } = require("child_process");
 
 app.setPath("userData", path.join(app.getPath("appData"), "바탕화면메이트"));
 // ── 한 번에 하나만 켜기 · 새 버전을 실행하면 예전 버전을 끄고 바꾸기 ──
-const BUILD = "2026-12-12-school-4";             // 새로 내보낼 때마다 바꿔요
+const BUILD = "2026-12-12-school-5";             // 새로 내보낼 때마다 바꿔요
 const runPath = () => path.join(app.getPath("userData"), "running.json");
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function stopOtherCopies(pid) {
@@ -157,6 +157,11 @@ async function openOne(raw) {
   if (/^[a-z][a-z0-9+.-]*:(?![\\/])/i.test(t)) {             // ms-settings:, shell:RecycleBinFolder 같은 주소
     spawn("explorer.exe", [t], { detached: true, stdio: "ignore" }).unref(); return { ok: true };
   }
+  if (/^find:/i.test(t)) {                                    // 시작 메뉴 · 바탕화면 바로가기에서 이름으로 찾기
+    const re = new RegExp(t.slice(5), "i"), hit = findShortcut(re);
+    if (!hit) return { error: "찾을 수 없음", missing: true };
+    const err = await shell.openPath(hit); return err ? { error: err } : { ok: true };
+  }
   let p = t;
   if (!/[\\/]/.test(p)) {                                     // notepad.exe처럼 이름만 있으면 시스템 폴더에서 찾기
     const sys = path.join(process.env.SystemRoot || "C:\\Windows", "System32", p);
@@ -166,6 +171,104 @@ async function openOne(raw) {
   const err = await shell.openPath(p);
   return err ? { error: err } : { ok: true };
 }
+// 시작 메뉴·바탕화면의 바로가기(.lnk)에서 이름이 맞는 것 찾기 (2단계 폴더까지)
+function findShortcut(re) {
+  const roots = [path.join(process.env.ProgramData || "C:\\ProgramData", "Microsoft", "Windows", "Start Menu", "Programs"),
+    path.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs"), ...desktopDirs()];
+  const walk = (dir, depth) => {
+    let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; }
+    for (const d of list) if (d.isFile() && /\.lnk$/i.test(d.name) && re.test(d.name) && !/uninstall|제거/i.test(d.name)) return path.join(dir, d.name);
+    if (depth > 0) for (const d of list) if (d.isDirectory()) { const r = walk(path.join(dir, d.name), depth - 1); if (r) return r; }
+    return null;
+  };
+  for (const r of roots) { const hit = walk(r, 2); if (hit) return hit; }
+  return null;
+}
+
+// ── 바탕화면에 있는 파일·폴더·바로가기를 스킨 위에 보여 주기 ──
+function desktopDirs() {
+  const out = [];
+  try { out.push(app.getPath("desktop")); } catch {}
+  const pub = path.join(process.env.PUBLIC || "C:\\Users\\Public", "Desktop");
+  if (fs.existsSync(pub)) out.push(pub);
+  return [...new Set(out)];
+}
+// 만들어 둔 귀여운 아이콘과 이름·종류가 맞으면 자동으로 그 아이콘을 써요
+const CUTE = [
+  [/recycle|휴지통/i, "trash"], [/kakao|카카오/i, "chat"], [/discord|slack|telegram|\bline\b|라인|teams|zoom|whatsapp|messenger|메신저/i, "chat2"],
+  [/chrome|msedge|\bedge\b|whale|웨일|firefox|opera|brave|크롬|엣지|iexplore|인터넷/i, "globe"],
+  [/calc|계산기/i, "calc"], [/camera|카메라/i, "camera"], [/mail|outlook|메일|gmail|thunderbird/i, "mail"],
+  [/\bmaps?\b|지도/i, "map"], [/clock|alarm|알람|시계|timer|타이머/i, "clock"], [/phone|전화|휴대폰/i, "phone"],
+  [/setting|설정|control panel|제어판/i, "gear"], [/photo|사진|포토|gallery|갤러리|그림/i, "photo"],
+  [/notepad|메모장|word|hwp|한글|한컴|notion|노션|onenote|sticky|메모/i, "note"],
+  [/download|다운로드|setup|install|설치/i, "download"], [/store|스토어|steam|game|게임|shop|쇼핑/i, "bag"],
+];
+function cuteFor(name, target, isDir) {
+  const ext = path.extname(target || name).toLowerCase(), key = `${name} ${path.basename(target || "")}`;
+  if (isDir) return /download|다운로드/i.test(name) ? "download" : /photo|picture|사진|그림/i.test(name) ? "photo" : "folder";
+  for (const [re, ic] of CUTE) if (re.test(key)) return ic;
+  if ([".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".heic", ".tif", ".tiff"].includes(ext)) return "photo";
+  if ([".txt", ".md", ".doc", ".docx", ".hwp", ".hwpx", ".rtf", ".pdf", ".ppt", ".pptx", ".xls", ".xlsx"].includes(ext)) return "note";
+  if ([".zip", ".7z", ".rar", ".alz", ".egg", ".msi"].includes(ext)) return "download";
+  if (ext === ".url") return "globe2";
+  return null;
+}
+async function iconData(p) {
+  try { const img = await app.getFileIcon(p, { size: "large" }); if (!img.isEmpty()) return img.toDataURL(); } catch {}
+  return null;
+}
+async function listDesktop() {
+  const items = [], seen = new Set();
+  for (const dir of desktopDirs()) {
+    let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    for (const d of list) {
+      const n = d.name;
+      if (/^desktop\.ini$|^thumbs\.db$|^~\$|^\./i.test(n)) continue;
+      const full = path.join(dir, n), isDir = d.isDirectory();
+      const ext = path.extname(n).toLowerCase();
+      const name = (ext === ".lnk" || ext === ".url") ? path.basename(n, ext) : n;
+      if (seen.has(name.toLowerCase())) continue; seen.add(name.toLowerCase());
+      let target = "";
+      if (ext === ".lnk") { try { target = shell.readShortcutLink(full).target || ""; } catch {} }
+      let tIsDir = isDir; if (target) { try { tIsDir = fs.statSync(target).isDirectory(); } catch {} }
+      const cute = cuteFor(name, target || full, tIsDir);
+      items.push({ path: full, name, isDir: tIsDir, cute, icon: cute ? null : await iconData(full) });
+    }
+  }
+  items.sort((a, b) => (b.isDir - a.isDir) || a.name.localeCompare(b.name, "ko"));
+  return items;
+}
+ipcMain.handle("desktop:list", () => listDesktop());
+ipcMain.handle("desktop:open", async (_e, p) => { const err = await shell.openPath(String(p || "")); return err ? { error: err } : { ok: true }; });
+ipcMain.handle("desktop:reveal", (_e, p) => { shell.showItemInFolder(String(p || "")); return true; });
+// 탐색기에서 스킨 위로 끌어 놓은 것 → 바탕화면에 바로가기 만들기
+ipcMain.handle("desktop:add", (_e, paths) => {
+  let n = 0; const dest = desktopDirs()[0]; if (!dest) return 0;
+  for (const p of paths || []) {
+    try {
+      if (!p || !fs.existsSync(p) || path.dirname(p) === dest) continue;
+      const ext = path.extname(p).toLowerCase(), base = path.basename(p, ext === ".lnk" ? ext : "");
+      if (ext === ".lnk" || ext === ".url") fs.copyFileSync(p, path.join(dest, path.basename(p)));
+      else shell.writeShortcutLink(path.join(dest, base + ".lnk"), "create", { target: p });
+      n++;
+    } catch {}
+  }
+  return n;
+});
+let deskWatchers = [], deskTimer = null;
+function watchDesktop() {
+  for (const w of deskWatchers) try { w.close(); } catch {}
+  deskWatchers = [];
+  for (const dir of desktopDirs()) {
+    try {
+      deskWatchers.push(fs.watch(dir, () => {
+        clearTimeout(deskTimer);
+        deskTimer = setTimeout(() => { if (alive()) win.webContents.send("desktop-changed"); }, 600);
+      }));
+    } catch {}
+  }
+}
+
 ipcMain.handle("launch", async (_e, target) => {
   let last = { error: "없음" };
   for (const t of Array.isArray(target) ? target : [target]) {
@@ -185,7 +288,9 @@ async function describe(p) {
   }
   let icon = null;
   try { const img = await app.getFileIcon(iconPath, { size: "large" }); if (!img.isEmpty()) icon = img.toDataURL(); } catch {}
-  return { target: p, name: name.slice(0, 12), icon };
+  let isDir = false; try { isDir = fs.statSync(p).isDirectory(); } catch {}
+  let tgt = p; if (ext === ".lnk") { try { tgt = shell.readShortcutLink(p).target || p; } catch {} }
+  return { target: p, name: name.slice(0, 12), icon, cute: cuteFor(name, tgt, isDir) };
 }
 ipcMain.handle("describe", (_e, p) => describe(p));
 ipcMain.handle("pick", async (_e, kind) => {
@@ -224,7 +329,8 @@ function buildTray() {
   if (!tray) { tray = new Tray(icon); tray.setToolTip("바탕화면메이트"); tray.on("double-click", () => setHidden(!cfg.hidden)); }
   const send = (ch) => { if (alive()) { if (cfg.hidden) setHidden(false); win.webContents.send(ch); } };
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: "꾸미기", click: () => send("edit") },
+    { label: "꾸미기 · 설정", click: () => send("edit") },
+    { label: "아이콘 모양 바꾸기 (아래 줄 ↔ 바탕화면)", click: () => send("iconmode") },
     { label: cfg.hidden ? "스킨 보이기" : "스킨 잠깐 숨기기", click: () => setHidden(!cfg.hidden) },
     { type: "separator" },
     { label: "컴퓨터 켤 때 자동 실행", type: "checkbox", checked: !!cfg.autoStart, click: (m) => { cfg.autoStart = m.checked; saveCfg(); applyAutoStart(); } },
@@ -239,6 +345,6 @@ app.on("second-instance", (_e, _argv, _cwd, data) => {
   setHidden(false);
 });
 app.whenReady().then(() => {
-  create(); buildTray(); applyAutoStart();
+  create(); buildTray(); applyAutoStart(); watchDesktop();
 });
 app.on("window-all-closed", () => app.quit());

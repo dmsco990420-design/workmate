@@ -563,6 +563,9 @@
   const dock = $("dock"), tip = $("tip");
   function renderDock() {
     dock.innerHTML = "";
+    renderDeskGrid();
+    if (iconMode() === "desk") { dock.style.display = "none"; return; }
+    dock.style.display = "";
     const D = S.dock, list = [...store.apps.map((a, i) => ({ a, i })), { more: true }];
     const total = list.length * D.size + (list.length - 1) * D.gap;
     let x = D.cx - total / 2;
@@ -607,6 +610,73 @@
       x += D.size + D.gap;
     });
   }
+  // ── 바탕화면 아이콘: 윈도우 바탕화면의 파일·폴더 (+ 아이콘 모양이 '바탕화면'이면 앱 아이콘도) ──
+  let deskFiles = [];
+  function iconMode() { return store.iconMode === "desk" ? "desk" : "dock"; }
+  async function loadDesktop() {
+    if (!api || !api.desktopList) return;
+    try { deskFiles = (await api.desktopList()) || []; } catch { deskFiles = []; }
+    renderDeskGrid();
+  }
+  function setIconMode(m) {
+    store.iconMode = m; save(); renderDock(); renderThumbs();
+    toast(m === "desk" ? "아이콘을 바탕화면에 놓았어요 (두 번 누르면 열려요)" : "아이콘을 아래 줄로 옮겼어요");
+  }
+  const iconUrl = (n) => BASE + "icons/" + (/\./.test(n) ? n : n + ".svg");
+  function renderDeskGrid() {
+    let g = $("deskgrid");
+    if (!g) { g = document.createElement("div"); g.id = "deskgrid"; $("dock").before(g); }
+    g.innerHTML = "";
+    const G = S.deskGrid || { x: 30, y: 30, cw: 100, ch: 108, cols: 3, rows: 8 };
+    const list = [];
+    if (iconMode() === "desk") { store.apps.forEach((a, i) => list.push({ app: a, i })); list.push({ more: true }); }
+    for (const f of deskFiles) list.push({ file: f });
+    const per = G.cols * G.rows;
+    list.forEach((o, k) => {
+      const blk = Math.floor(k / per), kk = k % per;
+      const el = document.createElement("div"); el.className = "dicon";
+      Object.assign(el.style, { left: G.x + (blk * G.cols + (kk % G.cols)) * G.cw + "px", top: G.y + Math.floor(kk / G.cols) * G.ch + "px", width: G.cw + "px" });
+      const im = new Image(); im.draggable = false; im.alt = "";
+      let name;
+      if (o.more) { im.src = iconUrl(S.dock.more || "bag.png"); name = "꾸미기"; el.id = "deskMore"; }
+      else if (o.app) { const a = o.app; if (a.img) { im.src = a.img; im.className = "sys"; } else im.src = iconUrl(a.icon || "add"); name = a.name || "비어 있음"; }
+      else { const f = o.file; if (f.cute) im.src = iconUrl(f.cute + ".png"); else if (f.icon) { im.src = f.icon; im.className = "sys"; } else im.src = iconUrl(f.isDir ? "folder.png" : "note.png"); name = f.name; }
+      const lab = document.createElement("span"); lab.textContent = name; el.title = name;
+      el.append(im, lab);
+      el.addEventListener("click", () => {
+        g.querySelectorAll(".dicon.sel").forEach((x) => x.classList.remove("sel")); el.classList.add("sel");
+        if (!store.dblHint) { store.dblHint = true; save(); toast("바탕화면 아이콘은 두 번 누르면 열려요"); }
+      });
+      el.addEventListener("dblclick", () => { if (o.more) setEdit(true); else if (o.app) launch(o.i); else openFile(o.file); });
+      el.addEventListener("contextmenu", (e) => { e.preventDefault(); e.stopPropagation(); if (o.app) openMenu(e, o.i); else if (o.file) fileMenu(e, o.file); });
+      g.appendChild(el);
+    });
+  }
+  async function openFile(f) {
+    if (!api) return;
+    const r = await api.desktopOpen(f.path);
+    if (r && r.error) toast(`‘${f.name}’을(를) 열지 못했어요`);
+  }
+  function fileMenu(e, f) {
+    menu.innerHTML = "";
+    const add = (label, fn) => { const d = document.createElement("div"); d.textContent = label; d.addEventListener("click", () => { closeMenu(); fn(); }); menu.appendChild(d); };
+    add("열기", () => openFile(f));
+    add("파일 위치 열기", () => api && api.desktopReveal(f.path));
+    menu.classList.add("on");
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r.width - 8)) + "px";
+    menu.style.top = Math.max(8, Math.min(e.clientY, innerHeight - r.height - 8)) + "px";
+  }
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".dicon")) document.querySelectorAll(".dicon.sel").forEach((x) => x.classList.remove("sel")); }, true);
+  // 탐색기에서 파일·폴더·프로그램을 스킨 위에 끌어 놓으면 바탕화면에 바로가기가 생겨요
+  document.addEventListener("drop", async (e) => {
+    if (e.target.closest && e.target.closest(".bubble")) return;
+    const fs_ = [...(e.dataTransfer && e.dataTransfer.files || [])];
+    if (!fs_.length) return;
+    if (!api || !api.desktopAdd) return toast("윈도우 앱에서는 끌어 놓으면 바탕화면에 생겨요");
+    const n = await api.desktopAdd(fs_.map((f) => api.pathOf(f)).filter(Boolean));
+    if (n) toast(`바탕화면에 ${n}개 놓았어요`);
+  });
   function showTip(b) {
     const D = S.dock;
     tip.textContent = b.dataset.name;
@@ -631,7 +701,8 @@
   }
   function setApp(i, r) {
     const a = store.apps[i];
-    a.target = r.target; a.name = r.name; a.img = r.icon || null;
+    a.target = r.target; a.name = r.name;
+    if (r.cute) { a.icon = r.cute + ".png"; a.img = null; } else a.img = r.icon || null;   // 만들어 둔 아이콘과 맞으면 그 아이콘으로
     save(); renderDock(); toast(`‘${r.name}’ 연결했어요`);
   }
 
@@ -701,7 +772,7 @@
   let edit = false;
   if (S.versionOnly) {
     document.body.classList.add("vonly");
-    const hint = document.querySelector("#drawer .dhead .hint"); if (hint) hint.textContent = "배경을 골라요 (일반 · 겨울)";
+    const hint = document.querySelector("#drawer .dhead .hint"); if (hint) hint.textContent = "배경과 아이콘 모양을 골라요";
   }
   function setEdit(on) {
     edit = !!on;
@@ -771,6 +842,13 @@
         c.append(img, sp); c.addEventListener("click", () => applyVersion(v.id));
         t.appendChild(c);
       }
+      const og = document.createElement("div"); og.className = "optgroup";
+      const ob = document.createElement("b"); ob.textContent = "아이콘 모양"; og.appendChild(ob);
+      for (const [id, label] of [["dock", "아래 줄"], ["desk", "바탕화면"]]) {
+        const bt = document.createElement("button"); bt.type = "button"; bt.className = "opt" + (iconMode() === id ? " on" : ""); bt.dataset.m = id; bt.textContent = label;
+        bt.addEventListener("click", () => setIconMode(id)); og.appendChild(bt);
+      }
+      t.appendChild(og);
       return;
     }
     const up = document.createElement("div"); up.className = "thumb upload"; up.id = "btnUpload";
@@ -1100,6 +1178,9 @@
   document.addEventListener("drop", (e) => e.preventDefault());
   if (api) {
     api.on("edit", () => setEdit(true));
+    api.on("iconmode", () => setIconMode(iconMode() === "desk" ? "dock" : "desk"));
+    api.on("desktop-changed", () => loadDesktop());
+    loadDesktop();
     api.on("reset", () => { store.items = defaultItems(); store.widgets = defaultWidgets(); renderWidgets(); store.apps = S.apps.map((a) => ({ ...a })); save(); renderItems(); renderDock(); toast("처음 상태로 돌려놨어요"); });
   }
   // 미리보기(웹)에서만: 시간 바꿔 보기
