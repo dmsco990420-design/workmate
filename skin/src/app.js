@@ -55,6 +55,13 @@
     for (const b of S.backdrop || []) {
       const im = new Image(); im.src = BASE + b.src; im.alt = ""; im.draggable = false; im.className = "backdrop";
       box(im, b); im.style.zIndex = 3; after.after(im); after = im;
+      if (b.anim) {   // 살랑살랑(sway) · 통통(hop)
+        im.classList.add("anim-" + b.anim);
+        im.style.transformOrigin = `${b.ox ?? 50}% ${b.oy ?? 100}%`;
+        if (b.amp != null) im.style.setProperty("--amp", b.amp + "deg");
+        im.style.animationDuration = (b.dur || 4) + "s";
+        im.style.animationDelay = (b.delay || 0) + "s";
+      }
     }
     // 바닥 햇빛
     const sl = $("sunlight");
@@ -1009,7 +1016,6 @@
 
   // ── 시작 ──
   fit(); buildStatic(); renderItems(); renderWidgets(); renderDock(); renderThumbs(); tick();
-  setTimeout(() => $("sky").classList.add("glide"), 600);   // 처음 자리 잡은 뒤부터 해·달이 부드럽게 움직이게
   setInterval(tick, 250);          // 초가 바뀌는 순간을 놓치지 않게 자주 확인 (바뀔 때만 다시 그림)
   document.addEventListener("pointerdown", (e) => {
     if (!menu.contains(e.target)) closeMenu();

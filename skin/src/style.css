@@ -13,7 +13,7 @@ img { -webkit-user-drag: none; }
 
 /* ── 창밖 하늘 ── */
 #sky { overflow: hidden; z-index: 1; background: linear-gradient(#b4d6ef, #f6e3ec); }
-#stars { inset: 0; position: absolute; opacity: 0; transition: opacity 2s; }
+#stars { inset: 0; position: absolute; opacity: 0; }
 #stars i { position: absolute; border-radius: 50%; background: #fff8e6; animation: twinkle 3.2s ease-in-out infinite; }
 @keyframes twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
 #sun, #moon { position: absolute; border-radius: 50%; }
@@ -40,9 +40,9 @@ img { -webkit-user-drag: none; }
 @keyframes fall { from { transform: translateY(0); } to { transform: translateY(var(--fall, 420px)); } }
 @keyframes sway { from { translate: -9px 0; } to { translate: 9px 0; } }
 
-#view { z-index: 2; transition: filter 2s; }
+#view { z-index: 2; }
 #bg { z-index: 3; left: 0; top: 0; width: 1920px; height: 1080px; }
-#sunlight { z-index: 4; pointer-events: none; mix-blend-mode: soft-light; transition: opacity 2s; }
+#sunlight { z-index: 4; pointer-events: none; mix-blend-mode: soft-light; }
 
 /* ── 꾸미기 소품 · 시계 · 메모 ── */
 #items { z-index: 5; left: 0; top: 0; width: 1920px; height: 1080px; }
@@ -94,7 +94,7 @@ body.edit #memo { pointer-events: none; }
 
 /* ── 밤 분위기 ── */
 #tint { z-index: 3000; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: multiply;
-  opacity: 0; transition: opacity 2s, background-color 2s; }
+  opacity: 0; }
 #glows { z-index: 3100; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: screen; }
 #glows i { position: absolute; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 210, 160, .7) 0%, rgba(255, 196, 150, .3) 35%, rgba(255, 190, 150, 0) 70%); }
@@ -220,7 +220,7 @@ body.edit #drawer.fold { transform: translate(-50%, 140px); }
 /* ── 창문 칸 (유리 모양대로 하늘이 보임) ── */
 .window .wsky { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#b4d6ef, #f6e3ec);
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.wstars { position: absolute; inset: 0; opacity: 0; transition: opacity 2s; }
+.wstars { position: absolute; inset: 0; opacity: 0; }
 .wstars i { position: absolute; border-radius: 50%; background: #fff8e6; animation: twinkle 3.2s ease-in-out infinite; }
 .wsun, .wmoon { position: absolute; border-radius: 50%; }
 .wsun { width: 40px; height: 40px; margin: -20px 0 0 -20px; background: #fff4da;
@@ -230,7 +230,7 @@ body.edit #drawer.fold { transform: translate(-50%, 140px); }
 .window .cloud { height: 18px; }
 .window .wc1 { width: 70px; top: 18%; animation-duration: 70s; animation-delay: -20s; }
 .window .wc2 { width: 50px; top: 34%; animation-duration: 95s; animation-delay: -60s; opacity: .8; }
-.whills { position: absolute; left: 0; bottom: 0; width: 100%; height: 34%; transition: filter 2s; }
+.whills { position: absolute; left: 0; bottom: 0; width: 100%; height: 34%; }
 .wsnow { position: absolute; inset: 0; pointer-events: none; }
 .wsnow i { position: absolute; top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(255, 255, 255, .8);
   animation-name: fall, sway; animation-timing-function: linear, ease-in-out;
@@ -279,13 +279,27 @@ button, input, textarea, select { font-family: inherit; font-synthesis: none; }
 #sun.pic img, #moon.pic img { width: 100%; height: 100%; display: block; }
 #sun.pic { filter: drop-shadow(0 0 18px rgba(255, 240, 190, .55)); }
 .picstar { position: absolute; animation: twinkle 3.2s ease-in-out infinite; }
-.piccloud { position: absolute; left: 0; animation: skydrift linear infinite; will-change: transform; transition: filter 2s; }
+.piccloud { position: absolute; left: 0; animation: skydrift linear infinite; will-change: transform; }
 .piccloud img { display: block; width: 100%; animation: cloudbob ease-in-out infinite alternate; }
 @keyframes cloudbob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
-/* 시간이 바뀔 때 해·달이 툭 튀지 않고 미끄러지듯 (처음 그릴 때는 바로 제자리) */
-#sky.glide #sun.pic, #sky.glide #moon.pic { transition: left 1.6s ease-out, top 1.6s ease-out, opacity 2s; }
 @keyframes skydrift { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
 .fixedw > img.face { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-#nightlights { position: absolute; z-index: 3050; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; opacity: 0; transition: opacity 2s; }
+#nightlights { position: absolute; z-index: 3050; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; opacity: 0; }
 #nightlights .nightlight { position: absolute; }
 .fixedw > .over { position: absolute; }
+
+/* 하늘·색은 시간과 한 몸으로 바로 바뀌어요 (따로 늦게 따라오는 전환 효과 없음) */
+/* 배경에서 떼어 낸 그림: 꽃·풀·나무는 살랑, 키티는 통통 */
+.backdrop.anim-sway { animation: sway ease-in-out infinite alternate; will-change: transform; }
+@keyframes sway { from { transform: rotate(calc(var(--amp) * -1)); } to { transform: rotate(var(--amp)); } }
+.backdrop.anim-hop { animation: hop linear infinite; will-change: transform; }
+@keyframes hop {
+  0%   { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  7%   { transform: translateY(0) scale(1.03, .965); animation-timing-function: ease-out; }
+  19%  { transform: translateY(-8px) scale(.985, 1.025); animation-timing-function: ease-in; }
+  30%  { transform: translateY(0) scale(1.025, .97); animation-timing-function: ease-out; }
+  37%  { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  45%  { transform: translateY(-4px) scale(.995, 1.01); animation-timing-function: ease-in; }
+  53%  { transform: translateY(0) scale(1.012, .988); animation-timing-function: ease-out; }
+  60%, 100% { transform: translateY(0) scale(1, 1); }
+}

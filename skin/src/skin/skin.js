@@ -9,7 +9,22 @@ window.SKIN = {
 
   // 학교 배경 (하늘 자리는 비어 있고, 그 뒤로 시간 따라 바뀌는 하늘이 보여요)
   background: "school.webp",
-  backdrop: [],
+  // 배경에서 떼어 낸 움직이는 그림 (ox·oy: 흔들리는 중심 %, amp: 흔들리는 각도, dur: 한 번 걸리는 초)
+  //  anim: "sway" = 살랑살랑, "hop" = 통통 튀기
+  backdrop: [
+    {src: "school/parts/kitty.png", x: 1190, y: 680, w: 110, h: 116, ox: 47.3, oy: 95.7, anim: "hop", dur: 2.8, delay: 0},
+    {src: "school/parts/tree.png", x: 1390, y: 532, w: 155, h: 171, ox: 49.7, oy: 97.7, anim: "sway", amp: 0.9, dur: 4.6, delay: -1.3},
+    {src: "school/parts/grass0.png", x: 88, y: 788, w: 27, h: 17, ox: 48.1, oy: 88.2, anim: "sway", amp: 4.0, dur: 3.2, delay: 0.0},
+    {src: "school/parts/flower1.png", x: 202, y: 818, w: 51, h: 53, ox: 58.8, oy: 96.2, anim: "sway", amp: 2.4, dur: 3.57, delay: 2.74},
+    {src: "school/parts/grass2.png", x: 394, y: 848, w: 31, h: 18, ox: 48.4, oy: 88.9, anim: "sway", amp: 4.0, dur: 3.94, delay: 2.28},
+    {src: "school/parts/flower3.png", x: 466, y: 759, w: 54, h: 66, ox: 50.0, oy: 97.0, anim: "sway", amp: 2.4, dur: 4.31, delay: 1.82},
+    {src: "school/parts/flower4.png", x: 548, y: 784, w: 54, h: 67, ox: 50.0, oy: 97.0, anim: "sway", amp: 2.4, dur: 3.28, delay: 3.24},
+    {src: "school/parts/flower5.png", x: 688, y: 776, w: 57, h: 43, ox: 47.4, oy: 95.3, anim: "sway", amp: 2.4, dur: 3.65, delay: 3.15},
+    {src: "school/parts/flower6.png", x: 1498, y: 828, w: 49, h: 53, ox: 51.0, oy: 96.2, anim: "sway", amp: 2.4, dur: 4.02, delay: 3.06},
+    {src: "school/parts/flower7.png", x: 1584, y: 810, w: 50, h: 56, ox: 52.0, oy: 96.4, anim: "sway", amp: 2.4, dur: 4.39, delay: 2.97},
+    {src: "school/parts/grass8.png", x: 1711, y: 877, w: 31, h: 17, ox: 48.4, oy: 88.2, anim: "sway", amp: 4.0, dur: 3.36, delay: 0.08},
+    {src: "school/parts/grass9.png", x: 1805, y: 801, w: 28, h: 17, ox: 46.4, oy: 88.2, anim: "sway", amp: 4.0, dur: 3.73, delay: 3.72},
+  ],
   view: null, sunlight: null, desk: null,
   // 하늘: 해·달은 그림으로, 구름은 천천히 흘러가요 (x0→x1: 뜨고 지는 자리, yHigh: 가장 높이 뜰 때)
   sky: {
