@@ -37,8 +37,8 @@ window.SKIN = {
   // 창문 칸: 지울 수 없고 옮기기·크기·디자인만 바꿔요 (꾸미기에서 더블클릭 → 디자인 고르기)
   //  w: 창문 너비(화면 기준), side: 선 두께를 맞춘 그림 (L/R), design: 처음 디자인 번호
   windows: [
-    { id: "winL", side: "L", w: 182, x: 945, y: 316, s: 1.061, design: "01", back: true, moon: true },
-    { id: "winR", side: "R", w: 209, x: 1350, y: 382, s: 1.12, design: "01", back: true, sun: true },
+    { id: "winL", side: "L", w: 182, x: 950, y: 525, s: 0.700, design: "01", back: true, moon: true },
+    { id: "winR", side: "R", w: 209, x: 1217, y: 568, s: 0.739, design: "01", back: true, sun: true },
   ],
   // 창문 디자인 10종 — windows/w번호_L.png · _R.png · _glass.png(하늘이 보일 유리 칸)
   windowDesigns: [
@@ -55,7 +55,7 @@ window.SKIN = {
   ],
 
   // 시계 칸: 그림 위에 실제 시간 바늘 — 지울 수 없고 옮기기·크기·디자인만
-  clock: { x: 1227, y: 835, s: 1, z: 1089, design: "06", analog: true, color: "#682A20", secColor: "#EE6C93" },
+  clock: { x: 1136, y: 867, s: 0.660, z: 1089, design: "06", analog: true, color: "#682A20", secColor: "#EE6C93" },
   // 시계 디자인 (cx·cy: 바늘 가운데, r: 눈금까지 거리, hour·minute·second: 바늘 길이)
   clockDesigns: [
     { id: "01", name: "키티 얼굴", src: "clocks/c01.png", w: 263.5, h: 220.5, cx: 131.3, cy: 81.4, r: 37.4, hour: 27.0, minute: 36.7, second: 37.4, hourW: 4.04, minW: 3.65, cap: 3.3, color: "#B04F4E" },
@@ -66,7 +66,7 @@ window.SKIN = {
   ],
 
   // 메모 칸: 줄에 맞춰 할 일 4줄 — 지울 수 없고 옮기기·크기·디자인만
-  memo: { x: 492, y: 271, s: 1.079, design: "board", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
+  memo: { x: 651, y: 495, s: 0.712, design: "board", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
   // 메모지 디자인 (area: 글씨 칸, rowH: 줄 간격)
   memoDesigns: [
     { id: "board", name: "01", src: "memos/mboard.png", w: 306.9, h: 232.2, area: { x: 21.9, y: 29.3, w: 266.8, h: 177.0 }, rowH: 34.2, titleH: 34.2 },
@@ -80,7 +80,7 @@ window.SKIN = {
   // 비눗방울 아이콘 줄 (가운데 x, 가운데 y, 크기, 간격, 뒤에 반투명 받침, 방울 색)
   //  icon: 방울 안 그림 크기(%), more: 꾸미기 방울 그림
   //  남는 아이콘(icons 폴더): clock·phone·camera·mail·map·kitty·chat2·globe2 — 위 apps의 icon 이름만 바꾸면 돼요
-  dock: { cx: 960, cy: 1000, size: 112, gap: 12, bar: true, barPad: 0.18, icon: 52, more: "bag.png",
+  dock: { cx: 960, cy: 1032, size: 70, gap: 8, bar: true, barPad: 0.18, icon: 52, more: "bag.png",
           tints: ["255,214,228", "246,163,193"] },     // 연한 핑크 · 조금 진한 핑크 번갈아
 
   // 기본 비눗방울 (윈도우 앱에서 오른쪽 클릭 → 다른 프로그램으로 바꿀 수 있어요)
@@ -107,24 +107,24 @@ window.SKIN = {
 
   // 꾸미기 소품 (w·h: 그림 크기, wall: 벽에 거는 것, floor: 바닥에 까는 것, glow: 밤에 켜지는 불빛)
   items: {
-    stairs3:       { name: "계단", src: "items/stairs3.png", w: 768, h: 553, s0: 1.027 },
-    tree3:         { name: "리본 트리", src: "items/tree3.png", w: 665, h: 844, glow: [[355, 75, 120]], s0: 0.791 },
-    fireplace2:    { name: "벽난로", src: "items/fireplace2.png", w: 318, h: 564, glow: [[152, 468, 160], [246, 238, 45]], s0: 1.277 },
-    sofa3:         { name: "키티 소파", src: "items/sofa3.png", w: 534, h: 341, s0: 0.903 },
-    rug3:          { name: "물방울 러그", src: "items/rug3.png", w: 646, h: 246, floor: true, s0: 0.87 },
-    kitty:         { name: "키티", src: "items/kitty.png", w: 384, h: 479, s0: 0.795 },
-    gift1:         { name: "선물 상자", src: "items/gift1.png", w: 260, h: 286, s0: 0.645 },
-    gift2:         { name: "큰 선물 상자", src: "items/gift2.png", w: 364, h: 384, s0: 0.46 },
-    tree2:         { name: "트리 (별 따로)", src: "items/tree2.png", w: 372, h: 430, s0: 0.8 },
-    star:          { name: "별", src: "items/star.png", w: 356, h: 343, wall: true, glow: [[178, 175, 170]], s0: 0.35 },
-    frame:         { name: "액자", src: "items/frame.png", w: 348, h: 327, wall: true, s0: 0.456 },
-    curtain:       { name: "커튼", src: "items/curtain.png", w: 179, h: 440, wall: true, s0: 0.666 },
-    sofa2:         { name: "빈 소파", src: "items/sofa2.png", w: 470, h: 313, s0: 0.8 },
-    table2:        { name: "테이블", src: "items/table2.png", w: 372, h: 167, s0: 0.7 },
-    rug2:          { name: "분홍 러그", src: "items/rug2.png", w: 489, h: 195, floor: true, s0: 1.0 },
-    stocking1:     { name: "양말", src: "items/stocking1.png", w: 253, h: 413, wall: true, s0: 0.35 },
-    stocking2:     { name: "양말 2", src: "items/stocking2.png", w: 238, h: 407, wall: true, s0: 0.35 },
-    tape:          { name: "마스킹테이프", src: "items/tape.png", w: 343, h: 154, wall: true, s0: 0.45 },
+    stairs3:       { name: "계단", src: "items/stairs3.png", w: 768, h: 553, s0: 0.678 },
+    tree3:         { name: "리본 트리", src: "items/tree3.png", w: 665, h: 844, glow: [[355, 75, 120]], s0: 0.522 },
+    fireplace2:    { name: "벽난로", src: "items/fireplace2.png", w: 318, h: 564, glow: [[152, 468, 160], [246, 238, 45]], s0: 0.843 },
+    sofa3:         { name: "키티 소파", src: "items/sofa3.png", w: 534, h: 341, s0: 0.596 },
+    rug3:          { name: "물방울 러그", src: "items/rug3.png", w: 646, h: 246, floor: true, s0: 0.574 },
+    kitty:         { name: "키티", src: "items/kitty.png", w: 384, h: 479, s0: 0.525 },
+    gift1:         { name: "선물 상자", src: "items/gift1.png", w: 260, h: 286, s0: 0.426 },
+    gift2:         { name: "큰 선물 상자", src: "items/gift2.png", w: 364, h: 384, s0: 0.304 },
+    tree2:         { name: "트리 (별 따로)", src: "items/tree2.png", w: 372, h: 430, s0: 0.528 },
+    star:          { name: "별", src: "items/star.png", w: 356, h: 343, wall: true, glow: [[178, 175, 170]], s0: 0.231 },
+    frame:         { name: "액자", src: "items/frame.png", w: 348, h: 327, wall: true, s0: 0.301 },
+    curtain:       { name: "커튼", src: "items/curtain.png", w: 179, h: 440, wall: true, s0: 0.440 },
+    sofa2:         { name: "빈 소파", src: "items/sofa2.png", w: 470, h: 313, s0: 0.528 },
+    table2:        { name: "테이블", src: "items/table2.png", w: 372, h: 167, s0: 0.462 },
+    rug2:          { name: "분홍 러그", src: "items/rug2.png", w: 489, h: 195, floor: true, s0: 0.660 },
+    stocking1:     { name: "양말", src: "items/stocking1.png", w: 253, h: 413, wall: true, s0: 0.231 },
+    stocking2:     { name: "양말 2", src: "items/stocking2.png", w: 238, h: 407, wall: true, s0: 0.231 },
+    tape:          { name: "마스킹테이프", src: "items/tape.png", w: 343, h: 154, wall: true, s0: 0.297 },
     tree:     { name: "작은 트리", src: "items/tree.svg", w: 230, h: 330, glow: [[115, 32, 60], [115, 190, 110]] },
     gift:     { name: "선물 상자", src: "items/gift.svg", w: 140, h: 140 },
     wreath:   { name: "리스", src: "items/wreath.svg", w: 160, h: 170, wall: true },
@@ -145,17 +145,17 @@ window.SKIN = {
   drop: { floor: 900, wall: 330, stand: 880, x0: 700, x1: 1300, upX: 1730, upY: 840 },
 
   // 처음 배치 (직접 맞춘 구도) — 꾸미기에서 옮긴 뒤 "배치 복사"로 다시 바꿀 수 있어요
-  layoutVersion: 12,
+  layoutVersion: 13,
   layout: [
-    { type: "rug3", x: 1234, y: 896, s: 0.87 },
-    { type: "frame", x: 113, y: 657, s: 0.456 },
-    { type: "tree3", x: 745, y: 813, s: 0.791, z: 1087 },
-    { type: "curtain", x: 1140, y: 326, s: 0.666 },
-    { type: "fireplace2", x: 1698, y: 756, s: 1.277 },
-    { type: "sofa3", x: 1242, y: 749, s: 0.903, z: 1088 },
-    { type: "gift1", x: 719, y: 916, s: 0.616, z: 1092 },
-    { type: "kitty", x: 452, y: 892, s: 0.795, z: 1090 },
-    { type: "gift1", x: 869, y: 891, s: 0.673, z: 1091 },
-    { type: "stairs3", x: 364, y: 732, s: 1.027 },
+    { type: "rug3", x: 1141, y: 908, s: 0.574 },
+    { type: "frame", x: 401, y: 750, s: 0.301 },
+    { type: "tree3", x: 818, y: 853, s: 0.522, z: 1087 },
+    { type: "curtain", x: 1079, y: 531, s: 0.440 },
+    { type: "fireplace2", x: 1447, y: 815, s: 0.843 },
+    { type: "sofa3", x: 1146, y: 811, s: 0.596, z: 1088 },
+    { type: "gift1", x: 801, y: 921, s: 0.407, z: 1092 },
+    { type: "kitty", x: 625, y: 905, s: 0.525, z: 1090 },
+    { type: "gift1", x: 900, y: 904, s: 0.444, z: 1091 },
+    { type: "stairs3", x: 567, y: 799, s: 0.678 },
   ],
 };

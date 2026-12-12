@@ -28,6 +28,11 @@ jobs:
           mkdir -p out && cp dist/*.exe out/
           npm i --no-save playwright-core@1.49.1 && node e2e.js || true
           cat out/test/log.txt || true
+      - name: 진짜 마우스로 눌러 보기
+        shell: bash
+        run: |
+          node e2e_os.js || true
+          cat out/test/os_log.txt || true
       - name: exe를 exe-skin 브랜치에 저장
         shell: bash
         run: |

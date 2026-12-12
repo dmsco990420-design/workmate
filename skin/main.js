@@ -46,12 +46,15 @@ function hwndOf(w) {
   const b = w.getNativeWindowHandle();
   return b.length >= 8 ? Number(b.readBigUInt64LE(0)) : b.readUInt32LE(0);
 }
+// 창 방식 (점검용으로 바꿔 볼 수 있게): noactivate = 눌러도 앞으로 안 나옴 / focus = 일반 창 / focus_owner = 일반 창 + 바탕화면 소속
+const MODE = process.env.DESK_MODE || "noactivate";
 function pinToDesktop() {
   if (!alive() || !loadWin32()) return;
   try {
     const h = hwndOf(win);
     const progman = W32.FindWindowW("Progman", null);
-    if (progman) { W32.SetWindowLongPtrW(h, -8 /* GWLP_HWNDPARENT */, progman); desk.owner = true; }
+    if (progman && MODE !== "focus") { W32.SetWindowLongPtrW(h, -8 /* GWLP_HWNDPARENT */, progman); desk.owner = true; }
+    desk.mode = MODE;
     pushBottom();
   } catch (e) { desk.error = String(e && e.message || e); }
 }
@@ -75,7 +78,7 @@ function create() {
   win = new BrowserWindow({
     x: wa.x, y: wa.y, width: wa.width, height: wa.height, show: false,
     frame: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
-    focusable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: false, backgroundColor: "#2b2520",
+    focusable: MODE === "noactivate" ? false : true, skipTaskbar: true, hasShadow: false, alwaysOnTop: false, backgroundColor: "#2b2520",
     title: "바탕화면메이트", icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
   });
