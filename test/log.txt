@@ -1,0 +1,10 @@
+바탕화면 층: {"koffi":true,"owner":true,"bottom":true,"error":"","mode":"focus_owner"}
+창 크기: [1024,720]
+ok 시계 표시
+ok 아이콘 11개
+바탕화면 항목 5개
+ok 바탕화면 보관함 열기
+ok 꾸미기 열기
+ok 겨울 고르기
+ok 완료
+ok 밤 하늘

@@ -1,0 +1,12 @@
+다른 창 내리기: min CASCADIA_HOSTING_WINDOW_CLASS x0 / min ConsoleWindowClass x0 / min TaskManagerWindow x0 / min fg: C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+창: {"b":{"x":0,"y":0,"width":1024,"height":720},"sf":1,"st":{"koffi":true,"owner":true,"bottom":true,"error":"","mode":"focus_owner"}}
+ok 꾸미기 왼쪽 클릭
+ok 완료 클릭
+ok 방울 오른쪽 클릭 → 메뉴
+ok 이름 바꾸기 → 입력창 — 포커스 popInput, 앞 창 헬로키티 바탕화면
+ok 키보드로 이름 입력 — 이름 = abc
+FAIL 프로그램 연결하기 → 고르기 창
+ok 메모 칸에 글씨 쓰기 — 값 = xyz
+ok 메모장 방울 → 메모장 열기
+ok 스킨 빈 곳 클릭해도 메모장이 위에 남는지 — 앞 창 = Untitled - Notepad
+ok Win+D 해도 스킨이 남는지 — 보임=true
