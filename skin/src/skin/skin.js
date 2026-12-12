@@ -9,21 +9,21 @@ window.SKIN = {
 
   // 학교 배경 (하늘 자리는 비어 있고, 그 뒤로 시간 따라 바뀌는 하늘이 보여요)
   background: "school.webp",
-  // 배경에서 떼어 낸 움직이는 그림 (ox·oy: 흔들리는 중심 %, amp: 흔들리는 각도, dur: 한 번 걸리는 초)
+  // 움직이는 그림: 키티(배경에서 떼어 냄) · 나무·꽃·새싹·풀(새로 그림) (ox·oy: 흔들리는 중심 %, amp: 흔들리는 각도, dur: 한 번 걸리는 초)
   //  anim: "sway" = 살랑살랑, "hop" = 통통 튀기
   backdrop: [
-    {src: "school/parts/kitty.png", x: 1190, y: 680, w: 110, h: 116, ox: 47.3, oy: 95.7, anim: "hop", dur: 2.8, delay: 0},
-    {src: "school/parts/tree.png", x: 1390, y: 532, w: 155, h: 171, ox: 49.7, oy: 97.7, anim: "sway", amp: 0.9, dur: 4.6, delay: -1.3},
-    {src: "school/parts/grass0.png", x: 88, y: 788, w: 27, h: 17, ox: 48.1, oy: 88.2, anim: "sway", amp: 4.0, dur: 3.2, delay: 0.0},
-    {src: "school/parts/flower1.png", x: 202, y: 818, w: 51, h: 53, ox: 58.8, oy: 96.2, anim: "sway", amp: 2.4, dur: 3.57, delay: 2.74},
-    {src: "school/parts/grass2.png", x: 394, y: 848, w: 31, h: 18, ox: 48.4, oy: 88.9, anim: "sway", amp: 4.0, dur: 3.94, delay: 2.28},
-    {src: "school/parts/flower3.png", x: 466, y: 759, w: 54, h: 66, ox: 50.0, oy: 97.0, anim: "sway", amp: 2.4, dur: 4.31, delay: 1.82},
-    {src: "school/parts/flower4.png", x: 548, y: 784, w: 54, h: 67, ox: 50.0, oy: 97.0, anim: "sway", amp: 2.4, dur: 3.28, delay: 3.24},
-    {src: "school/parts/flower5.png", x: 688, y: 776, w: 57, h: 43, ox: 47.4, oy: 95.3, anim: "sway", amp: 2.4, dur: 3.65, delay: 3.15},
-    {src: "school/parts/flower6.png", x: 1498, y: 828, w: 49, h: 53, ox: 51.0, oy: 96.2, anim: "sway", amp: 2.4, dur: 4.02, delay: 3.06},
-    {src: "school/parts/flower7.png", x: 1584, y: 810, w: 50, h: 56, ox: 52.0, oy: 96.4, anim: "sway", amp: 2.4, dur: 4.39, delay: 2.97},
-    {src: "school/parts/grass8.png", x: 1711, y: 877, w: 31, h: 17, ox: 48.4, oy: 88.2, anim: "sway", amp: 4.0, dur: 3.36, delay: 0.08},
-    {src: "school/parts/grass9.png", x: 1805, y: 801, w: 28, h: 17, ox: 46.4, oy: 88.2, anim: "sway", amp: 4.0, dur: 3.73, delay: 3.72},
+    { src: "school/parts/kitty.png", x: 1190, y: 680, w: 110, h: 116, ox: 47.3, oy: 95.7, anim: "hop", dur: 2.8, delay: 0 },
+    { src: "school/plants/tree.svg", x: 1379, y: 521, w: 176, h: 184, ox: 50.0, oy: 96.7, anim: "sway", amp: 1.1, dur: 4.8, delay: -1.3 },
+    { src: "school/plants/daisy1.svg", x: 208.5, y: 813, w: 47, h: 59, ox: 50.0, oy: 94.9, anim: "sway", amp: 3.0, dur: 3.4, delay: -0.4 },
+    { src: "school/plants/tulip_pink.svg", x: 465.0, y: 758, w: 56, h: 68, ox: 50.0, oy: 95.6, anim: "sway", amp: 2.6, dur: 3.9, delay: -1.1 },
+    { src: "school/plants/daisy2.svg", x: 548.0, y: 784, w: 54, h: 68, ox: 50.0, oy: 95.6, anim: "sway", amp: 3.0, dur: 3.6, delay: -2.0 },
+    { src: "school/plants/sprout.svg", x: 686, y: 776, w: 58, h: 44, ox: 50.0, oy: 93.2, anim: "sway", amp: 3.4, dur: 3.1, delay: -0.9 },
+    { src: "school/plants/tulip_yellow.svg", x: 1500.5, y: 827, w: 45, h: 55, ox: 50.0, oy: 94.5, anim: "sway", amp: 2.8, dur: 3.7, delay: -1.7 },
+    { src: "school/plants/daisy3.svg", x: 1585.5, y: 805, w: 49, h: 62, ox: 50.0, oy: 95.2, anim: "sway", amp: 3.0, dur: 3.3, delay: -0.2 },
+    { src: "school/plants/tuft0.svg", x: 86.0, y: 785, w: 30, h: 20, ox: 50.0, oy: 90.0, anim: "sway", amp: 5.0, dur: 2.9, delay: -0.5 },
+    { src: "school/plants/tuft1.svg", x: 394.0, y: 846, w: 30, h: 20, ox: 50.0, oy: 90.0, anim: "sway", amp: 5.0, dur: 3.1999999999999997, delay: -1.6 },
+    { src: "school/plants/tuft2.svg", x: 1711.0, y: 874, w: 30, h: 20, ox: 50.0, oy: 90.0, anim: "sway", amp: 5.0, dur: 3.5, delay: -2.3 },
+    { src: "school/plants/tuft3.svg", x: 1803.0, y: 798, w: 30, h: 20, ox: 50.0, oy: 90.0, anim: "sway", amp: 5.0, dur: 3.8, delay: -0.9 },
   ],
   view: null, sunlight: null, desk: null,
   // 하늘: 해·달은 그림으로, 구름은 천천히 흘러가요 (x0→x1: 뜨고 지는 자리, yHigh: 가장 높이 뜰 때)
