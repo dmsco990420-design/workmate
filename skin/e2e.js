@@ -17,7 +17,7 @@ const fs = require("fs"), path = require("path");
   await step("시계 표시", async () => { if (!(await win.locator("#clock svg").count())) throw new Error("시계 없음"); });
   await step("아이콘 10개", async () => { const n = await win.locator(".bubble").count(); if (n !== 10) throw new Error("개수 " + n); });
   await step("꾸미기 열기", () => win.click("#btnMore", { force: true }));
-  await step("물건 추가", async () => { const a = await win.locator(".item").count(); await win.click('.thumb[data-type="star"]'); const b = await win.locator(".item").count(); if (b !== a + 1) throw new Error(`${a}→${b}`); });
+  await step("겨울 고르기", async () => { await win.click('.vcard[data-v="winter"]'); await win.waitForTimeout(400); const src = await win.evaluate(() => document.getElementById("bg").src); if (!src.includes("winter")) throw new Error(src); });
   await win.screenshot({ path: "out/test/2_edit.png" });
   await step("완료", () => win.click("#btnDone"));
   await step("밤 하늘", () => win.evaluate(() => window.__setHour(21)));

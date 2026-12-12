@@ -23,6 +23,10 @@
     store.apps = S.apps.map((a) => ({ ...a })); store.appsVersion = S.appsVersion;
   }
   if (!store.memo) store.memo = { lines: [], done: [] };
+  // 배경 버전 (일반 · 겨울)
+  const VERS = S.versions || [];
+  const ver = () => VERS.find((v) => v.id === store.version) || VERS[0] || null;
+  const arrange = () => edit && !S.versionOnly;   // 꾸미기에서 물건 옮기기가 되는지
   if (!Array.isArray(store.custom)) store.custom = [];      // 직접 올린 사진 (꾸미기 소품)
 
   // ── 화면 크기에 맞추기 (꽉 채우고, 넘치는 부분은 위쪽부터 잘라 책상·아이콘이 항상 보이게) ──
@@ -49,7 +53,27 @@
     if (S.sky) box($("sky"), S.sky); else $("sky").style.display = "none";
     const view = $("view");
     if (S.view) { view.src = BASE + S.view.src; box(view, S.view); } else view.style.display = "none";
-    $("bg").src = BASE + S.background;
+    $("bg").src = BASE + ((ver() && ver().background) || S.background);
+    // 앞쪽에 내리는 눈 (눈 오는 버전만 보이게)
+    if (VERS.some((v) => v.snow)) {
+      const sf = document.createElement("div"); sf.id = "snowfront"; $("bg").after(sf);
+      let sd = 11;
+      const r2 = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 70; i++) {
+        const f = document.createElement("i"), z = 3 + r2() * 4.5;
+        Object.assign(f.style, { left: (r2() * 1920).toFixed(0) + "px", width: z.toFixed(1) + "px", height: z.toFixed(1) + "px",
+          animationDuration: (11 + r2() * 9).toFixed(1) + "s, " + (3 + r2() * 3).toFixed(1) + "s",
+          animationDelay: (-r2() * 20).toFixed(1) + "s, " + (-r2() * 6).toFixed(1) + "s", opacity: (0.6 + r2() * 0.4).toFixed(2) });
+        f.style.setProperty("--fall", "1100px");
+        sf.appendChild(f);
+      }
+      sf.style.display = ver() && ver().snow ? "" : "none";
+    }
+    // 점점 쌓이는 눈 (겨울): 길 위 · 창틀 위 · 화면 아래 둔덕
+    if (VERS.some((v) => v.accum)) {
+      const acc = document.createElement("div"); acc.id = "accum"; $("bg").after(acc);
+      renderAccum();
+    }
     // 배경 위 고정 그림
     let after = $("bg");
     for (const b of S.backdrop || []) {
@@ -232,7 +256,7 @@
     // 오른쪽 아래 손잡이를 끌어서 크기 조절 (바닥에 닿는 곳은 그대로)
     const rs = document.createElement("button"); rs.type = "button"; rs.className = "rs"; rs.title = "끌어서 크기 조절";
     rs.addEventListener("pointerdown", (e) => {
-      if (!edit || e.button !== 0) return;
+      if (!arrange() || e.button !== 0) return;
       e.preventDefault(); e.stopPropagation(); rs.setPointerCapture(e.pointerId); el.classList.add("drag", "sizing");
       const d = defOf(it), s0 = it.s, h0 = d.h * s0;
       const C = { x: it.x, y: it.y - h0 / 2 }, p0 = toStage(e.clientX, e.clientY);
@@ -258,12 +282,12 @@
     el.classList.toggle("rs-up", r.bottom + 16 > dr.top && r.right - 16 > dr.left && r.right - 16 < dr.right);
   };
   itemsEl.addEventListener("pointerdown", (e) => {
-    if (!edit || e.button !== 0 || e.target.closest(".x, .rs")) return;
+    if (!arrange() || e.button !== 0 || e.target.closest(".x, .rs")) return;
     const el = pickAt(e.clientX, e.clientY);
     if (el && el.__start) { setHot(el); el.__start(e); }
   });
   itemsEl.addEventListener("pointermove", (e) => {
-    if (!edit || e.buttons || e.target.closest(".x, .rs")) return;
+    if (!arrange() || e.buttons || e.target.closest(".x, .rs")) return;
     const el = pickAt(e.clientX, e.clientY);
     // 지금 고른 소품의 네모 안(×버튼 포함)에 있으면, 더 앞에 있는 소품이 아닌 한 그대로 유지 → 투명한 모서리의 ×도 누를 수 있게
     if (hot && el !== hot && hot.isConnected) {
@@ -274,7 +298,7 @@
     setHot(el);
   });
   document.addEventListener("keydown", (e) => {
-    if (!edit || !hot || !hot.isConnected || e.target.closest("input, textarea")) return;
+    if (!arrange() || !hot || !hot.isConnected || e.target.closest("input, textarea")) return;
     const wname = hot.dataset.widget, it = wname ? store.widgets[wname] : store.items.find((o) => o.id === hot.dataset.id);
     if (!it) return;
     const k = e.key, step = e.shiftKey ? 20 : 4;
@@ -289,12 +313,12 @@
   });
   itemsEl.addEventListener("pointerleave", () => { if (!document.querySelector(".item.drag")) setHot(null); });
   itemsEl.addEventListener("wheel", (e) => {
-    if (!edit) return;
+    if (!arrange()) return;
     const el = pickAt(e.clientX, e.clientY);
     if (el && el.__wheel) { e.preventDefault(); el.__wheel(e); }
   }, { passive: false });
   itemsEl.addEventListener("dblclick", (e) => {
-    if (!edit) return;
+    if (!arrange()) return;
     const el = pickAt(e.clientX, e.clientY);
     if (el && el.__design) el.__design(e.clientX, e.clientY);
     else if (el && el.__flip) el.__flip();
@@ -491,11 +515,12 @@
       g.appendChild(i);
     };
     for (const [x, y, r, k] of S.glows || []) add(x, y, r, k);
-    if (S.nightLights && S.nightLights.length) {   // 밤에 켜지는 창문 불빛 그림 (어둡게 덮는 색 위에 그대로)
+    const NL = (ver() && ver().nightLights) || S.nightLights;
+    if (NL && NL.length) {   // 밤에 켜지는 창문 불빛 그림 (어둡게 덮는 색 위에 그대로)
       let nl = $("nightlights");
       if (!nl) { nl = document.createElement("div"); nl.id = "nightlights"; g.before(nl); }
       nl.innerHTML = "";
-      for (const L of S.nightLights) {
+      for (const L of NL) {
         const im = new Image(); im.src = BASE + L.src; im.alt = ""; im.className = "nightlight"; box(im, L); nl.appendChild(im);
       }
     }
@@ -613,7 +638,7 @@
   // 오른쪽 클릭 메뉴
   const menu = $("menu");
   itemsEl.addEventListener("contextmenu", (e) => {
-    if (!edit) return;
+    if (!arrange()) return;
     const el = e.target.closest(".x") ? e.target.closest(".item") : pickAt(e.clientX, e.clientY); if (!el) return;
     e.preventDefault();
     const wname = el.dataset.widget, it = wname ? store.widgets[wname] : store.items.find((o) => o.id === el.dataset.id);
@@ -674,6 +699,10 @@
 
   // ── 꾸미기 모드 ───────────────────────────────────
   let edit = false;
+  if (S.versionOnly) {
+    document.body.classList.add("vonly");
+    const hint = document.querySelector("#drawer .dhead .hint"); if (hint) hint.textContent = "배경을 골라요 (일반 · 겨울)";
+  }
   function setEdit(on) {
     edit = !!on;
     document.body.classList.toggle("edit", edit);
@@ -711,8 +740,39 @@
   $("thumbs").addEventListener("wheel", (e) => {   // 마우스 휠로 서랍 옆으로 넘기기
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); $("thumbs").scrollLeft += e.deltaY; }
   }, { passive: false });
+  function renderAccum() {
+    const acc = $("accum"); if (!acc) return;
+    acc.innerHTML = "";
+    const A = ver() && ver().accum;
+    acc.style.display = A ? "" : "none";
+    if (!A) return;
+    const img = (src) => { const im = new Image(); im.src = BASE + src; im.alt = ""; im.draggable = false; return im; };
+    if (A.path) { const p = img(A.path.src); p.className = "pathsnow"; box(p, A.path); p.style.setProperty("--pmax", A.path.max || 0.6); acc.appendChild(p); }
+    for (const c of [...(A.sills || []), ...(A.drift ? [A.drift] : [])]) {
+      const w = document.createElement("div"); w.className = "clip"; box(w, c); w.appendChild(img(c.src)); acc.appendChild(w);
+    }
+    snowT0 = Date.now(); lastSnow = -1;
+  }
+  function applyVersion(id) {
+    store.version = id; save();
+    const v = ver(); if (!v) return;
+    $("bg").src = BASE + (v.background || S.background);
+    if ($("snowfront")) $("snowfront").style.display = v.snow ? "" : "none";
+    renderAccum(); renderGlows(); lastSky = ""; tick();
+    document.querySelectorAll(".vcard").forEach((c) => c.classList.toggle("on", c.dataset.v === v.id));
+  }
   function renderThumbs() {
     const t = $("thumbs"); t.innerHTML = "";
+    if (S.versionOnly) {
+      for (const v of VERS) {
+        const c = document.createElement("button"); c.type = "button"; c.className = "vcard" + (ver() === v ? " on" : ""); c.dataset.v = v.id;
+        const img = new Image(); img.src = BASE + v.thumb; img.alt = ""; img.draggable = false;
+        const sp = document.createElement("span"); sp.textContent = v.name;
+        c.append(img, sp); c.addEventListener("click", () => applyVersion(v.id));
+        t.appendChild(c);
+      }
+      return;
+    }
     const up = document.createElement("div"); up.className = "thumb upload"; up.id = "btnUpload";
     up.innerHTML = '<div class="ti"><span class="plus">+</span></div><span>사진 올리기</span>';
     up.addEventListener("pointerdown", (e) => startAdd(e, null, up));
@@ -997,11 +1057,24 @@
       `<circle cx="${R}" cy="${R}" r="${C.cap || 5}" fill="#F8A8C1" stroke="currentColor" stroke-width="1.6"/></svg>`;
   }
 
+  let snowT0 = Date.now(), lastSnow = -1, snowOverride = null;
+  function snowLevel() {
+    if (snowOverride != null) return snowOverride;
+    const g = S.snowGrow || { start: 0.15, minutes: 45 };
+    const m = (Date.now() - snowT0) / 60000;
+    return g.start + (1 - g.start) * (1 - Math.exp(-3 * m / g.minutes));
+  }
+  window.__setSnow = (v) => { snowOverride = v; lastSnow = -1; tick(); };
   let lastSky = "";
   function tick() {
     const d = new Date();
     const h = fakeHour != null ? fakeHour : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
     paintClock(d, h);
+    const acc = $("accum");
+    if (acc && acc.style.display !== "none") {
+      const lv = snowLevel();
+      if (Math.abs(lv - lastSnow) > 0.002) { acc.style.setProperty("--snow", lv.toFixed(3)); lastSnow = lv; }
+    }
     const sk = (((h % 24) + 24) % 24).toFixed(3);
     if (sk !== lastSky) { lastSky = sk; paintSky(+sk); }
   }

@@ -9,22 +9,7 @@ window.SKIN = {
 
   // 학교 배경 (하늘 자리는 비어 있고, 그 뒤로 시간 따라 바뀌는 하늘이 보여요)
   background: "school.webp",
-  // 움직이는 그림: 키티(배경에서 떼어 냄) · 나무·꽃·새싹·풀(새로 그림) (ox·oy: 흔들리는 중심 %, amp: 흔들리는 각도, dur: 한 번 걸리는 초)
-  //  anim: "sway" = 살랑살랑, "hop" = 통통 튀기
-  backdrop: [
-    { src: "school/parts/kitty.png", x: 1190, y: 680, w: 110, h: 116, ox: 47.3, oy: 95.7, anim: "hop", dur: 2.8, delay: 0 },
-    { src: "school/plants/tree.svg", x: 1379, y: 521, w: 176, h: 184, ox: 50.0, oy: 96.7, anim: "sway", amp: 1.1, dur: 4.8, delay: -1.3 },
-    { src: "school/plants/daisy1.svg", x: 208.5, y: 813, w: 47, h: 59, ox: 50.0, oy: 94.9, anim: "sway", amp: 3.0, dur: 3.4, delay: -0.4 },
-    { src: "school/plants/tulip_pink.svg", x: 465.0, y: 758, w: 56, h: 68, ox: 50.0, oy: 95.6, anim: "sway", amp: 2.6, dur: 3.9, delay: -1.1 },
-    { src: "school/plants/daisy2.svg", x: 548.0, y: 784, w: 54, h: 68, ox: 50.0, oy: 95.6, anim: "sway", amp: 3.0, dur: 3.6, delay: -2.0 },
-    { src: "school/plants/sprout.svg", x: 686, y: 776, w: 58, h: 44, ox: 50.0, oy: 93.2, anim: "sway", amp: 3.4, dur: 3.1, delay: -0.9 },
-    { src: "school/plants/tulip_yellow.svg", x: 1500.5, y: 827, w: 45, h: 55, ox: 50.0, oy: 94.5, anim: "sway", amp: 2.8, dur: 3.7, delay: -1.7 },
-    { src: "school/plants/daisy3.svg", x: 1585.5, y: 805, w: 49, h: 62, ox: 50.0, oy: 95.2, anim: "sway", amp: 3.0, dur: 3.3, delay: -0.2 },
-    { src: "school/plants/tuft0.svg", x: 86.0, y: 785, w: 30, h: 20, ox: 50.0, oy: 90.0, anim: "sway", amp: 5.0, dur: 2.9, delay: -0.5 },
-    { src: "school/plants/tuft1.svg", x: 394.0, y: 846, w: 30, h: 20, ox: 50.0, oy: 90.0, anim: "sway", amp: 5.0, dur: 3.1999999999999997, delay: -1.6 },
-    { src: "school/plants/tuft2.svg", x: 1711.0, y: 874, w: 30, h: 20, ox: 50.0, oy: 90.0, anim: "sway", amp: 5.0, dur: 3.5, delay: -2.3 },
-    { src: "school/plants/tuft3.svg", x: 1803.0, y: 798, w: 30, h: 20, ox: 50.0, oy: 90.0, anim: "sway", amp: 5.0, dur: 3.8, delay: -0.9 },
-  ],
+  backdrop: [],
   view: null, sunlight: null, desk: null,
   // 하늘: 해·달은 그림으로, 구름은 천천히 흘러가요 (x0→x1: 뜨고 지는 자리, yHigh: 가장 높이 뜰 때)
   sky: {
@@ -40,8 +25,30 @@ window.SKIN = {
       { src: "school/cloud2.svg", w: 130, y: 120, dur: 640, at: 0.48, bob: 10 },
     ],
   },
-  // 밤에 창문에 불이 켜져요 (글로우 = 창 둘레 은은한 빛)
-  nightLights: [{ src: "school_lights.png", x: 553, y: 446, w: 851, h: 240 }],
+  // 배경 버전: 꾸미기에서 일반 · 겨울 중에 골라요 (snow: 눈 내리기, nightLights: 밤에 켜지는 창문 불빛)
+  versionOnly: true,
+  snowGrow: { start: 0.15, minutes: 45 },   // 겨울 눈: 처음 쌓여 있는 정도 · 거의 다 쌓이기까지 걸리는 분
+  versions: [
+    { id: "normal", name: "일반", background: "school.webp", thumb: "school/ver_normal.jpg", snow: false,
+      nightLights: [{ src: "school_lights.png", x: 553, y: 447, w: 804, h: 239 }] },
+    { id: "winter", name: "겨울", background: "school_winter.webp", thumb: "school/ver_winter.jpg", snow: true,
+      nightLights: [{ src: "school_winter_lights.png", x: 553, y: 447, w: 804, h: 239 }],
+      // 켜 둔 시간이 지날수록 눈이 쌓여요: 길 위(하얗게) · 창틀 위 · 화면 아래 둔덕
+      accum: {
+        path: { src: "school/snow/path.png", x: 387, y: 809, w: 1093, h: 271, max: 0.62 },
+        drift: { src: "school/snow/drift.svg", x: 0, y: 960, w: 1920, h: 120 },
+        sills: [
+          { src: "school/snow/sill_full.svg", x: 708, y: 508.5, w: 113, h: 16 },
+          { src: "school/snow/sill_full.svg", x: 1075, y: 508.5, w: 113, h: 16 },
+          { src: "school/snow/sill_full.svg", x: 708, y: 628.5, w: 113, h: 16 },
+          { src: "school/snow/sill_full.svg", x: 1075, y: 628.5, w: 113, h: 16 },
+          { src: "school/snow/sill_left.svg", x: 547, y: 670.5, w: 84, h: 16 },
+          { src: "school/snow/sill_right.svg", x: 1286, y: 670.5, w: 77, h: 16 },
+        ],
+      } },
+  ],
+  // 밤에 창문 둘레 은은한 빛
+  nightLights: [],
   glows: [
     [764, 486, 95, 0.55], [1131, 486, 95, 0.55], [950, 577, 85, 0.5], [764, 604, 95, 0.55],
     [1131, 605, 95, 0.55], [603, 644, 90, 0.5], [1305, 644, 90, 0.5],
