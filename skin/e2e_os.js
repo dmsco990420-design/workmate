@@ -1,4 +1,4 @@
-// 진짜 마우스·키보드 입력으로 점검 (창 방식 3가지 비교)
+// 진짜 마우스·키보드 입력으로 점검
 const { _electron } = require("playwright-core");
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const OUT = "out/test";
@@ -7,61 +7,43 @@ const log = [];
 const L = (s) => { log.push(s); console.log(s); };
 const ps = (...a) => { try { return cp.execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "os.ps1", ...a.map(String)], { encoding: "utf8", timeout: 30000 }).trim(); } catch (e) { return "ERR " + e.message.split("\n")[0]; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = (n) => ps("shot", 0, 0, "", path.resolve(OUT, `os_${n}.png`));
 (async () => {
   const bin = path.join("dist/win-unpacked", fs.readdirSync("dist/win-unpacked").find((f) => f.endsWith(".exe")));
-  for (const mode of ["noactivate", "focus_owner", "focus"]) {
-    L(`\n===== 창 방식: ${mode} =====`);
-    const app = await _electron.launch({ executablePath: bin, env: { ...process.env, DESK_MODE: mode } });
-    const win = await app.firstWindow();
-    win.on("pageerror", (e) => L(`[pageerror] ${e.message}`));
-    await win.waitForTimeout(3500);
-    const info = await app.evaluate(({ BrowserWindow, screen }) => ({ b: BrowserWindow.getAllWindows()[0].getBounds(), sf: screen.getPrimaryDisplay().scaleFactor, st: global.deskStatus }));
-    L("창: " + JSON.stringify(info));
-    const at = async (sel, fy = 0.5) => { const r = await win.locator(sel).first().boundingBox(); return [Math.round((info.b.x + r.x + r.width / 2) * info.sf), Math.round((info.b.y + r.y + r.height * fy) * info.sf)]; };
-    const state = () => win.evaluate(() => ({ edit: document.body.classList.contains("edit"), menu: document.getElementById("menu").classList.contains("on"), pop: document.getElementById("pop").classList.contains("on"), active: document.activeElement && (document.activeElement.id || document.activeElement.tagName), popVal: document.getElementById("popInput").value, hasFocus: document.hasFocus() }));
-    ps("shot", 0, 0, "", path.resolve(OUT, `${mode}_0_start.png`));
-    // 1) 꾸미기 방울 왼쪽 클릭
-    let [x, y] = await at("#btnMore");
-    ps("click", x, y); await sleep(900);
-    L("꾸미기 클릭 → " + JSON.stringify(await state()) + " | 앞 창: " + ps("fg"));
-    ps("shot", 0, 0, "", path.resolve(OUT, `${mode}_1_more.png`));
-    if ((await state()).edit) { [x, y] = await at("#btnDone"); ps("click", x, y); await sleep(700); L("완료 클릭 → edit=" + (await state()).edit); }
-    else await win.evaluate(() => {});
-    // 2) 첫 방울 오른쪽 클릭 → 메뉴
-    [x, y] = await at(".bubble");
-    ps("rclick", x, y); await sleep(700);
-    L("오른쪽 클릭 → " + JSON.stringify(await state()));
-    // 3) 이름 바꾸기
-    if ((await state()).menu) {
-      [x, y] = await at("#menu div:nth-child(3)");
-      ps("click", x, y); await sleep(900);
-      L("이름 바꾸기 클릭 → " + JSON.stringify(await state()) + " | 앞 창: " + ps("fg"));
-      ps("keys", 0, 0, "abc"); await sleep(600);
-      L("abc 입력 → " + JSON.stringify(await state()));
-      ps("shot", 0, 0, "", path.resolve(OUT, `${mode}_2_rename.png`));
-      ps("keys", 0, 0, "{ESC}"); await sleep(500);
-    }
-    // 4) 프로그램 연결하기
-    [x, y] = await at(".bubble");
-    ps("rclick", x, y); await sleep(700);
-    if ((await state()).menu) {
-      [x, y] = await at("#menu div:nth-child(1)");
-      ps("click", x, y); await sleep(2200);
-      L("프로그램 연결하기 클릭 → 대화창: " + ps("find", 0, 0, "비눗방울에 연결할 프로그램") + " | 앞 창: " + ps("fg"));
-      ps("shot", 0, 0, "", path.resolve(OUT, `${mode}_3_pick.png`));
-      ps("keys", 0, 0, "{ESC}"); await sleep(900);
-      L("ESC 뒤 앞 창: " + ps("fg"));
-    } else L("메뉴가 안 열려서 프로그램 연결하기 못 해봄");
-    // 5) 메모장 방울 왼쪽 클릭 → 메모장 열리나
-    cp.execSync("taskkill /IM notepad.exe /F 2>nul || ver>nul");
-    [x, y] = await at(".bubble >> nth=3");
-    ps("click", x, y); await sleep(2500);
-    const np = cp.execSync('tasklist /FI "IMAGENAME eq notepad.exe"', { encoding: "utf8" }).includes("notepad.exe");
-    L("메모장 방울 클릭 → 메모장 실행: " + np);
-    ps("shot", 0, 0, "", path.resolve(OUT, `${mode}_4_notepad.png`));
-    cp.execSync("taskkill /IM notepad.exe /F 2>nul || ver>nul");
-    await app.evaluate(({ app }) => { app.isQuitting = true; app.quit(); }).catch(() => {});
-    await sleep(2000);
-  }
+  L("콘솔 창 내리기: " + ps("minimize", 0, 0, "C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent"));
+  const app = await _electron.launch({ executablePath: bin });
+  const win = await app.firstWindow();
+  win.on("pageerror", (e) => L(`[pageerror] ${e.message}`));
+  await win.waitForTimeout(3500);
+  const info = await app.evaluate(({ BrowserWindow, screen }) => ({ b: BrowserWindow.getAllWindows()[0].getBounds(), sf: screen.getPrimaryDisplay().scaleFactor, st: global.deskStatus }));
+  L("창: " + JSON.stringify(info));
+  const at = async (sel, fy = 0.5, fx = 0.5) => { const r = await win.locator(sel).first().boundingBox(); return [Math.round((info.b.x + r.x + r.width * fx) * info.sf), Math.round((info.b.y + r.y + r.height * fy) * info.sf)]; };
+  const st = () => win.evaluate(() => ({ edit: document.body.classList.contains("edit"), menu: document.getElementById("menu").classList.contains("on"), pop: document.getElementById("pop").classList.contains("on"), active: document.activeElement && (document.activeElement.id || document.activeElement.tagName), popVal: document.getElementById("popInput").value, name0: (window.__deskmate.store.apps[0] || {}).name }));
+  const step = async (name, fn) => { try { const r = await fn(); L(`${r === false ? "FAIL" : "ok"} ${name}${typeof r === "string" ? " — " + r : ""}`); } catch (e) { L(`FAIL ${name} ${e.message.split("\n")[0]}`); } };
+  shot("0_start");
+  let x, y;
+  await step("꾸미기 왼쪽 클릭", async () => { [x, y] = await at("#btnMore"); ps("click", x, y); await sleep(900); return (await st()).edit; });
+  shot("1_edit");
+  await step("완료 클릭", async () => { [x, y] = await at("#btnDone"); ps("click", x, y); await sleep(900); return !(await st()).edit; });
+  await step("방울 오른쪽 클릭 → 메뉴", async () => { [x, y] = await at(".bubble"); ps("rclick", x, y); await sleep(700); return (await st()).menu; });
+  await step("이름 바꾸기 → 입력창", async () => { [x, y] = await at("#menu div:nth-child(3)"); ps("click", x, y); await sleep(900); const s = await st(); return s.pop ? "포커스 " + s.active + ", 앞 창 " + ps("fg") : false; });
+  await step("키보드로 이름 입력", async () => { ps("keys", 0, 0, "^a"); ps("keys", 0, 0, "abc"); await sleep(400); ps("keys", 0, 0, "{ENTER}"); await sleep(700); const s = await st(); return s.name0 === "abc" ? "이름 = abc" : false; });
+  shot("2_renamed");
+  await step("프로그램 연결하기 → 고르기 창", async () => {
+    [x, y] = await at(".bubble"); ps("rclick", x, y); await sleep(700);
+    [x, y] = await at("#menu div:nth-child(1)"); ps("click", x, y); await sleep(2500);
+    const f = ps("find", 0, 0, "비눗방울에 연결할 프로그램"), fg = ps("fg");
+    shot("3_pick");
+    ps("keys", 0, 0, "{ESC}"); await sleep(900);
+    return f.endsWith("True") ? "창 보임, 앞 창 = " + fg : false;
+  });
+  await step("메모 칸에 글씨 쓰기", async () => { [x, y] = await at("#memo input"); ps("click", x, y); await sleep(700); ps("keys", 0, 0, "xyz"); await sleep(500); const v = await win.evaluate(() => document.querySelector("#memo input").value); ps("keys", 0, 0, "{ESC}"); return v.includes("xyz") ? "값 = " + v : false; });
+  cp.execSync("taskkill /IM notepad.exe /F 2>nul || ver>nul");
+  await step("메모장 방울 → 메모장 열기", async () => { [x, y] = await at(".bubble >> nth=3"); ps("click", x, y); await sleep(3000); return cp.execSync('tasklist /FI "IMAGENAME eq notepad.exe"', { encoding: "utf8" }).includes("notepad.exe"); });
+  shot("4_notepad");
+  await step("스킨 빈 곳 클릭해도 메모장이 위에 남는지", async () => { ps("click", Math.round(info.b.width * 0.06 * info.sf), Math.round(info.b.height * 0.5 * info.sf)); await sleep(1200); shot("5_click_behind"); return "앞 창 = " + ps("fg"); });
+  await step("Win+D 해도 스킨이 남는지", async () => { ps("windesk"); await sleep(1500); shot("6_win_d"); const vis = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()); return "보임=" + vis; });
+  cp.execSync("taskkill /IM notepad.exe /F 2>nul || ver>nul");
   fs.writeFileSync(path.join(OUT, "os_log.txt"), log.join("\n"));
+  await app.evaluate(({ app }) => { app.isQuitting = true; app.quit(); }).catch(() => {});
 })().catch((e) => { log.push("FATAL " + e.stack); fs.writeFileSync(path.join(OUT, "os_log.txt"), log.join("\n")); });

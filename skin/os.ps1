@@ -9,6 +9,8 @@ public class U {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 }
 "@
 [U]::SetProcessDPIAware() | Out-Null
@@ -25,5 +27,7 @@ switch ($cmd) {
     $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
   }
   "fg"     { $h = [U]::GetForegroundWindow(); $sb = New-Object System.Text.StringBuilder 256; [U]::GetWindowText($h, $sb, 256) | Out-Null; Write-Output $sb.ToString() }
+  "minimize" { $h = [U]::FindWindow($null, $text); if ($h -ne [IntPtr]::Zero) { [U]::ShowWindow($h, 6) | Out-Null; Write-Output "min $h" } else { Write-Output "none" } }
+  "windesk" { [U]::keybd_event(0x5B, 0, 0, [UIntPtr]::Zero); [U]::keybd_event(0x44, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [U]::keybd_event(0x44, 0, 2, [UIntPtr]::Zero); [U]::keybd_event(0x5B, 0, 2, [UIntPtr]::Zero) }
   "find"   { $h = [U]::FindWindow($null, $text); Write-Output ("{0} {1}" -f $h, [U]::IsWindowVisible($h)) }
 }

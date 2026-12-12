@@ -47,7 +47,8 @@ function hwndOf(w) {
   return b.length >= 8 ? Number(b.readBigUInt64LE(0)) : b.readUInt32LE(0);
 }
 // 창 방식 (점검용으로 바꿔 볼 수 있게): noactivate = 눌러도 앞으로 안 나옴 / focus = 일반 창 / focus_owner = 일반 창 + 바탕화면 소속
-const MODE = process.env.DESK_MODE || "noactivate";
+const MODE = process.env.DESK_MODE || "focus_owner";   // noactivate 는 실제 마우스 왼쪽 클릭이 안 먹어서 쓰지 않음
+const nf = (v) => { if (MODE === "noactivate" && alive()) win.setFocusable(v); };
 function pinToDesktop() {
   if (!alive() || !loadWin32()) return;
   try {
@@ -88,7 +89,7 @@ function create() {
     if (!cfg.hidden) win.showInactive();
     pinToDesktop();
   });
-  win.on("focus", () => { if (!typing) pushBottom(); });
+  win.on("focus", () => pushBottom());   // 눌러도 다른 창 위로 올라오지 않게 (입력 중에도 맨 아래 유지)
   win.on("show", pushBottom);
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e) => e.preventDefault());
@@ -111,8 +112,8 @@ ipcMain.handle("copy", (_e, text) => { clipboard.writeText(String(text || "")); 
 ipcMain.handle("keyboard", (_e, on) => {
   if (!alive()) return;
   typing = !!on;
-  if (on) { win.setFocusable(true); win.focus(); }
-  else { win.setFocusable(false); win.blur(); pushBottom(); }
+  if (on) { nf(true); win.focus(); }
+  else { nf(false); if (MODE === "noactivate") win.blur(); pushBottom(); }
 });
 
 // ── 아이콘 실행 ───────────────────────────────────────
@@ -158,7 +159,7 @@ async function describe(p) {
 ipcMain.handle("describe", (_e, p) => describe(p));
 ipcMain.handle("pick", async (_e, kind) => {
   if (!alive()) return null;
-  typing = true; win.setFocusable(true);
+  typing = true; nf(true);
   try {
     const r = await dialog.showOpenDialog(win, kind === "folder"
       ? { title: "비눗방울에 연결할 폴더", properties: ["openDirectory"] }
@@ -166,13 +167,13 @@ ipcMain.handle("pick", async (_e, kind) => {
           filters: [{ name: "프로그램·바로가기", extensions: ["exe", "lnk", "url", "bat", "cmd"] }, { name: "모든 파일", extensions: ["*"] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     return await describe(r.filePaths[0]);
-  } finally { typing = false; if (alive()) { win.setFocusable(false); pushBottom(); } }
+  } finally { typing = false; if (alive()) { nf(false); pushBottom(); } }
 });
 
 // 꾸미기에 넣을 내 사진 고르기
 ipcMain.handle("pickImage", async () => {
   if (!alive()) return null;
-  typing = true; win.setFocusable(true);
+  typing = true; nf(true);
   try {
     const r = await dialog.showOpenDialog(win, { title: "꾸미기에 넣을 사진", properties: ["openFile"],
       filters: [{ name: "사진", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp"] }] });
@@ -183,7 +184,7 @@ ipcMain.handle("pickImage", async () => {
     if (buf.length > 40 * 1024 * 1024) return null;
     return { name: path.basename(p), data: `data:image/${mime};base64,${buf.toString("base64")}` };
   } catch { return null; }
-  finally { typing = false; if (alive()) { win.setFocusable(false); pushBottom(); } }
+  finally { typing = false; if (alive()) { nf(false); pushBottom(); } }
 });
 
 // ── 트레이 ───────────────────────────────────────────
