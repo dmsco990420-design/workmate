@@ -114,7 +114,7 @@
     const ds = list.find((x) => x.id === id) || list.find((x) => x.id === base.design) || list[0];   // 없어진 디자인이면 기본 디자인으로
     if (kind === "window") {
       const w = base.w * ds.iw / ds.cw;
-      return { ...base, design: ds.id, src: `windows/w${ds.id}_${base.side}.png`, glass: `windows/w${ds.id}_glass.png`, w, h: w * ds.ih / ds.iw };
+      return { ...base, design: ds.id, src: ds.src || `windows/w${ds.id}_${base.side}.png`, glass: ds.glass || `windows/w${ds.id}_glass.png`, w, h: w * ds.ih / ds.iw };
     }
     return { ...base, ...ds, design: ds.id };
   }
@@ -160,6 +160,7 @@
   function solidAt(el, cx, cy) {
     const r = el.getBoundingClientRect();
     if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return false;
+    if (el.__solid) return true;
     let u = (cx - r.left) / r.width; const v = (cy - r.top) / r.height;
     if (el.classList.contains("flip")) u = 1 - u;
     for (const src of el.__hit || []) {
@@ -338,7 +339,7 @@
     const el = document.createElement("div"); el.className = "item widget" + (isWin ? " window" : ""); el.dataset.widget = name;
     const inner = document.createElement("div"); inner.className = "inner";
     Object.assign(inner.style, { width: d.w + "px", height: d.h + "px" });
-    const img = new Image(); img.src = BASE + d.src; img.alt = ""; img.draggable = false;
+    const img = new Image(); if (d.src) img.src = BASE + d.src; img.alt = ""; img.draggable = false;
     if (isWin) {
       inner.append(buildWinSky(d), img);
     } else {
@@ -351,7 +352,10 @@
         if (d.titleH) over.style.setProperty("--title", d.titleH + "px");
         if (d.ruled) over.classList.add("ruled");
       }
-      inner.append(img, over);
+      if (d.layers) {   // 여러 장 겹치기: 아래부터 (예: 테이블 → 시계)
+        for (const ly of d.layers) { const li = new Image(); li.src = BASE + ly.src; li.alt = ""; li.draggable = false; li.className = "layer"; box(li, ly); inner.appendChild(li); }
+        inner.append(over);
+      } else inner.append(img, over);
       if (name === "memo") fillMemo(over);
       if (name === "clock" && d.color) over.style.color = d.color;
     }
@@ -363,7 +367,8 @@
     x.addEventListener("pointerdown", (e) => e.stopPropagation());
     x.addEventListener("click", (e) => { e.stopPropagation(); toast(LOCK[isWin ? "window" : name], 4200); });
     el.append(inner, x);
-    el.__hit = isWin ? [img.src, BASE + d.glass] : [img.src];
+    el.__hit = isWin ? [img.src, BASE + d.glass] : d.layers ? [] : [img.src];
+    if (d.layers) el.__solid = true;
     el.__design = (cx, cy) => openDesigns(name, cx, cy);
     el.__hit.forEach(alphaOf);
     place(el, it); bindMove(el, it);
@@ -413,7 +418,7 @@
     const grid = p.querySelector(".grid");
     list.forEach((ds, i) => {
       const b = document.createElement("button"); b.type = "button"; b.className = "opt" + (ds.id === cur ? " on" : "");
-      const src = kind === "window" ? `windows/w${ds.id}_${base.side}.png` : ds.src;
+      const src = kind === "window" ? (ds.src || `windows/w${ds.id}_${base.side}.png`) : (ds.thumb || ds.src || (ds.layers && ds.layers[ds.layers.length - 1].src));
       b.innerHTML = `<img alt="" src="${BASE + src}"><span>${ds.name || String(i + 1).padStart(2, "0")}</span>`;
       b.addEventListener("click", () => {
         store.widgets[name].design = ds.id; save();

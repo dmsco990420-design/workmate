@@ -28,6 +28,8 @@ switch ($cmd) {
   }
   "fg"     { $h = [U]::GetForegroundWindow(); $sb = New-Object System.Text.StringBuilder 256; [U]::GetWindowText($h, $sb, 256) | Out-Null; Write-Output $sb.ToString() }
   "minimize" { $h = [U]::FindWindow($null, $text); if ($h -ne [IntPtr]::Zero) { [U]::ShowWindow($h, 6) | Out-Null; Write-Output "min $h" } else { Write-Output "none" } }
+  "minfg"  { $h = [U]::GetForegroundWindow(); $sb = New-Object System.Text.StringBuilder 256; [U]::GetWindowText($h, $sb, 256) | Out-Null; [U]::ShowWindow($h, 6) | Out-Null; Write-Output ("min fg: " + $sb.ToString()) }
+  "minclass" { $h = [U]::FindWindow($text, $null); $n = 0; while ($h -ne [IntPtr]::Zero -and $n -lt 10) { [U]::ShowWindow($h, 6) | Out-Null; $n++; Start-Sleep -Milliseconds 200; $h = [U]::FindWindow($text, $null); if (-not [U]::IsWindowVisible($h)) { break } }; Write-Output "min $text x$n" }
   "windesk" { [U]::keybd_event(0x5B, 0, 0, [UIntPtr]::Zero); [U]::keybd_event(0x44, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [U]::keybd_event(0x44, 0, 2, [UIntPtr]::Zero); [U]::keybd_event(0x5B, 0, 2, [UIntPtr]::Zero) }
   "find"   { $h = [U]::FindWindow($null, $text); Write-Output ("{0} {1}" -f $h, [U]::IsWindowVisible($h)) }
 }

@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => ps("shot", 0, 0, "", path.resolve(OUT, `os_${n}.png`));
 (async () => {
   const bin = path.join("dist/win-unpacked", fs.readdirSync("dist/win-unpacked").find((f) => f.endsWith(".exe")));
-  L("콘솔 창 내리기: " + ps("minimize", 0, 0, "C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent"));
+  L("다른 창 내리기: " + ps("minclass", 0, 0, "CASCADIA_HOSTING_WINDOW_CLASS") + " / " + ps("minclass", 0, 0, "ConsoleWindowClass") + " / " + ps("minclass", 0, 0, "TaskManagerWindow") + " / " + ps("minfg"));
   const app = await _electron.launch({ executablePath: bin });
   const win = await app.firstWindow();
   win.on("pageerror", (e) => L(`[pageerror] ${e.message}`));

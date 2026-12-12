@@ -271,3 +271,5 @@ button, input, textarea, select { font-family: inherit; font-synthesis: none; }
 #designs .opt img { width: 76px; height: 76px; object-fit: contain; }
 #designs .opt:hover { border-color: #f6d0d8; }
 #designs .opt.on { border-color: #ec98aa; background: #fff3f6; }
+
+.widget .inner > img.layer { position: absolute; inset: auto; pointer-events: none; }
