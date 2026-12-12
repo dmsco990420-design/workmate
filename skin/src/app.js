@@ -89,6 +89,28 @@
           sn.appendChild(f);
         }
       }
+      // 그림으로 그린 해·달·별·구름 (스킨에 있으면 기본 동그라미 대신)
+      const pic = (el, src, w, h) => {
+        el.classList.add("pic"); el.innerHTML = "";
+        const im = new Image(); im.src = BASE + src; im.alt = ""; im.draggable = false; el.appendChild(im);
+        Object.assign(el.style, { width: w + "px", height: h + "px", margin: `${-h / 2}px 0 0 ${-w / 2}px` });
+      };
+      if (S.sky.sunSrc) pic($("sun"), S.sky.sunSrc, S.sky.sunSize || 150, S.sky.sunSize || 150);
+      if (S.sky.moonSrc) pic($("moon"), S.sky.moonSrc, S.sky.moonSize || 100, S.sky.moonSize || 100);
+      for (const [x, y, z] of S.sky.picStars || []) {
+        const s = document.createElement("img"); s.src = BASE + S.sky.starSrc; s.className = "picstar"; s.alt = "";
+        Object.assign(s.style, { left: x - z / 2 + "px", top: y - z / 2 + "px", width: z + "px", animationDelay: (-rnd() * 3.2).toFixed(2) + "s" });
+        st.appendChild(s);
+      }
+      if (S.sky.clouds) {
+        $("sky").querySelectorAll(".cloud").forEach((c) => c.remove());
+        for (const c of S.sky.clouds) {
+          const im = new Image(); im.src = BASE + c.src; im.alt = ""; im.draggable = false; im.className = "piccloud";
+          Object.assign(im.style, { top: c.y + "px", width: c.w + "px", animationDuration: c.dur + "s", animationDelay: -c.dur * c.at + "s" });
+          im.style.setProperty("--from", -c.w - 20 + "px"); im.style.setProperty("--to", S.sky.w + 20 + "px");
+          $("sky").appendChild(im);
+        }
+      }
     }
     // 책상
     if (S.desk) {
@@ -321,6 +343,9 @@
       if (d.titleH) over.style.setProperty("--title", d.titleH + "px");
       if (d.ruled) over.classList.add("ruled");
     } else Object.assign(over.style, { left: "0px", top: "0px", width: "100%", height: "100%" });
+    if (d.face) {   // 시계 판 그림 (바늘은 그 위에)
+      const f = new Image(); f.src = BASE + d.face; f.alt = ""; f.draggable = false; f.className = "face"; el.appendChild(f);
+    }
     el.appendChild(over); itemsEl.appendChild(el);
     if (name === "memo") fillMemo(over);
     if (name === "clock" && d.color) over.style.color = d.color;
@@ -456,6 +481,14 @@
       g.appendChild(i);
     };
     for (const [x, y, r, k] of S.glows || []) add(x, y, r, k);
+    if (S.nightLights && S.nightLights.length) {   // 밤에 켜지는 창문 불빛 그림 (어둡게 덮는 색 위에 그대로)
+      let nl = $("nightlights");
+      if (!nl) { nl = document.createElement("div"); nl.id = "nightlights"; g.before(nl); }
+      nl.innerHTML = "";
+      for (const L of S.nightLights) {
+        const im = new Image(); im.src = BASE + L.src; im.alt = ""; im.className = "nightlight"; box(im, L); nl.appendChild(im);
+      }
+    }
     for (const it of store.items) {
       const d = itemDef(it.type); if (!d || !d.glow) continue;
       const w = d.w * it.s, h = d.h * it.s, left = it.x - w / 2, top = it.y - h;
@@ -844,6 +877,7 @@
     const [sc, sa] = sample(SUNL, h);
     $("sunlight").style.background = `linear-gradient(180deg, ${rgba(sc, sa)} 0%, ${rgba(sc, sa * 0.35)} 55%, ${rgba(sc, 0)} 100%)`;
     $("glows").style.opacity = Math.min(1, Math.max(0, (night - 0.2) / 0.55)).toFixed(2);
+    if ($("nightlights")) $("nightlights").style.opacity = (0.92 * Math.min(1, Math.max(0, (night - 0.25) / 0.5))).toFixed(2);
     // 창문 칸마다 같은 하늘
     const tSun = (h >= 5.6 && h <= 19.1) ? Math.min(1, Math.max(0, (h - 5.8) / 13.1)) : null;
     const tMoon = (h >= 18.4 || h <= 6.4) ? ((h - 18.4 + 24) % 24) / 12 : null;
@@ -864,6 +898,8 @@
       } else moon.style.opacity = 0;
     }
     if (!S.sky) return;
+    // 그림 구름은 밤에 조금 옅게
+    document.querySelectorAll(".piccloud").forEach((c) => { c.style.opacity = (1 - 0.45 * night).toFixed(2); });
     // 해 · 달 (스킨에 경로가 있으면 그 창으로 지나가게)
     const sun = $("sun"), moon = $("moon"), W = S.sky.w;
     const SP = S.sky.sun || { x0: W * 0.08, x1: W * 0.92, yLow: 470, yHigh: 110 };
@@ -872,7 +908,7 @@
       const t = Math.min(1, Math.max(0, (h - 5.8) / 13.1));
       sun.style.left = SP.x0 + t * (SP.x1 - SP.x0) + "px";
       sun.style.top = SP.yLow - Math.sin(Math.PI * t) * (SP.yLow - SP.yHigh) + "px";
-      sun.style.background = t < 0.12 || t > 0.86 ? "#ffd8b0" : "#fff4da";
+      if (!S.sky.sunSrc) sun.style.background = t < 0.12 || t > 0.86 ? "#ffd8b0" : "#fff4da";
       sun.style.opacity = 1;
     } else sun.style.opacity = 0;
     if (h >= 18.4 || h <= 6.4) {
@@ -929,6 +965,21 @@
     lastClock = key;
     const R = C.r, hr = ((h % 12) / 12) * 360, mn = (((h * 60) % 60) / 60) * 360, sc = sec * 6;
     const hand = (deg, len, w, col) => `<line x1="${R}" y1="${R + len * 0.12}" x2="${R}" y2="${R - len}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" transform="rotate(${deg.toFixed(2)} ${R} ${R})"/>`;
+    if (C.hands === "arrow") {   // 화살표 바늘 (색 채우고 테두리)
+      const lc = C.color || "currentColor", sw = C.handLine || 2.2;
+      const arrow = (deg, len, w, head, fill) => {
+        const hw = w / 2, hb = len - head * 1.05;
+        const pts = [[-hw, 2], [-hw, -hb], [-head / 2, -hb], [0, -len], [head / 2, -hb], [hw, -hb], [hw, 2]]
+          .map(([x, y]) => `${(R + x).toFixed(2)},${(R + y).toFixed(2)}`).join(" ");
+        return `<polygon points="${pts}" fill="${fill}" stroke="${lc}" stroke-width="${sw}" stroke-linejoin="round" transform="rotate(${deg.toFixed(2)} ${R} ${R})"/>`;
+      };
+      el.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${R * 2} ${R * 2}">` +
+        arrow(hr, C.hour, C.hourW || 5, C.hourHead || 11, C.hourFill || "#FCF3B0") +
+        arrow(mn, C.minute, C.minW || 4.6, C.minHead || 11, C.minFill || "#F4A3AE") +
+        (C.second ? hand(sc, C.second, 1.4, C.secColor || "currentColor") : "") +
+        `<circle cx="${R}" cy="${R}" r="${C.cap || 5.6}" fill="${C.capFill || "#FCF3B0"}" stroke="${lc}" stroke-width="${sw}"/></svg>`;
+      return;
+    }
     el.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${R * 2} ${R * 2}">` +
       hand(hr, C.hour, C.hourW || 4.5, "currentColor") + hand(mn, C.minute, C.minW || 3.6, "currentColor") +
       (C.second ? hand(sc, C.second, 1.4, C.secColor || "currentColor") : "") +

@@ -273,3 +273,15 @@ button, input, textarea, select { font-family: inherit; font-synthesis: none; }
 #designs .opt.on { border-color: #ec98aa; background: #fff3f6; }
 
 .widget .inner > img.layer { position: absolute; inset: auto; pointer-events: none; }
+
+/* ── 그림으로 그린 하늘 (해·달·별·구름) ── */
+#sun.pic, #moon.pic { background: none !important; box-shadow: none; border-radius: 0; }
+#sun.pic img, #moon.pic img { width: 100%; height: 100%; display: block; }
+#sun.pic { filter: drop-shadow(0 0 18px rgba(255, 240, 190, .55)); }
+.picstar { position: absolute; animation: twinkle 3.2s ease-in-out infinite; }
+.piccloud { position: absolute; left: 0; animation: skydrift linear infinite; will-change: transform; transition: opacity 2s; }
+@keyframes skydrift { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+.fixedw > img.face { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#nightlights { position: absolute; z-index: 3050; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; opacity: 0; transition: opacity 2s; }
+#nightlights .nightlight { position: absolute; }
+.fixedw > .over { position: absolute; }

@@ -4,80 +4,67 @@
 //  z: 앞뒤 순서(클수록 앞). 꾸미기 모드에서 오른쪽 클릭 → 맨 앞으로·맨 뒤로로도 바꿀 수 있어요.
 // ─────────────────────────────────────────────────────────────
 window.SKIN = {
-  name: "핑크 크리스마스",
+  name: "핑크 학교",
   stage: { w: 1920, h: 1080 },
 
-  // 빈 방 (벽 꽃무늬 · 바닥) — 가구·창문·캐릭터는 모두 따로 놓는 소품/칸
-  background: "room.webp",
+  // 학교 배경 (하늘 자리는 비어 있고, 그 뒤로 시간 따라 바뀌는 하늘이 보여요)
+  background: "school.webp",
   backdrop: [],
-  sky: null, view: null, sunlight: null, desk: null,
-  glows: [],
+  view: null, sunlight: null, desk: null,
+  // 하늘: 해·달은 그림으로, 구름은 천천히 흘러가요 (x0→x1: 뜨고 지는 자리, yHigh: 가장 높이 뜰 때)
+  sky: {
+    x: 0, y: 0, w: 1920, h: 700,
+    sunSrc: "school/sun.svg", sunSize: 150, sun: { x0: 150, x1: 1770, yLow: 640, yHigh: 118 },
+    moonSrc: "school/moon.svg", moonSize: 96, moon: { x0: 190, x1: 1730, yLow: 620, yHigh: 128 },
+    starSrc: "school/star.svg",
+    picStars: [[150, 120, 30], [420, 70, 22], [690, 170, 26], [1240, 95, 24], [1520, 175, 30], [1780, 80, 22], [300, 300, 20], [1680, 330, 20]],
+    clouds: [
+      { src: "school/cloud1.svg", w: 170, y: 215, dur: 260, at: 0.22 },
+      { src: "school/cloud3.svg", w: 210, y: 300, dur: 330, at: 0.71 },
+      { src: "school/cloud2.svg", w: 130, y: 120, dur: 210, at: 0.48 },
+    ],
+  },
+  // 밤에 창문에 불이 켜져요 (글로우 = 창 둘레 은은한 빛)
+  nightLights: [{ src: "school_lights.png", x: 553, y: 446, w: 851, h: 240 }],
+  glows: [
+    [764, 486, 95, 0.55], [1131, 486, 95, 0.55], [950, 577, 85, 0.5], [764, 604, 95, 0.55],
+    [1131, 605, 95, 0.55], [603, 644, 90, 0.5], [1305, 644, 90, 0.5],
+  ],
 
-  // 시간대별 색 (하늘 위·아래·구름·밤 정도 / 방 색·진하기)
+  // 시간대별 색 (하늘 위·아래·구름·밤 정도 / 그림 전체에 덮는 색·진하기)
   time: {
     sky: [
-      [0,    "#2c3163", "#5a5389", "#7a76a6", 1],
-      [4.6,  "#323870", "#625b92", "#7a76a6", 1],
-      [6.0,  "#8f8fc2", "#f6c9c4", "#fbe1e3", 0.45],
-      [7.4,  "#bcd9ef", "#f8e1ea", "#ffffff", 0],
-      [12,   "#b4d6ef", "#f6e3ec", "#ffffff", 0],
-      [16,   "#c9d7ec", "#f9dfd8", "#fff8f8", 0],
-      [17.6, "#e6b6c4", "#f9d2b6", "#fde3e3", 0.1],
-      [18.9, "#7f74a8", "#e7a7b6", "#d4b3c9", 0.55],
-      [20.2, "#363b6f", "#625a8f", "#7a76a6", 0.95],
-      [24,   "#2c3163", "#5a5389", "#7a76a6", 1],
+      [0,    "#262c5e", "#4a4b82", "#7a76a6", 1],
+      [4.6,  "#2c3368", "#575689", "#7a76a6", 1],
+      [6.0,  "#8f8fc2", "#f8cfc6", "#fbe1e3", 0.45],
+      [7.4,  "#c2e0f8", "#e6f3fd", "#ffffff", 0],
+      [12,   "#bfdff8", "#e1f1fd", "#ffffff", 0],
+      [16,   "#c8e0f5", "#f4e8ee", "#fff8f8", 0],
+      [17.6, "#e8b8c8", "#fbd6bc", "#fde3e3", 0.1],
+      [18.9, "#7f74a8", "#eaa9b8", "#d4b3c9", 0.55],
+      [20.2, "#30366b", "#5a5589", "#7a76a6", 0.95],
+      [24,   "#262c5e", "#4a4b82", "#7a76a6", 1],
     ],
     tint: [
-      [0, "#6a5f9c", 0.44], [5, "#6a5f9c", 0.42], [6.3, "#f2c2b8", 0.12], [7.8, "#ffffff", 0],
-      [16, "#ffffff", 0], [17.4, "#f7c49a", 0.12], [18.7, "#bf8aab", 0.22], [19.9, "#6a5f9c", 0.41], [24, "#6a5f9c", 0.44],
+      [0, "#5e5896", 0.46], [5, "#5e5896", 0.44], [6.3, "#f2c2b8", 0.14], [7.8, "#ffffff", 0],
+      [16, "#ffffff", 0], [17.4, "#f7c49a", 0.14], [18.7, "#bf8aab", 0.24], [19.9, "#5e5896", 0.42], [24, "#5e5896", 0.46],
     ],
-    viewDim: 0.4,                     // 밤에 창밖 풍경이 어두워지는 정도
+    viewDim: 0.4,
   },
 
-  // 창문 칸: 지울 수 없고 옮기기·크기·디자인만 바꿔요 (꾸미기에서 더블클릭 → 디자인 고르기)
-  //  w: 창문 너비(화면 기준), side: 선 두께를 맞춘 그림 (L/R), design: 처음 디자인 번호
-  windows: [
-    { id: "winL", side: "L", w: 182, x: 590, y: 347, s: 0.996, design: "01", back: true, moon: true },
-    { id: "winR", side: "R", w: 209, x: 799, y: 349, s: 0.876, design: "01", back: true, sun: true },
-  ],
-  // 창문 디자인 10종 — windows/w번호_L.png · _R.png · _glass.png(하늘이 보일 유리 칸)
-  windowDesigns: [
-    { id: "01", src: "windows/n_win01.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-    { id: "02", src: "windows/n_win02.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-    { id: "03", src: "windows/n_win03.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-    { id: "04", src: "windows/n_win04.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-    { id: "05", src: "windows/n_win05.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-    { id: "06", src: "windows/n_win06.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-    { id: "07", src: "windows/n_win07.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-    { id: "08", src: "windows/n_win08.svg", glass: "windows/n_glass08.svg", iw: 243, ih: 387, cw: 231 },
-    { id: "09", src: "windows/n_win09.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-    { id: "10", src: "windows/n_win10.svg", glass: "windows/n_glass.svg", iw: 243, ih: 371, cw: 231 },
-  ],
+  // 학교 배경에는 따로 놓는 창문이 없어요
+  windows: [],
+  windowDesigns: [],
 
-  // 시계 칸: 그림 위에 실제 시간 바늘 — 지울 수 없고 옮기기·크기·디자인만
-  clock: { x: 1174, y: 792, s: 0.66, z: 1089, design: "06", analog: true, color: "#682A20", secColor: "#EE6C93" },
-  // 시계 디자인 (cx·cy: 바늘 가운데, r: 눈금까지 거리, hour·minute·second: 바늘 길이)
-  // 테이블 위 시계: layers = 아래부터 겹쳐 그릴 그림 (테이블 → 시계)
-  clockDesigns: [
-    { id: "06", name: "스노우볼", w: 262, h: 227.9,
-      layers: [{ src: "items/n_table.svg", x: 4.0, y: 108.9, w: 254, h: 115 }, { src: "clocks/k06.png", x: 65.0, y: 4.0, w: 132.1, h: 149.9 }],
-      cx: 131.9, cy: 59.7, r: 43.8, hour: 31.5, minute: 42.9, second: 43.8, hourW: 4.03, minW: 3.65, cap: 3.6, color: "#7F352C" },
-    { id: "01", name: "키티 얼굴", w: 262, h: 223.6,
-      layers: [{ src: "items/n_table.svg", x: 4.0, y: 104.6, w: 254, h: 115 }, { src: "clocks/k01.png", x: 44.6, y: 4.0, w: 172.7, h: 145.6 }],
-      cx: 130.5, cy: 83.6, r: 37.9, hour: 27.3, minute: 37.1, second: 37.9, hourW: 4.09, minW: 3.7, cap: 3.8, color: "#B04F4E" },
-    { id: "02", name: "자명종", w: 262, h: 235.6,
-      layers: [{ src: "items/n_table.svg", x: 4.0, y: 116.6, w: 254, h: 115 }, { src: "clocks/k02.png", x: 70.0, y: 4.0, w: 121.9, h: 157.6 }],
-      cx: 130.8, cy: 94.4, r: 35.5, hour: 25.5, minute: 34.8, second: 35.5, hourW: 4.03, minW: 3.65, cap: 3.7, color: "#92403A" },
-    { id: "09", name: "액자 시계", w: 262, h: 228.9,
-      layers: [{ src: "items/n_table.svg", x: 4.0, y: 109.9, w: 254, h: 115 }, { src: "clocks/k09.png", x: 70.0, y: 4.0, w: 121.9, h: 150.9 }],
-      cx: 130.1, cy: 82.1, r: 34.8, hour: 25.0, minute: 34.1, second: 34.8, hourW: 3.8, minW: 3.44, cap: 3.5, color: "#7F332A" },
-    { id: "ribbon", name: "리본 탁상시계", w: 262, h: 205.3,
-      layers: [{ src: "items/n_table.svg", x: 4.0, y: 86.3, w: 254, h: 115 }, { src: "clocks/n_ribbon.svg", x: 39.6, y: 4.0, w: 182.9, h: 127.3 }],
-      cx: 97.4, cy: 58.9, r: 32.2, hour: 20.0, minute: 29.0, second: 30.6, hourW: 3.6, minW: 3.0, cap: 3.4, color: "#682A20" },
-  ],
+  // 시계: 학교 건물 시계 자리에 고정 (직접 그린 시계 판 위에 실제 시간 화살표 바늘)
+  //  cx·cy: 가운데, r: 판 반지름, hour·minute: 바늘 길이
+  clock: { fixed: true, analog: true, hands: "arrow", face: "school/clock_face.svg", cx: 947, cy: 360, r: 62,
+           hour: 21, minute: 31, hourW: 5.8, minW: 5.2, hourHead: 12.5, minHead: 12.5, cap: 5.8, handLine: 2.2,
+           color: "#4B2216", hourFill: "#FCF3B0", minFill: "#F4A3AE", capFill: "#FCF3B0" },
+  clockDesigns: [],
 
   // 메모 칸: 줄에 맞춰 할 일 4줄 — 지울 수 없고 옮기기·크기·디자인만
-  memo: { x: 1228, y: 333, s: 1.068, design: "board", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
+  memo: { x: 255, y: 520, s: 0.92, design: "board", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
   // 메모지 디자인 (area: 글씨 칸, rowH: 줄 간격)
   memoDesigns: [
     { id: "board", name: "01", src: "memos/mboard.png", w: 306.9, h: 232.2, area: { x: 21.9, y: 29.3, w: 266.8, h: 177.0 }, rowH: 34.2, titleH: 34.2 },
@@ -91,7 +78,7 @@ window.SKIN = {
   // 비눗방울 아이콘 줄 (가운데 x, 가운데 y, 크기, 간격, 뒤에 반투명 받침, 방울 색)
   //  icon: 방울 안 그림 크기(%), more: 꾸미기 방울 그림
   //  남는 아이콘(icons 폴더): clock·phone·camera·mail·map·kitty·chat2·globe2 — 위 apps의 icon 이름만 바꾸면 돼요
-  dock: { cx: 960, cy: 1032, size: 70, gap: 8, bar: true, barPad: 0.18, icon: 52, more: "bag.png",
+  dock: { cx: 960, cy: 1032, size: 70, gap: 8, bar: true, barPad: 0.18, icon: 62, more: "bag.png",
           tints: ["255,214,228", "246,163,193"] },     // 연한 핑크 · 조금 진한 핑크 번갈아
 
   // 기본 비눗방울 (윈도우 앱에서 오른쪽 클릭 → 다른 프로그램으로 바꿀 수 있어요)
@@ -147,18 +134,6 @@ window.SKIN = {
   drop: { floor: 900, wall: 330, stand: 880, x0: 700, x1: 1300, upX: 1730, upY: 840 },
 
   // 처음 배치 (직접 맞춘 구도) — 꾸미기에서 옮긴 뒤 "배치 복사"로 다시 바꿀 수 있어요
-  layoutVersion: 14,
-  layout: [
-    { type: "rug", x: 1176, y: 829, s: 1.163 },
-    { type: "frame", x: 1747, y: 228, s: 0.301 },
-    { type: "tree", x: 270, y: 795, s: 1.182, z: 1087 },
-    { type: "curtain", x: 431, y: 314, s: 1.01 },
-    { type: "fireplace", x: 1625, y: 786, s: 1.21 },
-    { type: "sofa3", x: 1175, y: 725, s: 0.682, z: 1088 },
-    { type: "gift_a", x: 534, y: 828, s: 1.126, z: 1092 },
-    { type: "kitty", x: 656, y: 790, s: 0.525, z: 1090 },
-    { type: "gift_b", x: 434, y: 830, s: 1.228, z: 1093 },
-    { type: "curtain", x: 968, y: 318, s: 1.01, f: true },
-    { type: "tree", x: 453, y: 792, s: 0.981 },
-  ],
+  layoutVersion: 15,
+  layout: [],
 };
