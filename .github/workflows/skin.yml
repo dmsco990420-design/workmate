@@ -28,7 +28,10 @@ jobs:
         shell: bash
         run: |
           cp cur/skin/build/icon_kitty.png old/skin/build/icon.png
-          sed -i 's/const BUILD = "[^"]*"/const BUILD = "2026-12-13-kitty-icon"/' old/skin/main.js
+          sed -i 's/const BUILD = "[^"]*"/const BUILD = "2026-12-13-kitty-icon2"/' old/skin/main.js
+          # 방울 아이콘은 키티만 (같이 쓰는 설정에 '짱구'가 저장돼 있어도 키티로 보이게)
+          node -e 'const fs=require("fs");const p="old/skin/src/skin/skin.js";let s=fs.readFileSync(p,"utf8");s=s.replace(/iconSets: \[[\s\S]*?\n  \],/,"iconSets: [\n    { id: \"kitty\", name: \"키티\", dir: \"\" },\n  ],");fs.writeFileSync(p,s);'
+          grep -n "iconSets" -A2 old/skin/src/skin/skin.js
       - run: npm install
         working-directory: old/skin
       - run: npm run build
