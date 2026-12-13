@@ -30,9 +30,9 @@ window.SKIN = {
   snowGrow: { start: 0.15, minutes: 45 },   // 겨울 눈: 처음 쌓여 있는 정도 · 거의 다 쌓이기까지 걸리는 분
   versions: [
     { id: "normal", name: "일반", background: "shin_normal.webp", thumb: "shin/ver_normal.jpg", snow: false,
-      nightLights: [{ src: "shin_normal_lights.png", x: 430, y: 380, w: 897, h: 342 }] },
+      nightLights: [{ src: "shin_normal_lights.png", x: 431, y: 381, w: 895, h: 340 }] },
     { id: "winter", name: "겨울", background: "shin_winter.webp", thumb: "shin/ver_winter.jpg", snow: true,
-      nightLights: [{ src: "shin_winter_lights.png", x: 430, y: 368, w: 896, h: 355 }],
+      nightLights: [{ src: "shin_winter_lights.png", x: 431, y: 381, w: 895, h: 341 }],
       // 켜 둔 시간이 지날수록 눈이 쌓여요: 길 위(하얗게) · 화면 아래 둔덕
       accum: {
         path: { src: "shin/road_snow.png", x: 0, y: 880, w: 1920, h: 200, max: 0.55 },
