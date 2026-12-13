@@ -6,7 +6,7 @@ const { spawn } = require("child_process");
 
 app.setPath("userData", path.join(app.getPath("appData"), "바탕화면메이트"));   // 이름이 바뀌어도 저장해 둔 메모·설정은 그대로 쓰도록 폴더 이름은 유지
 // ── 한 번에 하나만 켜기 · 새 버전을 실행하면 예전 버전을 끄고 바꾸기 ──
-const BUILD = "2026-12-13-shin-8";             // 새로 내보낼 때마다 바꿔요
+const BUILD = "2026-12-13-shin-9";             // 새로 내보낼 때마다 바꿔요
 const runPath = () => path.join(app.getPath("userData"), "running.json");
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function stopOtherCopies(pid) {
