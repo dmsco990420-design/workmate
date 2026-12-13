@@ -14,7 +14,7 @@ window.SKIN = {
   // 하늘: 해·달은 그림으로, 구름은 원래 그림의 구름이 천천히 흘러가요
   sky: {
     x: 0, y: 0, w: 1920, h: 700,
-    sunSrc: "shin/sun.svg", sunSize: 150, sun: { x0: 150, x1: 1770, yLow: 610, yHigh: 105 },
+    sunSrc: "shin/sun.svg", sunSize: 104, sun: { x0: 150, x1: 1770, yLow: 610, yHigh: 105 },
     moonSrc: "shin/moon.svg", moonSize: 96, moon: { x0: 190, x1: 1730, yLow: 600, yHigh: 115 },
     starSrc: "shin/star.svg",
     picStars: [[150, 110, 26], [330, 260, 18], [470, 70, 22], [760, 150, 20], [1100, 90, 24], [1560, 120, 26], [1760, 300, 18], [1840, 70, 20], [60, 420, 16], [1640, 470, 16]],
