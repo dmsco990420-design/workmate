@@ -1,4 +1,4 @@
-// 헬로키티 바탕화면 — 스킨 화면 (시계 · 비눗방울 아이콘 · 꾸미기 · 시간대별 하늘)
+// 짱구 바탕화면 — 스킨 화면 (시계 · 비눗방울 아이콘 · 꾸미기 · 시간대별 하늘)
 (() => {
   "use strict";
   const S = window.SKIN;
@@ -413,11 +413,18 @@
         if (d.titleH) over.style.setProperty("--title", d.titleH + "px");
         if (d.ruled) over.classList.add("ruled");
       }
+      if (d.colors) for (const [k, v] of Object.entries(d.colors)) over.style.setProperty("--" + k, v);
+      if (name === "memo") {   // 메모지 숨기기 단추 (마우스를 올리면 보여요) — 다시 켜기는 꾸미기 · 작업 표시줄 아이콘에서
+        const hb = document.createElement("button"); hb.type = "button"; hb.className = "mhide"; hb.textContent = "숨기기"; hb.title = "메모지 숨기기";
+        hb.addEventListener("pointerdown", (e) => e.stopPropagation());
+        hb.addEventListener("click", (e) => { e.stopPropagation(); setMemoOff(true); });
+        inner.appendChild(hb);
+      }
       if (d.layers) {   // 여러 장 겹치기: 아래부터 (예: 테이블 → 시계)
         for (const ly of d.layers) { const li = new Image(); li.src = BASE + ly.src; li.alt = ""; li.draggable = false; li.className = "layer"; box(li, ly); inner.appendChild(li); }
         inner.append(over);
       } else inner.append(img, over);
-      if (name === "memo") fillMemo(over);
+      if (name === "memo") { fillMemo(over); el.classList.toggle("moff", !!store.memoOff); }
       if (name === "clock" && d.color) over.style.color = d.color;
     }
     for (const dc of d.deco || []) {
@@ -558,6 +565,14 @@
       inp.addEventListener("blur", () => { save(); keyboard(false); });
       row.append(ck, inp); m.appendChild(row);
     }
+  }
+  // 메모지 숨기기 · 다시 켜기 (적어 둔 할 일은 그대로 남아 있어요)
+  function setMemoOff(off) {
+    store.memoOff = !!off; save();
+    const w = document.querySelector('.widget[data-widget="memo"], .fixedw[data-widget="memo"]'); if (w) w.classList.toggle("moff", store.memoOff);
+    document.querySelectorAll("#drawer .opt[data-memo]").forEach((b) => b.classList.toggle("on", (b.dataset.memo === "off") === store.memoOff));
+    if (api && api.memoState) api.memoState(store.memoOff);
+    toast(store.memoOff ? "메모지를 숨겼어요 · 꾸미기나 작업 표시줄 아이콘에서 다시 켤 수 있어요" : "메모지를 다시 켰어요", 3000);
   }
   const keyboard = (on) => (api && api.keyboard ? api.keyboard(on) : Promise.resolve());
 
@@ -933,6 +948,13 @@
         bt.addEventListener("click", () => setIconMode(id)); og.appendChild(bt);
       }
       t.appendChild(og);
+      const mg = document.createElement("div"); mg.className = "optgroup";
+      const mb = document.createElement("b"); mb.textContent = "메모지"; mg.appendChild(mb);
+      for (const [id, label] of [["on", "보이기"], ["off", "숨기기"]]) {
+        const bt = document.createElement("button"); bt.type = "button"; bt.className = "opt" + ((id === "off") === !!store.memoOff ? " on" : ""); bt.dataset.memo = id; bt.textContent = label;
+        bt.addEventListener("click", () => { if ((id === "off") !== !!store.memoOff) setMemoOff(id === "off"); }); mg.appendChild(bt);
+      }
+      t.appendChild(mg);
       if ((S.iconSets || []).length > 1) {
         const sg = document.createElement("div"); sg.className = "optgroup";
         const sb = document.createElement("b"); sb.textContent = "아이콘 그림"; sg.appendChild(sb);
@@ -1272,6 +1294,8 @@
   if (api) {
     api.on("edit", () => setEdit(true));
     api.on("iconmode", () => setIconMode(iconMode() === "desk" ? "dock" : "desk"));
+    api.on("memo", () => setMemoOff(!store.memoOff));
+    if (api.memoState) api.memoState(!!store.memoOff);
     api.on("desktop-changed", () => loadDesktop());
     loadDesktop();
     api.on("reset", () => { store.items = defaultItems(); store.widgets = defaultWidgets(); renderWidgets(); store.apps = S.apps.map((a) => ({ ...a })); save(); renderItems(); renderDock(); toast("처음 상태로 돌려놨어요"); });

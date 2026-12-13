@@ -1,4 +1,4 @@
-// 헬로키티 바탕화면 (예전 이름: 바탕화면메이트) — 바탕화면 위에 깔리는 스킨 창 (아이콘 실행 · 꾸미기 · 트레이 · 자동 실행)
+// 짱구 바탕화면 (예전 이름: 바탕화면메이트 · 헬로키티 바탕화면) — 바탕화면 위에 깔리는 스킨 창 (아이콘 실행 · 꾸미기 · 트레이 · 자동 실행)
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog, clipboard } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -6,12 +6,12 @@ const { spawn } = require("child_process");
 
 app.setPath("userData", path.join(app.getPath("appData"), "바탕화면메이트"));   // 이름이 바뀌어도 저장해 둔 메모·설정은 그대로 쓰도록 폴더 이름은 유지
 // ── 한 번에 하나만 켜기 · 새 버전을 실행하면 예전 버전을 끄고 바꾸기 ──
-const BUILD = "2026-12-13-shin-1";             // 새로 내보낼 때마다 바꿔요
+const BUILD = "2026-12-13-shin-2";             // 새로 내보낼 때마다 바꿔요
 const runPath = () => path.join(app.getPath("userData"), "running.json");
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function stopOtherCopies(pid) {
   if (process.platform !== "win32") return;
-  const names = [...new Set([path.basename(process.execPath, ".exe"), "바탕화면메이트", "헬로키티 바탕화면"])].map((n) => `'${n.replace(/'/g, "''")}'`).join(",");
+  const names = [...new Set([path.basename(process.execPath, ".exe"), "바탕화면메이트", "헬로키티 바탕화면", "짱구 바탕화면"])].map((n) => `'${n.replace(/'/g, "''")}'`).join(",");
   const keep = [process.pid, process.ppid].join(",");
   const ps = `$k=@(${keep}); ` + (pid ? `Stop-Process -Id ${Number(pid)} -Force -ErrorAction SilentlyContinue; ` : "") +
     `Get-Process -Name @(${names}) -ErrorAction SilentlyContinue | Where-Object { $k -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue`;
@@ -111,7 +111,7 @@ function create() {
     x: wa.x, y: wa.y, width: wa.width, height: wa.height, show: false,
     frame: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
     focusable: MODE === "noactivate" ? false : true, skipTaskbar: true, hasShadow: false, alwaysOnTop: false, backgroundColor: "#2b2520",
-    title: "헬로키티 바탕화면", icon: path.join(__dirname, "build", "icon.png"),
+    title: "짱구 바탕화면", icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
   });
   win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); setHidden(true); } });
@@ -325,13 +325,16 @@ ipcMain.handle("pickImage", async () => {
 });
 
 // ── 트레이 ───────────────────────────────────────────
+let memoOff = false;   // 화면에서 알려 줘요 (작업 표시줄 메뉴 글자를 맞추려고)
+ipcMain.on("memo:state", (_e, off) => { if (memoOff !== !!off) { memoOff = !!off; if (tray) buildTray(); } });
 function buildTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 });
-  if (!tray) { tray = new Tray(icon); tray.setToolTip("헬로키티 바탕화면"); tray.on("double-click", () => setHidden(!cfg.hidden)); }
+  if (!tray) { tray = new Tray(icon); tray.setToolTip("짱구 바탕화면"); tray.on("double-click", () => setHidden(!cfg.hidden)); }
   const send = (ch) => { if (alive()) { if (cfg.hidden) setHidden(false); win.webContents.send(ch); } };
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "꾸미기 · 설정", click: () => send("edit") },
     { label: "아이콘 모양 바꾸기 (아래 줄 ↔ 바탕화면)", click: () => send("iconmode") },
+    { label: memoOff ? "메모지 다시 켜기" : "메모지 숨기기", click: () => send("memo") },
     { label: cfg.hidden ? "스킨 보이기" : "스킨 잠깐 숨기기", click: () => setHidden(!cfg.hidden) },
     { type: "separator" },
     { label: "컴퓨터 켤 때 자동 실행", type: "checkbox", checked: !!cfg.autoStart, click: (m) => { cfg.autoStart = m.checked; saveCfg(); applyAutoStart(); } },

@@ -21,7 +21,8 @@ window.SKIN = {
     clouds: [
       { src: "shin/cloud1.png", w: 223, y: 135, dur: 900, at: 0.688, bob: 10 },
       { src: "shin/cloud2.png", w: 230, y: 191, dur: 820, at: 0.338, bob: 12 },
-      { src: "shin/cloud3.png", w: 88, y: 223, dur: 640, at: 0.608, bob: 14 }
+      { src: "shin/cloud3.png", w: 88, y: 223, dur: 640, at: 0.608, bob: 14 },
+      { src: "shin/cloud4.png", w: 184, y: 52, dur: 760, at: 0.823, bob: 13 },
     ],
   },
   // 배경 버전: 꾸미기에서 일반 · 겨울 중에 골라요 (snow: 눈 내리기, nightLights: 밤에 켜지는 창문 불빛)
@@ -76,9 +77,11 @@ window.SKIN = {
   clockDesigns: [],
 
   // 메모 칸: 줄에 맞춰 할 일 4줄 — 지울 수 없고 옮기기·크기·디자인만
-  memo: { x: 1700, y: 415, s: 0.92, design: "board", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
+  memo: { x: 1700, y: 430, s: 0.92, design: "shin", scale: 1, ruled: true, title: "오늘 할 일", lines: 4 },
   // 메모지 디자인 (area: 글씨 칸, rowH: 줄 간격)
   memoDesigns: [
+    { id: "shin", name: "01", src: "memos/mshin.png", w: 310, h: 294.7, area: { x: 18, y: 71.5, w: 278, h: 180.5 }, rowH: 36.1, titleH: 36.1,
+      colors: { mt: "#8a6248", mink: "#7a5a46", mck: "#c9a27e", mckon: "#e9bf4f", mph: "#cdb39c", mdone: "#bba38f" }, },
         { id: "board", name: "01", src: "memos/mboard.png", w: 310, h: 268.6, area: { x: 27.6, y: 53.4, w: 254.8, h: 174.8 }, rowH: 34.4, titleH: 37.3 },
     { id: "scallop", name: "05", src: "memos/n_scallop.svg", w: 300, h: 281.2, area: { x: 36.8, y: 57.8, w: 224.5, h: 174.8 }, rowH: 33.8, titleH: 33.8 },
     { id: "spiral", name: "06", src: "memos/n_spiral.svg", w: 300, h: 271.9, area: { x: 23.6, y: 57.8, w: 250.8, h: 174.8 }, rowH: 33.8, titleH: 33.8 },
@@ -152,6 +155,6 @@ window.SKIN = {
   drop: { floor: 900, wall: 330, stand: 880, x0: 700, x1: 1300, upX: 1730, upY: 840 },
 
   // 처음 배치 (직접 맞춘 구도) — 꾸미기에서 옮긴 뒤 "배치 복사"로 다시 바꿀 수 있어요
-  layoutVersion: 17,
+  layoutVersion: 18,
   layout: [],
 };

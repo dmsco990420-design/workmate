@@ -1,8 +1,8 @@
 {
   "name": "deskmate",
-  "productName": "헬로키티 바탕화면",
+  "productName": "짱구 바탕화면",
   "version": "1.0.0",
-  "description": "헬로키티 바탕화면 — 바탕화면 꾸미기 스킨",
+  "description": "짱구 바탕화면 — 바탕화면 꾸미기 스킨",
   "main": "main.js",
   "author": "bitnalhee",
   "license": "UNLICENSED",
@@ -19,8 +19,8 @@
   },
   "build": {
     "appId": "com.bitnalhee.deskmate",
-    "productName": "헬로키티 바탕화면",
-    "artifactName": "헬로키티 바탕화면-${version}.exe",
+    "productName": "짱구 바탕화면",
+    "artifactName": "짱구 바탕화면-${version}.exe",
     "files": [
       "main.js",
       "preload.js",
