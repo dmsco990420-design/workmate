@@ -95,6 +95,8 @@ body.edit #memo { pointer-events: none; }
 /* ── 밤 분위기 ── */
 #tint { z-index: 3000; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: multiply;
   opacity: 0; }
+#moonglow { position: absolute; z-index: 3095; pointer-events: none; mix-blend-mode: screen; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 238, 170, .85) 0%, rgba(255, 232, 160, .55) 32%, rgba(255, 226, 150, .18) 58%, rgba(255, 226, 150, 0) 72%); }
 #glows { z-index: 3100; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: screen; }
 #glows i { position: absolute; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 210, 160, .7) 0%, rgba(255, 196, 150, .3) 35%, rgba(255, 190, 150, 0) 70%); }

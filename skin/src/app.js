@@ -516,6 +516,15 @@
   }
 
   // 밤에 켜지는 불빛
+  // 달빛: 밤에 어둡게 덮는 색 위로 달 둘레를 은은하게 밝혀요 (달이 칙칙해 보이지 않게)
+  function moonGlow(moon) {
+    if (!S.sky || !S.sky.moonSrc) return;
+    let g = $("moonglow");
+    if (!g) { g = document.createElement("div"); g.id = "moonglow"; const gl = $("glows"); if (!gl) return; gl.after(g); }
+    const R = (S.sky.moonSize || 100) * 0.62;
+    Object.assign(g.style, { left: parseFloat(moon.style.left) - R + "px", top: parseFloat(moon.style.top) - R + "px",
+      width: R * 2 + "px", height: R * 2 + "px", opacity: moon.style.opacity || 0 });
+  }
   function renderGlows() {
     const g = $("glows"); g.innerHTML = "";
     const add = (gx, gy, R, k = 1) => {
@@ -1181,6 +1190,7 @@
       moon.style.top = MP.yLow - Math.sin(Math.PI * m) * (MP.yLow - MP.yHigh) + "px";
       moon.style.opacity = Math.max(0, (night - 0.25) / 0.6).toFixed(2);
     } else moon.style.opacity = 0;
+    moonGlow(moon);
   }
 
   // 7-세그먼트 숫자
