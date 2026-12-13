@@ -32,7 +32,8 @@ const shot = (n) => ps("shot", 0, 0, "", path.resolve(OUT, `os_${n}.png`));
   await step("프로그램 연결하기 → 고르기 창", async () => {
     [x, y] = await at(".bubble"); ps("rclick", x, y); await sleep(700);
     [x, y] = await at("#menu div:nth-child(1)"); ps("click", x, y); await sleep(2500);
-    const f = ps("find", 0, 0, "비눗방울에 연결할 프로그램"), fg = ps("fg");
+    // 창 제목(한글)은 시험 PC에서 글자가 깨져 못 찾을 때가 있어, 윈도우 기본 '파일 고르기' 창 종류(#32770)로 확인해요
+    const f = ps("findclass", 0, 0, "#32770"), fg = ps("fg");
     shot("3_pick");
     ps("keys", 0, 0, "{ESC}"); await sleep(900);
     return f.endsWith("True") ? "창 보임, 앞 창 = " + fg : false;

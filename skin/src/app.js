@@ -1225,7 +1225,7 @@
     el.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${R * 2} ${R * 2}">` +
       hand(hr, C.hour, C.hourW || 4.5, "currentColor") + hand(mn, C.minute, C.minW || 3.6, "currentColor") +
       (C.second ? hand(sc, C.second, 1.4, C.secColor || "currentColor") : "") +
-      `<circle cx="${R}" cy="${R}" r="${C.cap || 5}" fill="#F8A8C1" stroke="currentColor" stroke-width="1.6"/></svg>`;
+      `<circle cx="${R}" cy="${R}" r="${C.cap || 5}" fill="${C.capFill || "#F8A8C1"}" stroke="currentColor" stroke-width="1.6"/></svg>`;
   }
 
   let snowT0 = Date.now(), lastSnow = -1, snowOverride = null;
