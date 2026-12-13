@@ -98,6 +98,11 @@ window.SKIN = {
 
   // 기본 비눗방울 (윈도우 앱에서 오른쪽 클릭 → 다른 프로그램으로 바꿀 수 있어요)
   //  target을 [ ] 안에 여러 개 적으면 앞에서부터 컴퓨터에 있는 걸 찾아서 열어요.
+  // 아이콘 그림 묶음 — 꾸미기 · 설정에서 골라요 (dir 폴더에 같은 이름 그림이 있으면 그걸 써요)
+  iconSets: [
+    { id: "kitty", name: "키티", dir: "" },
+    { id: "shin", name: "짱구", dir: "shin/", files: ["folder.png", "globe.png", "chat.png", "note.png", "calc.png", "photo.png", "download.png", "gear.png", "trash.png", "bag.png", "globe2.png", "chat2.png", "clock.png", "phone.png", "camera.png", "mail.png", "map.png", "kitty.png"] },
+  ],
   // 바탕화면 아이콘 자리 (왼쪽 위부터 3칸씩)
   deskGrid: { x: 34, y: 40, cw: 100, ch: 108, cols: 3, rows: 9 },
   appsVersion: 4,

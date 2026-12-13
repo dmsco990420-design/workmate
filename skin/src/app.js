@@ -586,7 +586,7 @@
       b.style.setProperty("--t", tints[k % tints.length]);
       const shell = document.createElement("div"); shell.className = "b";
       const img = new Image(); img.draggable = false; img.alt = "";
-      const iconSrc = (n) => BASE + "icons/" + (/\./.test(n) ? n : n + ".svg");
+      const iconSrc = (n) => iconUrl(n);
       if (o.more) { img.src = iconSrc(D.more || "add"); b.dataset.name = "꾸미기"; b.id = "btnMore"; }
       else if (o.a.img) { img.src = o.a.img; img.className = "app"; b.dataset.name = o.a.name; }
       else { img.src = iconSrc(o.a.icon || "add"); b.dataset.name = o.a.name || "비어 있음"; }
@@ -625,7 +625,16 @@
     store.iconMode = m; save(); renderDock(); renderThumbs();
     toast(m === "desk" ? "아이콘을 바탕화면에 놓았어요 (두 번 누르면 열려요)" : "아이콘을 아래 줄로 옮겼어요");
   }
-  const iconUrl = (n) => BASE + "icons/" + (/\./.test(n) ? n : n + ".svg");
+  // 아이콘 그림 묶음 (키티 · 짱구): 같은 이름의 그림이 그 묶음 폴더에 있으면 그걸 써요
+  function iconSet() { const L = S.iconSets || []; return L.find((x) => x.id === store.iconSet) || L[0] || { id: "kitty", dir: "" }; }
+  function iconUrl(n) {
+    const f = /\./.test(n) ? n : n + ".svg", set = iconSet();
+    return BASE + "icons/" + (set.dir && (set.files || []).includes(f) ? set.dir : "") + f;
+  }
+  function setIconSet(id) {
+    store.iconSet = id; save(); renderDock(); renderThumbs(); if ($("deskpanel")) fillDeskPanel();
+    toast(`아이콘을 ‘${iconSet().name}’ 그림으로 바꿨어요`);
+  }
   function renderDeskGrid() {
     let g = $("deskgrid");
     if (!g) { g = document.createElement("div"); g.id = "deskgrid"; $("dock").before(g); }
@@ -921,6 +930,15 @@
         bt.addEventListener("click", () => setIconMode(id)); og.appendChild(bt);
       }
       t.appendChild(og);
+      if ((S.iconSets || []).length > 1) {
+        const sg = document.createElement("div"); sg.className = "optgroup";
+        const sb = document.createElement("b"); sb.textContent = "아이콘 그림"; sg.appendChild(sb);
+        for (const set of S.iconSets) {
+          const bt = document.createElement("button"); bt.type = "button"; bt.className = "opt" + (iconSet().id === set.id ? " on" : ""); bt.dataset.set = set.id; bt.textContent = set.name;
+          bt.addEventListener("click", () => setIconSet(set.id)); sg.appendChild(bt);
+        }
+        t.appendChild(sg);
+      }
       return;
     }
     const up = document.createElement("div"); up.className = "thumb upload"; up.id = "btnUpload";
