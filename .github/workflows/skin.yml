@@ -10,7 +10,37 @@ permissions:
   contents: write
 
 jobs:
+  # 헬로키티 바탕화면 (예전 판 그대로, 프로그램 아이콘만 키티 얼굴로)
+  kitty:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: cur
+      - uses: actions/checkout@v4
+        with:
+          ref: 202d957
+          path: old
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 키티 아이콘 넣기
+        shell: bash
+        run: |
+          cp cur/skin/build/icon_kitty.png old/skin/build/icon.png
+          sed -i 's/const BUILD = "[^"]*"/const BUILD = "2026-12-13-kitty-icon"/' old/skin/main.js
+      - run: npm install
+        working-directory: old/skin
+      - run: npm run build
+        working-directory: old/skin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kitty-exe
+          path: old/skin/dist/*.exe
+          retention-days: 3
+
   build:
+    needs: kitty
     runs-on: windows-latest
     defaults:
       run:
@@ -33,9 +63,15 @@ jobs:
         run: |
           node e2e_os.js || true
           cat out/test/os_log.txt || true
+      - uses: actions/download-artifact@v4
+        with:
+          name: kitty-exe
+          path: skin/kitty
       - name: exe를 exe-skin 브랜치에 저장
         shell: bash
         run: |
+          rm -rf out/test
+          cp kitty/*.exe out/ || true
           cd out
           for f in *.exe; do split -b 45m -d "$f" "$f.part"; rm "$f"; done
           git init -q -b exe-skin
