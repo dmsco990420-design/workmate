@@ -19,7 +19,7 @@ jobs:
           path: cur
       - uses: actions/checkout@v4
         with:
-          ref: 202d957
+          ref: 202d957704e3ba9e56e3e6f10b1418b9bf3ff34e
           path: old
       - uses: actions/setup-node@v4
         with:
