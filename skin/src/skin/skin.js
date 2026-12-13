@@ -22,7 +22,7 @@ window.SKIN = {
       { src: "shin/cloud1.png", w: 223, y: 135, dur: 900, at: 0.688, bob: 10 },
       { src: "shin/cloud2.png", w: 230, y: 191, dur: 820, at: 0.338, bob: 12 },
       { src: "shin/cloud3.png", w: 88, y: 223, dur: 640, at: 0.608, bob: 14 },
-      { src: "shin/cloud4.png", w: 184, y: 52, dur: 760, at: 0.823, bob: 13 },
+      { src: "shin/cloud4.png", w: 184, y: 118, dur: 760, at: 0.146, bob: 13 },
     ],
   },
   // 배경 버전: 꾸미기에서 일반 · 겨울 중에 골라요 (snow: 눈 내리기, nightLights: 밤에 켜지는 창문 불빛)
