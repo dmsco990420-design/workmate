@@ -577,7 +577,10 @@
       box(bar, { x: x - pad, y: D.cy - D.size / 2 - pad, w: total + pad * 2, h: D.size + pad * 2 });
       dock.appendChild(bar);
     }
-    const tints = D.tints || ["226,214,196"];
+    const set = iconSet();
+    const tints = set.tints || D.tints || ["226,214,196"];   // 방울 색 (아이콘 그림 묶음마다 다르게)
+    dock.style.setProperty("--sh", set.shadow || "190,110,128");
+    dock.style.setProperty("--bar", set.bar || "255,242,245");
     if (D.icon) dock.style.setProperty("--icon", D.icon + "%");
     list.forEach((o, k) => {
       const b = document.createElement("div");

@@ -101,7 +101,8 @@ window.SKIN = {
   // 아이콘 그림 묶음 — 꾸미기 · 설정에서 골라요 (dir 폴더에 같은 이름 그림이 있으면 그걸 써요)
   iconSets: [
     { id: "kitty", name: "키티", dir: "" },
-    { id: "shin", name: "짱구", dir: "shin/", files: ["folder.png", "globe.png", "chat.png", "note.png", "calc.png", "photo.png", "download.png", "gear.png", "trash.png", "bag.png", "globe2.png", "chat2.png", "clock.png", "phone.png", "camera.png", "mail.png", "map.png", "kitty.png"] },
+    // 짱구: 방울 색은 연노랑 · 크림 번갈아 (tints), 그림자 · 받침도 따뜻한 색으로
+    { id: "shin", name: "짱구", dir: "shin/", tints: ["255,226,128", "255,241,206"], shadow: "196,150,80", bar: "255,250,236", files: ["folder.png", "globe.png", "chat.png", "note.png", "calc.png", "photo.png", "download.png", "gear.png", "trash.png", "bag.png", "globe2.png", "chat2.png", "clock.png", "phone.png", "camera.png", "mail.png", "map.png", "kitty.png"] },
   ],
   // 바탕화면 아이콘 자리 (왼쪽 위부터 3칸씩)
   deskGrid: { x: 34, y: 40, cw: 100, ch: 108, cols: 3, rows: 9 },
