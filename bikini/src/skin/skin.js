@@ -29,8 +29,7 @@ window.SKIN = {
     { x: 962, y: 462, every: 380, dur: 12, min: 10, max: 26, spread: 34, drift: 80 },
     { x: 1303, y: 557, every: 380, dur: 13, min: 10, max: 26, spread: 34, drift: 80 },
   ],
-  versionOnly: false,          // 꾸미기에서 요소를 넣고 옮길 수 있게
-  drawerOpts: true,            // 꾸미기 서랍에 아이콘 모양 고르기도 같이
+  versionOnly: true,
   versions: [
     { id: "normal", name: "기본", background: "sea_day.webp", nightBackground: "sea_night.webp", thumb: "sea/ver_normal.jpg" },
   ],
@@ -110,21 +109,13 @@ window.SKIN = {
     { name: "바탕화면", icon: "kitty.png", special: "desktop" },
   ],
 
-  // 꾸미기에서 넣고 옮기는 요소 (w·h: 그림 크기, s0: 처음 넣을 때 크기)
-  items: {
-    chum: { name: "양동이 가게", src: "items/chum.png", w: 254, h: 420, s0: 0.6 },
-    pineapple: { name: "파인애플 집", src: "items/pineapple.png", w: 251, h: 410, s0: 0.6 },
-    stonehead: { name: "돌 머리 집", src: "items/stonehead.png", w: 224, h: 339, s0: 0.6 },
-    krusty: { name: "나무 가게", src: "items/krusty.png", w: 396, h: 296, s0: 0.6 },
-    rock: { name: "바위 집", src: "items/rock.png", w: 376, h: 242, s0: 0.6 },
-    treedome: { name: "유리 돔 집", src: "items/treedome.png", w: 403, h: 270, s0: 0.6 },
-    choir: { name: "보라 집", src: "items/choir.png", w: 358, h: 383, s0: 0.6 },
-  },
+  // 꾸미기 소품 없음
+  items: {},
 
   // 서랍에서 그냥 눌렀을 때 놓이는 높이 (바닥 물건 / 벽 물건 / 서 있는 물건)와 가로 범위, 올린 사진 자리
   drop: { floor: 900, wall: 330, stand: 735, x0: 500, x1: 1400, upX: 1600, upY: 760 },
 
   // 처음 배치 (직접 맞춘 구도) — 꾸미기에서 옮긴 뒤 "배치 복사"로 다시 바꿀 수 있어요
-  layoutVersion: 19,
+  layoutVersion: 20,
   layout: [],
 };
