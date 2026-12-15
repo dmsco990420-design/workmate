@@ -14,7 +14,7 @@ window.SKIN = {
   backdrop: [],
   view: null, sunlight: null, desk: null,
   sky: {
-    x: 0, y: 0, w: 1920, h: 640,
+    x: 0, y: 0, w: 1920, h: 700,
     hideSunMoon: true,          // 해 · 달은 없이
     randomStars: 0,             // 별은 원래 그림 자리 그대로
     starSrc: "sea/star.svg",
@@ -41,8 +41,8 @@ window.SKIN = {
   },
   // 집에서 올라가는 거품: x · y = 나오는 곳, every = 몇 ms마다 하나, dur = 꼭대기까지 초, min · max = 크기
   bubbles: [
-    { x: 962, y: 462, every: 380, dur: 12, min: 10, max: 26, spread: 34, drift: 80 },
-    { x: 1303, y: 557, every: 380, dur: 13, min: 10, max: 26, spread: 34, drift: 80 },
+    { x: 838, y: 458, every: 380, dur: 12, min: 10, max: 26, spread: 34, drift: 80 },
+    { x: 1337, y: 598, every: 380, dur: 13, min: 10, max: 26, spread: 22, drift: 80 },
   ],
   versionOnly: true,
   versions: [
