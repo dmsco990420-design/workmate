@@ -1416,41 +1416,83 @@
   }
 
   // 집중 타이머
-  const TW = 220;
-  let tmEl = null, tmIv = 0;
+  //  · 멈춰 있을 때: − · + 버튼이나 마우스 휠로 5분씩 (5분 ~ 120분), 오른쪽 클릭으로 15 · 25 · 50분
+  //  · 다 차면: 물이 꽉 찼다가 방울을 올리며 쭉 빠져요
+  const TW = 220, TMIN = 5, TMAX = 120;
+  let tmEl = null, tmIv = 0, draining = false, drainTimers = [];
   const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
   function tmLeft() { const t = sea.timer; return t.state === "run" ? t.endAt - Date.now() : t.state === "pause" ? t.left : t.state === "done" ? 0 : t.min * 60000; }
+  function setMin(m) {
+    const t = sea.timer; stopDrain();
+    t.min = Math.max(TMIN, Math.min(TMAX, m)); t.state = "idle"; t.endAt = 0; t.left = 0; save(); paintTimer();
+  }
   function paintTimer() {
     if (!tmEl) return;
     const t = sea.timer, left = tmLeft(), total = t.min * 60000;
-    if (t.state === "run" && left <= 0) { t.state = "done"; t.endAt = 0; save(); toast("집중 시간이 끝났어요. 잠깐 쉬어 가요", 5000); }
-    const fill = t.state === "done" ? 1 : t.state === "idle" ? 0 : 1 - left / total;
-    tmEl.querySelector(".wfill").style.height = (Math.max(0, Math.min(1, fill)) * 100).toFixed(1) + "%";
+    if (t.state === "run" && left <= 0) { t.state = "done"; t.endAt = 0; save(); toast("집중 시간이 끝났어요. 잠깐 쉬어 가요", 5000); startDrain(); }
+    if (!draining) {
+      const fill = t.state === "idle" || t.state === "done" ? 0 : 1 - left / total;
+      tmEl.querySelector(".wfill").style.height = (Math.max(0, Math.min(1, fill)) * 100).toFixed(1) + "%";
+    }
     tmEl.querySelector(".tm").textContent = t.state === "done" ? "끝!" : fmt(left);
     tmEl.querySelector(".lab").textContent = t.state === "done" ? "수고했어요" : `집중 ${t.min}분`;
-    tmEl.querySelector("button").textContent = { idle: "시작", run: "잠깐 멈춤", pause: "계속", done: "다시" }[t.state];
+    tmEl.querySelector(".go").textContent = { idle: "시작", run: "잠깐 멈춤", pause: "계속", done: "다시" }[t.state];
     tmEl.classList.toggle("running", t.state === "run");
+    tmEl.classList.toggle("idle", t.state === "idle");
     clearInterval(tmIv); if (t.state === "run") tmIv = setInterval(paintTimer, 250);
+  }
+  function stopDrain() {
+    drainTimers.forEach(clearTimeout); drainTimers = []; draining = false;
+    if (tmEl) { tmEl.classList.remove("draining"); const w = tmEl.querySelector(".wfill"); w.style.transition = ""; tmEl.querySelectorAll(".dbub").forEach((b) => b.remove()); }
+  }
+  function startDrain() {
+    if (!tmEl) return;
+    stopDrain();
+    const w = tmEl.querySelector(".wfill"), wat = tmEl.querySelector(".wat");
+    draining = true; tmEl.classList.add("draining");
+    w.style.transition = "height .5s ease"; w.style.height = "100%";            // 꽉 차고
+    drainTimers.push(setTimeout(() => {                                         // 잠깐 뒤 쭉 빠져요
+      w.style.transition = "height 4.2s cubic-bezier(.45,0,.6,1)"; w.style.height = "0%";
+      for (let k = 0; k < 14; k++) {
+        drainTimers.push(setTimeout(() => {
+          if (!tmEl) return;
+          const b = document.createElement("i"); b.className = "dbub"; const z = 6 + Math.random() * 12;
+          Object.assign(b.style, { left: 15 + Math.random() * 70 + "%", bottom: 4 + Math.random() * 30 + "%", width: z + "px", height: z + "px" });
+          wat.appendChild(b);
+          b.animate([{ transform: "translateY(0)", opacity: 0 }, { opacity: 0.9, offset: 0.2 }, { transform: `translateY(${-(40 + Math.random() * 70)}px)`, opacity: 0 }],
+            { duration: 900 + Math.random() * 700, easing: "ease-out", fill: "both" }).finished.then(() => b.remove());
+        }, k * 260));
+      }
+    }, 1200));
+    drainTimers.push(setTimeout(() => { stopDrain(); paintTimer(); }, 5600));
   }
   function timerPress() {
     const t = sea.timer;
     if (t.state === "idle") { t.state = "run"; t.endAt = Date.now() + t.min * 60000; }
     else if (t.state === "run") { t.left = t.endAt - Date.now(); t.state = "pause"; }
     else if (t.state === "pause") { t.state = "run"; t.endAt = Date.now() + t.left; }
-    else { t.state = "idle"; }
+    else { stopDrain(); t.state = "idle"; }
     save(); paintTimer();
   }
   function renderTimer() {
+    stopDrain();
     if (tmEl) { tmEl.remove(); tmEl = null; } clearInterval(tmIv);
     if (!sea || !sea.timer.on) return;
     const el = document.createElement("div"); el.id = "ftimer"; el.className = "seawg sround";
     el.innerHTML = `<div class="wat"><div class="wfill"><svg viewBox="0 0 240 16" preserveAspectRatio="none"><path d="M0,8 C20,0 40,16 60,8 C80,0 100,16 120,8 C140,0 160,16 180,8 C200,0 220,16 240,8 L240,16 L0,16 Z"/></svg></div></div>
-      <div class="lab"></div><div class="tm"></div><button type="button"></button>`;
-    el.querySelector("button").addEventListener("click", (e) => { e.stopPropagation(); timerPress(); });
-    el.querySelector("button").addEventListener("pointerdown", (e) => e.stopPropagation());
+      <div class="lab"></div><div class="tmrow"><button type="button" class="pm mn" title="5분 줄이기">−</button><div class="tm"></div><button type="button" class="pm pl" title="5분 늘리기">+</button></div>
+      <button type="button" class="go"></button>`;
+    el.querySelectorAll("button").forEach((b) => b.addEventListener("pointerdown", (e) => e.stopPropagation()));
+    el.querySelector(".go").addEventListener("click", (e) => { e.stopPropagation(); timerPress(); });
+    el.querySelector(".mn").addEventListener("click", (e) => { e.stopPropagation(); setMin(sea.timer.min - 5); });
+    el.querySelector(".pl").addEventListener("click", (e) => { e.stopPropagation(); setMin(sea.timer.min + 5); });
+    el.addEventListener("wheel", (e) => {
+      if (sea.timer.state !== "idle") return;
+      e.preventDefault(); e.stopPropagation(); setMin(sea.timer.min + (e.deltaY < 0 ? 5 : -5));
+    }, { passive: false });
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault(); e.stopPropagation();
-      const t = sea.timer, setMin = (m) => { t.min = m; t.state = "idle"; t.endAt = 0; save(); paintTimer(); };
+      const t = sea.timer;
       seaMenu(e, [...[15, 25, 50].map((m) => [(t.min === m ? "✓ " : "") + m + "분", () => setMin(m)]), "-",
         ["처음부터", () => setMin(t.min)], ["타이머 숨기기", () => { t.on = false; save(); renderTimer(); syncSeaOpts(); toast("꾸미기 · 설정에서 다시 켤 수 있어요", 3600); }]]);
     });

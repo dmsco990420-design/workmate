@@ -402,9 +402,16 @@ body.edit .mhide { display: none; }
 #ftimer .wfill svg { width: 133.4%; }
 #ftimer .lab { position: relative; font-size: 20px; opacity: .85; }
 #ftimer .tm { position: relative; font-size: 50px; line-height: 1.1; letter-spacing: 1px; }
-#ftimer button { position: relative; margin-top: 5px; font-size: 18px; padding: 4px 15px; border-radius: 999px; border: 2px solid #fff;
+#ftimer .go { position: relative; margin-top: 5px; font-size: 18px; padding: 4px 15px; border-radius: 999px; border: 2px solid #fff;
   background: rgba(255,255,255,.8); color: #24406b; cursor: pointer; box-shadow: 0 2px 6px rgba(20,60,110,.18); }
-#ftimer button:hover { background: #fff; }
+#ftimer .go:hover { background: #fff; }
+#ftimer .tmrow { position: relative; display: flex; align-items: center; gap: 4px; }
+#ftimer .pm { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; background: rgba(255,255,255,.75); color: #24406b;
+  font-size: 20px; line-height: 1; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(20,60,110,.16); }
+#ftimer .pm:hover { background: #fff; }
+#ftimer:not(.idle) .pm { visibility: hidden; }
+#ftimer.draining .wfill svg { animation-duration: .8s; }
+#ftimer .dbub { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); background: rgba(255,255,255,.15); pointer-events: none; }
 #tapfx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 3150; pointer-events: none; }
 .tapbub { position: absolute; pointer-events: none; }
 .tapring { position: absolute; width: 90px; height: 36px; margin: -18px 0 0 -45px; border: 3px solid rgba(255,255,255,.9); border-radius: 50%;

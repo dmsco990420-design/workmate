@@ -20,7 +20,6 @@
   "build": {
     "appId": "com.bitnalhee.bikinidesk",
     "productName": "비키니시티 바탕화면",
-    "artifactName": "비키니시티 바탕화면-${version}.exe",
     "files": [
       "main.js",
       "preload.js",
@@ -31,11 +30,30 @@
       "node_modules/koffi/**"
     ],
     "win": {
-      "target": "portable",
+      "target": [
+        "portable",
+        "nsis"
+      ],
       "icon": "build/icon.png"
     },
     "directories": {
       "output": "dist"
+    },
+    "portable": {
+      "artifactName": "비키니시티 바탕화면-${version}.exe"
+    },
+    "nsis": {
+      "artifactName": "비키니시티 바탕화면 설치-${version}.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "비키니시티 바탕화면",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "deleteAppDataOnUninstall": false
     }
   }
 }
