@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           cp cur/skin/build/icon_kitty.png old/skin/build/icon.png
-          sed -i 's/const BUILD = "[^"]*"/const BUILD = "2026-12-15-kitty-setup"/' old/skin/main.js
+          sed -i 's/const BUILD = "[^"]*"/const BUILD = "2026-12-15-kitty-setup2"/' old/skin/main.js
           # 방울 아이콘은 키티만 (같이 쓰는 설정에 '짱구'가 저장돼 있어도 키티로 보이게)
           node -e 'const fs=require("fs");const p="old/skin/src/skin/skin.js";let s=fs.readFileSync(p,"utf8");s=s.replace(/iconSets: \[[\s\S]*?\n  \],/,"iconSets: [\n    { id: \"kitty\", name: \"키티\", dir: \"\" },\n  ],");fs.writeFileSync(p,s);'
           # 한 번 설치하는 방식 (켤 때마다 임시 폴더에 풀지 않아요)
@@ -36,6 +36,7 @@ jobs:
             b.appId="com.bitnalhee.kittydesk"; delete b.artifactName; b.win.target=["nsis"];
             b.nsis={artifactName:"헬로키티 바탕화면 설치-${version}.exe",oneClick:true,perMachine:false,createDesktopShortcut:true,createStartMenuShortcut:true,
               shortcutName:"헬로키티 바탕화면",runAfterFinish:true,installerLanguages:["ko_KR"],deleteAppDataOnUninstall:false};
+            j.scripts.build="electron-builder --win --x64 --publish never";
             fs.writeFileSync(p, JSON.stringify(j,null,2));'
           grep -n "iconSets" -A2 old/skin/src/skin/skin.js
           cat old/skin/package.json
