@@ -1,0 +1,55 @@
+name: 헬로키티 바탕화면 설치 파일 만들기
+
+on:
+  push:
+    branches: [deskmate]
+    paths: [".github/workflows/kitty-setup.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  kitty-setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: cur
+      - uses: actions/checkout@v4
+        with:
+          ref: 202d957704e3ba9e56e3e6f10b1418b9bf3ff34e
+          path: old
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 키티 아이콘 넣고 설치 파일로 만들기
+        shell: bash
+        run: |
+          cp cur/skin/build/icon_kitty.png old/skin/build/icon.png
+          sed -i 's/const BUILD = "[^"]*"/const BUILD = "2026-12-15-kitty-setup"/' old/skin/main.js
+          # 방울 아이콘은 키티만 (같이 쓰는 설정에 '짱구'가 저장돼 있어도 키티로 보이게)
+          node -e 'const fs=require("fs");const p="old/skin/src/skin/skin.js";let s=fs.readFileSync(p,"utf8");s=s.replace(/iconSets: \[[\s\S]*?\n  \],/,"iconSets: [\n    { id: \"kitty\", name: \"키티\", dir: \"\" },\n  ],");fs.writeFileSync(p,s);'
+          # 한 번 설치하는 방식 (켤 때마다 임시 폴더에 풀지 않아요)
+          node -e '
+            const fs=require("fs"); const p="old/skin/package.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); const b=j.build;
+            b.appId="com.bitnalhee.kittydesk"; delete b.artifactName; b.win.target=["nsis"];
+            b.nsis={artifactName:"헬로키티 바탕화면 설치-${version}.exe",oneClick:true,perMachine:false,createDesktopShortcut:true,createStartMenuShortcut:true,
+              shortcutName:"헬로키티 바탕화면",runAfterFinish:true,installerLanguages:["ko_KR"],deleteAppDataOnUninstall:false};
+            fs.writeFileSync(p, JSON.stringify(j,null,2));'
+          grep -n "iconSets" -A2 old/skin/src/skin/skin.js
+          cat old/skin/package.json
+      - run: npm install
+        working-directory: old/skin
+      - run: npm run build
+        working-directory: old/skin
+      - name: 설치 파일을 exe-kitty 브랜치에 저장
+        shell: bash
+        run: |
+          mkdir kout && cp old/skin/dist/*.exe kout/ && cd kout && ls -la
+          for f in *.exe; do split -b 45m -d "$f" "$f.part"; rm "$f"; done
+          git init -q -b exe-kitty
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "헬로키티 설치 파일 ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" exe-kitty
