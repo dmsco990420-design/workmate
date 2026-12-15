@@ -1228,6 +1228,7 @@
     $("sky").style.setProperty("--cloud", rgba(cloud, 0.9 - 0.5 * night));
     $("stars").style.opacity = Math.max(0, (night - 0.3) / 0.7).toFixed(2);
     if ($("fishes")) $("fishes").style.opacity = Math.max(0, 1 - night / 0.6).toFixed(2);
+    if (typeof inkTimer === "function") { seaNight = night; inkTimer(); }
     const vd = (S.time && S.time.viewDim) || 0.5;
     $("view").style.filter = `brightness(${(1 - vd * night).toFixed(3)}) saturate(${(1 - 0.3 * night).toFixed(3)})`;
     const [tc, ta] = sample(TINT, h);
@@ -1474,6 +1475,15 @@
     else { stopDrain(); t.state = "idle"; }
     save(); paintTimer();
   }
+  // 밤에는 타이머 글씨를 밝게 (어두운 하늘에서도 보이게)
+  let seaNight = 0;
+  function inkTimer() {
+    if (!tmEl) return;
+    const k = Math.max(0, Math.min(1, (seaNight - 0.18) / 0.14));
+    const c = [36 + (240 - 36) * k, 64 + (247 - 64) * k, 107 + (255 - 107) * k].map(Math.round);
+    tmEl.style.color = `rgb(${c.join(",")})`;
+    tmEl.style.textShadow = k > 0.05 ? `0 1px 3px rgba(0,20,60,${(0.6 * k).toFixed(2)})` : "";
+  }
   function renderTimer() {
     stopDrain();
     if (tmEl) { tmEl.remove(); tmEl = null; } clearInterval(tmIv);
@@ -1498,7 +1508,7 @@
     });
     stage.appendChild(el); tmEl = el;
     placeWg(el, sea.timer, TW, TW); draggable(el, sea.timer, TW, TW);
-    paintTimer();
+    paintTimer(); inkTimer();
   }
 
   // 누르면 방울 퐁
