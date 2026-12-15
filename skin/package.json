@@ -36,6 +36,9 @@
     },
     "directories": {
       "output": "dist"
+    },
+    "portable": {
+      "unpackDirName": false
     }
   }
 }

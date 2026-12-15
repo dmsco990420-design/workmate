@@ -1,7 +1,7 @@
 {
   "name": "bikini-desk",
   "productName": "비키니시티 바탕화면",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "비키니시티 바탕화면 — 바탕화면 꾸미기 스킨",
   "main": "main.js",
   "author": "bitnalhee",
@@ -40,7 +40,8 @@
       "output": "dist"
     },
     "portable": {
-      "artifactName": "비키니시티 바탕화면-${version}.exe"
+      "artifactName": "비키니시티 바탕화면-${version}.exe",
+      "unpackDirName": false
     },
     "nsis": {
       "artifactName": "비키니시티 바탕화면 설치-${version}.exe",
