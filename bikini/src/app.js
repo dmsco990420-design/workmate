@@ -1476,7 +1476,7 @@
   function setWaterVol() { if (ambient && AC) ambient.out.gain.setTargetAtTime(Math.max(0.0001, (sea.sound.water / 100) * 1.0), AC.currentTime, 0.25); }
 
   // 집중 타이머
-  const TW = 270;
+  const TW = 220;
   let tmEl = null, tmIv = 0;
   const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
   function tmLeft() { const t = sea.timer; return t.state === "run" ? t.endAt - Date.now() : t.state === "pause" ? t.left : t.state === "done" ? 0 : t.min * 60000; }
