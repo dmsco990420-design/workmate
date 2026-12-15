@@ -21,6 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: 빌드 번호를 커밋마다 새로 (새 exe가 켜져 있던 예전 것을 꼭 바꾸게)
+        shell: bash
+        run: |
+          sed -i "s/const BUILD = \"[^\"]*\"/const BUILD = \"bikini-${GITHUB_SHA::7}\"/" main.js
+          grep -n "const BUILD" main.js
       - run: npm install
       - run: npm run build
       - uses: actions/upload-artifact@v4
@@ -40,6 +45,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: 빌드 번호를 커밋마다 새로
+        shell: bash
+        run: |
+          sed -i "s/const BUILD = \"[^\"]*\"/const BUILD = \"shin-${GITHUB_SHA::7}\"/" main.js
+          grep -n "const BUILD" main.js
       - run: npm install
       - run: npm run build
       - name: 실제 앱 띄워서 점검

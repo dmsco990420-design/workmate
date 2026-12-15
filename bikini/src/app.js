@@ -1389,13 +1389,24 @@
   })();
   const seaPt = (e) => ({ x: (e.clientX - offX) / scale, y: (e.clientY - offY) / scale });
   const clampPos = (o, w, h) => { o.x = Math.max(w / 2, Math.min(S.stage.w - w / 2, o.x)); o.y = Math.max(h / 2, Math.min(S.stage.h - h / 2, o.y)); };
-  function placeWg(el, o, w, h) { clampPos(o, w, h); Object.assign(el.style, { left: o.x - w / 2 + "px", top: o.y - h / 2 + "px", width: w + "px", height: h + "px" }); }
+  // 화면 비율에 따라 잘려 나가는 부분이 있어도 (아주 넓은 화면 등) 보이는 곳 안에 놓아요 (저장된 자리는 그대로)
+  function visibleRect() {
+    return { x0: Math.max(0, -offX / scale), y0: Math.max(0, -offY / scale),
+      x1: Math.min(S.stage.w, (innerWidth - offX) / scale), y1: Math.min(S.stage.h, (innerHeight - offY) / scale) };
+  }
+  function placeWg(el, o, w, h) {
+    clampPos(o, w, h);
+    const v = visibleRect(), m = 6;
+    const x = Math.max(v.x0 + w / 2 + m, Math.min(v.x1 - w / 2 - m, o.x)), y = Math.max(v.y0 + h / 2 + m, Math.min(v.y1 - h / 2 - m, o.y));
+    Object.assign(el.style, { left: x - w / 2 + "px", top: y - h / 2 + "px", width: w + "px", height: h + "px" });
+  }
   // 끌어서 옮기기 (살짝 움직이면 클릭, 많이 움직이면 옮기기)
   function draggable(el, o, w, h, onMoved) {
     el.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || e.target.closest("button, input, .nodrag")) return;
       e.stopPropagation();
-      const p0 = seaPt(e), x0 = o.x, y0 = o.y; let moved = false;
+      const p0 = seaPt(e); let moved = false;
+      const r0 = el.getBoundingClientRect(), x0 = (r0.left + r0.width / 2 - offX) / scale, y0 = (r0.top + r0.height / 2 - offY) / scale;
       el.setPointerCapture(e.pointerId);
       const mv = (ev) => { const p = seaPt(ev); if (!moved && Math.hypot(p.x - p0.x, p.y - p0.y) < 5) return; moved = true; el.classList.add("dragging");
         o.x = x0 + p.x - p0.x; o.y = y0 + p.y - p0.y; placeWg(el, o, w, h); if (onMoved) onMoved(); };
@@ -1510,6 +1521,7 @@
     placeWg(el, sea.timer, TW, TW); draggable(el, sea.timer, TW, TW);
     paintTimer(); inkTimer();
   }
+  addEventListener("resize", () => { if (tmEl) placeWg(tmEl, sea.timer, TW, TW); });
 
   // 누르면 방울 퐁
   let fx = null;
