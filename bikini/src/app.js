@@ -1018,6 +1018,7 @@
       }
       t.appendChild(mg);
       }
+      seaOpts(t);
       if ((S.iconSets || []).length > 1) {
         const sg = document.createElement("div"); sg.className = "optgroup";
         const sb = document.createElement("b"); sb.textContent = "아이콘 그림"; sg.appendChild(sb);
@@ -1376,8 +1377,244 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), ms);
   }
 
+  // ── 바다 기능: 집중 타이머 · 누르면 방울 퐁 · 바닷속 소리 ──
+  const SF = S.seaFx || null;
+  const sea = (() => {
+    if (!SF) return null;
+    const d = { timer: { on: true, x: SF.timer.x, y: SF.timer.y, min: 25, state: "idle", endAt: 0, left: 0 },
+      tap: true, sound: { btn: true, on: false, water: 60, bub: 45, x: SF.sound.x, y: SF.sound.y } };
+    const s = store.sea || {};
+    store.sea = { timer: { ...d.timer, ...(s.timer || {}) }, tap: s.tap ?? d.tap, sound: { ...d.sound, ...(s.sound || {}) } };
+    return store.sea;
+  })();
+  const seaPt = (e) => ({ x: (e.clientX - offX) / scale, y: (e.clientY - offY) / scale });
+  const clampPos = (o, w, h) => { o.x = Math.max(w / 2, Math.min(S.stage.w - w / 2, o.x)); o.y = Math.max(h / 2, Math.min(S.stage.h - h / 2, o.y)); };
+  function placeWg(el, o, w, h) { clampPos(o, w, h); Object.assign(el.style, { left: o.x - w / 2 + "px", top: o.y - h / 2 + "px", width: w + "px", height: h + "px" }); }
+  // 끌어서 옮기기 (살짝 움직이면 클릭, 많이 움직이면 옮기기)
+  function draggable(el, o, w, h, onMoved) {
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest("button, input, .nodrag")) return;
+      e.stopPropagation();
+      const p0 = seaPt(e), x0 = o.x, y0 = o.y; let moved = false;
+      el.setPointerCapture(e.pointerId);
+      const mv = (ev) => { const p = seaPt(ev); if (!moved && Math.hypot(p.x - p0.x, p.y - p0.y) < 5) return; moved = true; el.classList.add("dragging");
+        o.x = x0 + p.x - p0.x; o.y = y0 + p.y - p0.y; placeWg(el, o, w, h); if (onMoved) onMoved(); };
+      const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+        el.classList.remove("dragging"); if (moved) { save(); el.__justMoved = true; setTimeout(() => (el.__justMoved = false), 0); } };
+      el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    });
+  }
+  function seaMenu(e, items) {
+    menu.innerHTML = "";
+    for (const it of items) {
+      if (it === "-") { menu.appendChild(document.createElement("hr")); continue; }
+      const dv = document.createElement("div"); dv.textContent = it[0]; dv.addEventListener("click", () => { closeMenu(); it[1](); }); menu.appendChild(dv);
+    }
+    menu.classList.add("on");
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r.width - 8)) + "px";
+    menu.style.top = Math.max(8, Math.min(e.clientY, innerHeight - r.height - 8)) + "px";
+  }
+
+  // 소리 (파일 없이 그때그때 만들어요)
+  let AC = null, ambient = null, bubTimer = 0;
+  const audio = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { AC = null; } } if (AC && AC.state === "suspended") AC.resume(); return AC; };
+  function blip(vol, f0 = 320 + Math.random() * 380, len = 0.07 + Math.random() * 0.08) {
+    const ac = audio(); if (!ac || vol <= 0) return;
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+    o.type = "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * (2.2 + Math.random()), t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.09);
+    if (p) { p.pan.value = Math.random() * 1.4 - 0.7; o.connect(g).connect(p).connect(ac.destination); } else o.connect(g).connect(ac.destination);
+    o.start(t); o.stop(t + len + 0.12);
+  }
+  function chime() {
+    const ac = audio(); if (!ac) return;
+    [[880, 0], [1318.5, 0.18], [1760, 0.36]].forEach(([f, dt]) => {
+      const t = ac.currentTime + dt, o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.4);
+    });
+  }
+  function startAmbient() {
+    const ac = audio(); if (!ac || ambient) return;
+    const len = ac.sampleRate * 6, buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const a = buf.getChannelData(c); let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; a[i] = last * 3.2; } }
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520; lp.Q.value = 0.6;
+    const lfo = ac.createOscillator(), lfoG = ac.createGain(); lfo.frequency.value = 0.07; lfoG.gain.value = 180; lfo.connect(lfoG).connect(lp.frequency);
+    const wave = ac.createGain(), wlfo = ac.createOscillator(), wlg = ac.createGain(); wave.gain.value = 0.75; wlfo.frequency.value = 0.11; wlg.gain.value = 0.25; wlfo.connect(wlg).connect(wave.gain);
+    const out = ac.createGain(); out.gain.value = 0.0001;
+    src.connect(lp).connect(wave).connect(out).connect(ac.destination);
+    src.start(); lfo.start(); wlfo.start();
+    // 잔잔하게 밀려왔다 빠지는 물결 소리
+    const wb = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const a = wb.getChannelData(c); let b1 = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b1 = 0.97 * b1 + 0.03 * w; a[i] = (w - b1) * 0.5 + b1 * 2; } }
+    const ws = ac.createBufferSource(); ws.buffer = wb; ws.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 850; bp.Q.value = 0.7;
+    const bl = ac.createOscillator(), blg = ac.createGain(); bl.frequency.value = 0.05; blg.gain.value = 250; bl.connect(blg).connect(bp.frequency);
+    const sw = ac.createGain(), sl = ac.createOscillator(), slg = ac.createGain(); sw.gain.value = 0.55; sl.frequency.value = 0.09; slg.gain.value = 0.45; sl.connect(slg).connect(sw.gain);
+    const wl = ac.createGain(); wl.gain.value = 0.5;
+    ws.connect(bp).connect(sw).connect(wl).connect(out); ws.start(); bl.start(); sl.start();
+    ambient = { src, lfo, wlfo, out, more: [ws, bl, sl] };
+    setWaterVol();
+    const nextBub = () => {
+      bubTimer = setTimeout(() => {
+        const v = (sea.sound.bub / 100) * 0.14;
+        const n = Math.random() < 0.3 ? 2 + Math.floor(Math.random() * 3) : 1;
+        for (let k = 0; k < n; k++) setTimeout(() => blip(v * (0.5 + Math.random() * 0.5)), k * (60 + Math.random() * 90));
+        nextBub();
+      }, 500 + Math.random() * 1800);
+    };
+    nextBub();
+  }
+  function stopAmbient() {
+    clearTimeout(bubTimer);
+    if (!ambient) return;
+    const a = ambient; ambient = null;
+    try { a.out.gain.setTargetAtTime(0.0001, AC.currentTime, 0.2); setTimeout(() => { try { [a.src, a.lfo, a.wlfo, ...a.more].forEach((n) => n.stop()); } catch {} }, 900); } catch {}
+  }
+  function setWaterVol() { if (ambient && AC) ambient.out.gain.setTargetAtTime(Math.max(0.0001, (sea.sound.water / 100) * 1.0), AC.currentTime, 0.25); }
+
+  // 집중 타이머
+  const TW = 270;
+  let tmEl = null, tmIv = 0;
+  const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+  function tmLeft() { const t = sea.timer; return t.state === "run" ? t.endAt - Date.now() : t.state === "pause" ? t.left : t.state === "done" ? 0 : t.min * 60000; }
+  function paintTimer() {
+    if (!tmEl) return;
+    const t = sea.timer, left = tmLeft(), total = t.min * 60000;
+    if (t.state === "run" && left <= 0) { t.state = "done"; t.endAt = 0; save(); chime(); toast("집중 시간이 끝났어요. 잠깐 쉬어 가요", 5000); }
+    const fill = t.state === "done" ? 1 : t.state === "idle" ? 0 : 1 - left / total;
+    tmEl.querySelector(".wfill").style.height = (Math.max(0, Math.min(1, fill)) * 100).toFixed(1) + "%";
+    tmEl.querySelector(".tm").textContent = t.state === "done" ? "끝!" : fmt(left);
+    tmEl.querySelector(".lab").textContent = t.state === "done" ? "수고했어요" : `집중 ${t.min}분`;
+    tmEl.querySelector("button").textContent = { idle: "시작", run: "잠깐 멈춤", pause: "계속", done: "다시" }[t.state];
+    tmEl.classList.toggle("running", t.state === "run");
+    clearInterval(tmIv); if (t.state === "run") tmIv = setInterval(paintTimer, 250);
+  }
+  function timerPress() {
+    const t = sea.timer;
+    if (t.state === "idle") { t.state = "run"; t.endAt = Date.now() + t.min * 60000; }
+    else if (t.state === "run") { t.left = t.endAt - Date.now(); t.state = "pause"; }
+    else if (t.state === "pause") { t.state = "run"; t.endAt = Date.now() + t.left; }
+    else { t.state = "idle"; }
+    audio(); save(); paintTimer();
+  }
+  function renderTimer() {
+    if (tmEl) { tmEl.remove(); tmEl = null; } clearInterval(tmIv);
+    if (!sea || !sea.timer.on) return;
+    const el = document.createElement("div"); el.id = "ftimer"; el.className = "seawg sround";
+    el.innerHTML = `<div class="wat"><div class="wfill"><svg viewBox="0 0 240 16" preserveAspectRatio="none"><path d="M0,8 C20,0 40,16 60,8 C80,0 100,16 120,8 C140,0 160,16 180,8 C200,0 220,16 240,8 L240,16 L0,16 Z"/></svg></div></div>
+      <div class="lab"></div><div class="tm"></div><button type="button"></button>`;
+    el.querySelector("button").addEventListener("click", (e) => { e.stopPropagation(); timerPress(); });
+    el.querySelector("button").addEventListener("pointerdown", (e) => e.stopPropagation());
+    el.addEventListener("contextmenu", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const t = sea.timer, setMin = (m) => { t.min = m; t.state = "idle"; t.endAt = 0; save(); paintTimer(); };
+      seaMenu(e, [...[15, 25, 50].map((m) => [(t.min === m ? "✓ " : "") + m + "분", () => setMin(m)]), "-",
+        ["처음부터", () => setMin(t.min)], ["타이머 숨기기", () => { t.on = false; save(); renderTimer(); syncSeaOpts(); toast("꾸미기 · 설정에서 다시 켤 수 있어요", 3600); }]]);
+    });
+    stage.appendChild(el); tmEl = el;
+    placeWg(el, sea.timer, TW, TW); draggable(el, sea.timer, TW, TW);
+    paintTimer();
+  }
+
+  // 바닷속 소리 버튼
+  const SB = 96;
+  let sbEl = null, spEl = null;
+  function paintSoundBtn() {
+    if (!sbEl) return;
+    sbEl.classList.toggle("on", !!sea.sound.on);
+    sbEl.querySelector(".w").style.display = sea.sound.on ? "" : "none";
+    sbEl.querySelector(".x").style.display = sea.sound.on ? "none" : "";
+    if (spEl) { const b = spEl.querySelector(".sw"); b.textContent = sea.sound.on ? "소리 끄기" : "소리 켜기"; b.classList.toggle("on", !!sea.sound.on); }
+  }
+  function setSound(on) { sea.sound.on = !!on; save(); if (on) startAmbient(); else stopAmbient(); paintSoundBtn(); }
+  function closeSoundPanel() { if (spEl) { spEl.remove(); spEl = null; } }
+  function openSoundPanel() {
+    if (spEl) return closeSoundPanel();
+    const p = document.createElement("div"); p.id = "fsoundp"; p.className = "seawg";
+    p.innerHTML = `<div class="ttl">바닷속 소리</div><button type="button" class="sw"></button>
+      <label>물소리<input type="range" min="0" max="100" data-k="water"></label><label>방울 소리<input type="range" min="0" max="100" data-k="bub"></label>`;
+    p.querySelector(".sw").addEventListener("click", () => setSound(!sea.sound.on));
+    p.querySelectorAll("input").forEach((inp) => {
+      inp.value = sea.sound[inp.dataset.k];
+      inp.addEventListener("input", () => { sea.sound[inp.dataset.k] = +inp.value; saveSoon(); if (inp.dataset.k === "water") setWaterVol(); });
+      inp.addEventListener("change", () => { if (inp.dataset.k === "bub" && sea.sound.on) blip((+inp.value / 100) * 0.2); });
+    });
+    p.addEventListener("pointerdown", (e) => e.stopPropagation());
+    const W = 340, H = 196, o = sea.sound;
+    const x = Math.max(10, Math.min(S.stage.w - W - 10, o.x - W + SB / 2)), y = o.y - SB / 2 - H - 14 > 10 ? o.y - SB / 2 - H - 14 : o.y + SB / 2 + 14;
+    Object.assign(p.style, { left: x + "px", top: y + "px", width: W + "px" });
+    stage.appendChild(p); spEl = p; paintSoundBtn();
+  }
+  document.addEventListener("pointerdown", (e) => { if (spEl && !spEl.contains(e.target) && !(sbEl && sbEl.contains(e.target))) closeSoundPanel(); }, true);
+  function renderSoundBtn() {
+    if (sbEl) { sbEl.remove(); sbEl = null; } closeSoundPanel();
+    if (!sea || !sea.sound.btn) return;
+    const el = document.createElement("div"); el.id = "fsound"; el.className = "seawg sround";
+    el.innerHTML = `<svg viewBox="0 0 50 44" width="46" height="40"><path d="M4,15 L14,15 L26,4 L26,40 L14,29 L4,29 Z" fill="currentColor"/>
+      <path class="w" d="M33,13 C37,17 37,27 33,31 M39,7 C46,14 46,30 39,37" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path class="x" d="M33,16 L43,28 M43,16 L33,28" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`;
+    el.addEventListener("click", () => { if (el.__justMoved) return; audio(); openSoundPanel(); });
+    el.addEventListener("contextmenu", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      seaMenu(e, [[sea.sound.on ? "소리 끄기" : "소리 켜기", () => setSound(!sea.sound.on)], "-",
+        ["소리 버튼 숨기기", () => { sea.sound.btn = false; setSound(false); renderSoundBtn(); syncSeaOpts(); toast("꾸미기 · 설정에서 다시 켤 수 있어요", 3600); }]]);
+    });
+    stage.appendChild(el); sbEl = el;
+    placeWg(el, sea.sound, SB, SB); draggable(el, sea.sound, SB, SB, closeSoundPanel);
+    paintSoundBtn();
+  }
+
+  // 누르면 방울 퐁
+  let fx = null;
+  stage.addEventListener("pointerdown", (e) => {
+    if (!sea || !sea.tap || edit || e.button !== 0) return;
+    if (e.target.closest("#dock .bubble, .seawg, #menu, #drawer, .item, .dicon, #deskpanel, #designs, #pop, button, input, a")) return;
+    if (!fx) { fx = document.createElement("div"); fx.id = "tapfx"; stage.appendChild(fx); }
+    const p = seaPt(e);
+    const ring = document.createElement("i"); ring.className = "tapring"; Object.assign(ring.style, { left: p.x + "px", top: p.y + "px" });
+    fx.appendChild(ring); ring.addEventListener("animationend", () => ring.remove());
+    const n = 7 + Math.floor(Math.random() * 5);
+    for (let k = 0; k < n; k++) {
+      const b = document.createElement("img"); b.src = BASE + "sea/bubble.png"; b.className = "tapbub"; b.alt = ""; b.draggable = false;
+      const z = 24 + Math.random() * 40, dx = (Math.random() - 0.5) * 130, rise = 130 + Math.random() * 200, dur = 1700 + Math.random() * 1300;
+      Object.assign(b.style, { left: p.x - z / 2 + "px", top: p.y - z / 2 + "px", width: z + "px" });
+      fx.appendChild(b);
+      b.animate([{ transform: "translate(0,0) scale(.4)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-rise * 0.15}px) scale(1)`, opacity: 1, offset: 0.12 },
+        { transform: `translate(${dx}px,${-rise}px) scale(1.05)`, opacity: 0 }], { duration: dur, delay: Math.random() * 160, easing: "cubic-bezier(.3,.6,.4,1)", fill: "both" })
+        .finished.then(() => b.remove());
+    }
+    if (sea.sound.on) { const v = Math.max(0.08, (sea.sound.bub / 100) * 0.45); blip(v, 520, 0.06); setTimeout(() => blip(v * 0.7), 90); }
+  });
+
+  // 꾸미기 · 설정 서랍의 켜기 · 끄기 버튼
+  function syncSeaOpts() {
+    document.querySelectorAll("[data-sea]").forEach((b) => {
+      const k = b.dataset.sea; b.classList.toggle("on", k === "timer" ? sea.timer.on : k === "tap" ? sea.tap : sea.sound.btn);
+    });
+  }
+  function seaOpts(t) {
+    if (!sea) return;
+    const g = document.createElement("div"); g.className = "optgroup";
+    const h = document.createElement("b"); h.textContent = "바다 기능"; g.appendChild(h);
+    for (const [k, label] of [["timer", "집중 타이머"], ["tap", "누르면 방울"], ["sound", "소리 버튼"]]) {
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "opt"; bt.dataset.sea = k; bt.textContent = label;
+      bt.addEventListener("click", () => {
+        if (k === "timer") { sea.timer.on = !sea.timer.on; renderTimer(); }
+        else if (k === "tap") sea.tap = !sea.tap;
+        else { sea.sound.btn = !sea.sound.btn; if (!sea.sound.btn) setSound(false); renderSoundBtn(); }
+        save(); syncSeaOpts();
+      });
+      g.appendChild(bt);
+    }
+    t.appendChild(g); syncSeaOpts();
+  }
+
   // ── 시작 ──
   fit(); buildStatic(); renderItems(); renderWidgets(); renderDock(); renderThumbs(); tick();
+  if (sea) { renderTimer(); renderSoundBtn(); if (sea.sound.on && sea.sound.btn) startAmbient(); }
   setInterval(tick, 250);          // 초가 바뀌는 순간을 놓치지 않게 자주 확인 (바뀔 때만 다시 그림)
   document.addEventListener("pointerdown", (e) => {
     if (!menu.contains(e.target)) closeMenu();

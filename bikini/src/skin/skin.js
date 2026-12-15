@@ -28,6 +28,8 @@ window.SKIN = {
     { src: "sea/flower2.png", x: 492, y: 322, w: 175, h: 194, x0: -18, x1: 18, y0: 12, y1: -18, rot: 7, dur: 5.5, delay: 2 },
     { src: "sea/flower3.png", x: 1573, y: -11, w: 430, h: 433, x0: -10, x1: 14, y0: 0, y1: -24, rot: 4, dur: 7, delay: 4 },
   ],
+  // 바다 기능: 집중 타이머 · 누르면 방울 퐁 · 바닷속 소리 (x · y = 처음 놓이는 가운데 자리)
+  seaFx: { timer: { x: 1660, y: 290 }, sound: { x: 1835, y: 640 } },
   // 하늘을 지나가는 물고기 그림자 떼: x · y = 처음 보이는 자리, n = 마리 수, scale = 크기, dir = 가는 쪽, dur = 화면을 한 번 지나가는 초
   fish: {
     color: "#1f5f9c", opacity: 0.4,

@@ -389,3 +389,34 @@ body.edit .mhide { display: none; }
 @keyframes fwig { from { rotate: -3deg; } to { rotate: 3deg; } }
 @keyframes swimL { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
 @keyframes swimR { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+
+/* 바다 기능: 집중 타이머 · 소리 버튼 · 누르면 방울 */
+.seawg { position: absolute; z-index: 3200; color: #24406b; font-family: "KonKon", "Malgun Gothic", sans-serif; user-select: none; touch-action: none; }
+.seawg.dragging { cursor: grabbing; }
+.sround { border-radius: 50%; background: url("skin/sea/dockbubble.png") center / 100% 100% no-repeat, rgba(255,255,255,.26);
+  box-shadow: 0 8px 22px rgba(20,60,110,.25); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: grab; }
+#ftimer .wat { position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; border-radius: 50%; overflow: hidden; pointer-events: none; }
+#ftimer .wfill { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; background: rgba(40,130,215,.42); transition: height .6s ease; }
+#ftimer .wfill svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: 14px; fill: rgba(40,130,215,.42); animation: tmwave 3s linear infinite; }
+@keyframes tmwave { from { transform: translateX(0); } to { transform: translateX(-25%); } }
+#ftimer .wfill svg { width: 133.4%; }
+#ftimer .lab { position: relative; font-size: 24px; opacity: .85; }
+#ftimer .tm { position: relative; font-size: 62px; line-height: 1.1; letter-spacing: 1px; }
+#ftimer button { position: relative; margin-top: 6px; font-size: 22px; padding: 5px 18px; border-radius: 999px; border: 2px solid #fff;
+  background: rgba(255,255,255,.8); color: #24406b; cursor: pointer; box-shadow: 0 2px 6px rgba(20,60,110,.18); }
+#ftimer button:hover { background: #fff; }
+#fsound { color: #24406b; }
+#fsound:hover { filter: brightness(1.06); }
+#fsoundp { padding: 18px 22px 20px; border-radius: 26px; background: rgba(255,255,255,.72); backdrop-filter: blur(8px);
+  border: 3px solid rgba(255,255,255,.95); box-shadow: 0 8px 22px rgba(20,60,110,.28); cursor: default; }
+#fsoundp .ttl { font-size: 26px; margin-bottom: 8px; }
+#fsoundp .sw { position: absolute; right: 18px; top: 16px; font-size: 20px; padding: 5px 14px; border-radius: 999px; border: 2px solid #24406b;
+  background: #fff; color: #24406b; cursor: pointer; }
+#fsoundp .sw.on { background: #7fd3ff; }
+#fsoundp label { display: flex; align-items: center; gap: 12px; font-size: 21px; margin-top: 10px; }
+#fsoundp input[type=range] { flex: 1; accent-color: #3a9be0; height: 22px; cursor: pointer; }
+#tapfx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 3150; pointer-events: none; }
+.tapbub { position: absolute; pointer-events: none; }
+.tapring { position: absolute; width: 90px; height: 36px; margin: -18px 0 0 -45px; border: 3px solid rgba(255,255,255,.9); border-radius: 50%;
+  animation: tapring .7s ease-out forwards; pointer-events: none; }
+@keyframes tapring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }

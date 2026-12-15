@@ -13,6 +13,6 @@ contextBridge.exposeInMainWorld("desk", {
   desktopReveal: (p) => ipcRenderer.invoke("desktop:reveal", p),
   desktopFolder: () => ipcRenderer.invoke("desktop:folder"),
   desktopAdd: (paths) => ipcRenderer.invoke("desktop:add", paths),
-  memoState: (off) => ipcRenderer.send("memo:state", !!off),
+  memoState: (off) => ipcRenderer.send("memo:state", off === null ? null : !!off),
   on: (ch, cb) => { if (["edit", "reset", "iconmode", "desktop-changed", "memo"].includes(ch)) ipcRenderer.on(ch, () => cb()); },
 });

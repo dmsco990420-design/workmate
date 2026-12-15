@@ -112,7 +112,7 @@ function create() {
     frame: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
     focusable: MODE === "noactivate" ? false : true, skipTaskbar: true, hasShadow: false, alwaysOnTop: false, backgroundColor: "#2b2520",
     title: "비키니시티 바탕화면", icon: path.join(__dirname, "build", "icon.png"),
-    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" },
   });
   win.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); setHidden(true); } });
   win.loadFile(path.join(__dirname, "src", "index.html"));
