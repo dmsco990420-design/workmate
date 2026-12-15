@@ -28,6 +28,15 @@ window.SKIN = {
     { src: "sea/flower2.png", x: 492, y: 322, w: 175, h: 194, x0: -18, x1: 18, y0: 12, y1: -18, rot: 7, dur: 5.5, delay: 2 },
     { src: "sea/flower3.png", x: 1573, y: -11, w: 430, h: 433, x0: -10, x1: 14, y0: 0, y1: -24, rot: 4, dur: 7, delay: 4 },
   ],
+  // 하늘을 지나가는 물고기 그림자 떼: x · y = 처음 보이는 자리, n = 마리 수, scale = 크기, dir = 가는 쪽, dur = 화면을 한 번 지나가는 초
+  fish: {
+    color: "#1f5f9c", opacity: 0.4,
+    schools: [
+      { x: 860, y: 150, n: 9, scale: 1.15, dir: "left", dur: 50, seed: 1, spread: [320, 120] },
+      { x: 1320, y: 360, n: 6, scale: 0.8, dir: "right", dur: 60, seed: 2, spread: [260, 100] },
+      { x: 380, y: 300, n: 5, scale: 0.5, dir: "left", dur: 80, seed: 3, spread: [180, 70], opacity: 0.65 },
+    ],
+  },
   // 집에서 올라가는 거품: x · y = 나오는 곳, every = 몇 ms마다 하나, dur = 꼭대기까지 초, min · max = 크기
   bubbles: [
     { x: 962, y: 462, every: 380, dur: 12, min: 10, max: 26, spread: 34, drift: 80 },

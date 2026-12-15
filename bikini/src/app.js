@@ -143,6 +143,35 @@
         im.style.setProperty("--fy0", (f.y0 ?? 0) + "px"); im.style.setProperty("--fy1", (f.y1 ?? -12) + "px"); im.style.setProperty("--fr", (f.rot || 0) + "deg");
         wrap.appendChild(im); $("sky").appendChild(wrap);
       }
+      // 하늘을 지나가는 물고기 떼 (낮에만 보이고 밤에는 흐려져요)
+      if ($("fishes")) $("fishes").remove();
+      if (S.fish) {
+        const F = S.fish, layer = document.createElement("div"); layer.id = "fishes";
+        const BODY = "M0,0 C8,-12 30,-14 44,-2 L58,-12 L55,0 L58,12 L44,2 C30,14 8,12 0,0 Z";
+        const L = F.from ?? 2200, R = F.to ?? -500, span = L - R;
+        for (const sc of F.schools) {
+          let fs = sc.seed || 1;
+          const fr = () => ((fs = (fs * 16807) % 2147483647) / 2147483647);
+          const right = sc.dir === "right";
+          const school = document.createElement("div"); school.className = "school";
+          const frac = right ? (sc.x - R) / span : (L - sc.x) / span;
+          Object.assign(school.style, { top: sc.y + "px", opacity: sc.opacity ?? 1, animationName: right ? "swimR" : "swimL",
+            animationDuration: sc.dur + "s", animationDelay: -(frac * sc.dur).toFixed(2) + "s" });
+          school.style.setProperty("--from", (right ? R : L) + "px"); school.style.setProperty("--to", (right ? L : R) + "px");
+          const [sw, sh] = sc.spread || [320, 120];
+          for (let k = 0; k < sc.n; k++) {
+            const f = document.createElement("span"); f.className = "fbob";
+            const x = (fr() - 0.5) * sw + k * 6, y = (fr() - 0.5) * sh, z = sc.scale * (0.8 + fr() * 0.35);
+            Object.assign(f.style, { left: x.toFixed(0) + "px", top: y.toFixed(0) + "px", transform: `scale(${z.toFixed(2)})`,
+              animationDuration: (1.8 + fr() * 1.2).toFixed(2) + "s", animationDelay: -(fr() * 3).toFixed(2) + "s" });
+            f.innerHTML = `<svg viewBox="-4 -20 66 40" width="66" height="40" style="overflow:visible;opacity:${F.opacity ?? 0.4}">` +
+              `<g${right ? ' transform="scale(-1,1) translate(-60,0)"' : ""}><path d="${BODY}" fill="${F.color || "#1f5f9c"}"/></g></svg>`;
+            school.appendChild(f);
+          }
+          layer.appendChild(school);
+        }
+        $("sky").appendChild(layer);
+      }
       if (S.sky.sunSrc) pic($("sun"), S.sky.sunSrc, S.sky.sunSize || 150, S.sky.sunSize || 150);
       if (S.sky.moonSrc) pic($("moon"), S.sky.moonSrc, S.sky.moonSize || 100, S.sky.moonSize || 100);
       for (const [x, y, z] of S.sky.picStars || []) {
@@ -1197,6 +1226,7 @@
     $("sky").style.background = `linear-gradient(${top}, ${bottom})`;
     $("sky").style.setProperty("--cloud", rgba(cloud, 0.9 - 0.5 * night));
     $("stars").style.opacity = Math.max(0, (night - 0.3) / 0.7).toFixed(2);
+    if ($("fishes")) $("fishes").style.opacity = Math.max(0, 1 - night / 0.6).toFixed(2);
     const vd = (S.time && S.time.viewDim) || 0.5;
     $("view").style.filter = `brightness(${(1 - vd * night).toFixed(3)}) saturate(${(1 - 0.3 * night).toFixed(3)})`;
     const [tc, ta] = sample(TINT, h);
