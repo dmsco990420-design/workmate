@@ -3,47 +3,34 @@ name: 바탕화면메이트 exe 만들기
 on:
   push:
     branches: [main, deskmate]
-    paths: ["skin/**", ".github/workflows/skin.yml"]
+    paths: ["skin/**", "bikini/**", ".github/workflows/skin.yml"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  # 헬로키티 바탕화면 (예전 판 그대로, 프로그램 아이콘만 키티 얼굴로)
-  kitty:
+  # 비키니시티 바탕화면 (따로 된 프로그램)
+  bikini:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: bikini
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: cur
-      - uses: actions/checkout@v4
-        with:
-          ref: 202d957704e3ba9e56e3e6f10b1418b9bf3ff34e
-          path: old
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: 키티 아이콘 넣기
-        shell: bash
-        run: |
-          cp cur/skin/build/icon_kitty.png old/skin/build/icon.png
-          sed -i 's/const BUILD = "[^"]*"/const BUILD = "2026-12-13-kitty-icon2"/' old/skin/main.js
-          # 방울 아이콘은 키티만 (같이 쓰는 설정에 '짱구'가 저장돼 있어도 키티로 보이게)
-          node -e 'const fs=require("fs");const p="old/skin/src/skin/skin.js";let s=fs.readFileSync(p,"utf8");s=s.replace(/iconSets: \[[\s\S]*?\n  \],/,"iconSets: [\n    { id: \"kitty\", name: \"키티\", dir: \"\" },\n  ],");fs.writeFileSync(p,s);'
-          grep -n "iconSets" -A2 old/skin/src/skin/skin.js
       - run: npm install
-        working-directory: old/skin
       - run: npm run build
-        working-directory: old/skin
       - uses: actions/upload-artifact@v4
         with:
-          name: kitty-exe
-          path: old/skin/dist/*.exe
+          name: bikini-exe
+          path: bikini/dist/*.exe
           retention-days: 3
 
   build:
-    needs: kitty
+    needs: bikini
     runs-on: windows-latest
     defaults:
       run:
@@ -68,13 +55,13 @@ jobs:
           cat out/test/os_log.txt || true
       - uses: actions/download-artifact@v4
         with:
-          name: kitty-exe
-          path: skin/kitty
+          name: bikini-exe
+          path: skin/bikini-out
       - name: exe를 exe-skin 브랜치에 저장
         shell: bash
         run: |
           rm -rf out/test
-          cp kitty/*.exe out/ || true
+          cp bikini-out/*.exe out/ || true
           cd out
           for f in *.exe; do split -b 45m -d "$f" "$f.part"; rm "$f"; done
           git init -q -b exe-skin
