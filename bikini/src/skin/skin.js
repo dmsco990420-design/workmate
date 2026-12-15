@@ -29,7 +29,8 @@ window.SKIN = {
     { x: 962, y: 462, every: 380, dur: 12, min: 10, max: 26, spread: 34, drift: 80 },
     { x: 1303, y: 557, every: 380, dur: 13, min: 10, max: 26, spread: 34, drift: 80 },
   ],
-  versionOnly: true,
+  versionOnly: false,          // 꾸미기에서 요소를 넣고 옮길 수 있게
+  drawerOpts: true,            // 꾸미기 서랍에 아이콘 모양 고르기도 같이
   versions: [
     { id: "normal", name: "기본", background: "sea_day.webp", nightBackground: "sea_night.webp", thumb: "sea/ver_normal.jpg" },
   ],
@@ -109,34 +110,21 @@ window.SKIN = {
     { name: "바탕화면", icon: "kitty.png", special: "desktop" },
   ],
 
-  // 꾸미기 소품 (w·h: 그림 크기, wall: 벽에 거는 것, floor: 바닥에 까는 것, glow: 밤에 켜지는 불빛)
-  // 꾸미기 소품 (새로 그린 그림은 크기를 바꿔도 선 두께가 늘 같아요)
+  // 꾸미기에서 넣고 옮기는 요소 (w·h: 그림 크기, s0: 처음 넣을 때 크기)
   items: {
-    tree: { name: "트리", src: "items/n_tree.svg", w: 346, h: 434, glow: [[173, 37, 115]], s0: 1.0 },
-    fireplace: { name: "벽난로", src: "items/n_fireplace.svg", w: 240, h: 462, glow: [[120, 373, 160], [170, 185, 40]], s0: 1.2 },
-    stairs: { name: "계단", src: "items/n_stairs.svg", w: 512, h: 348, s0: 1.0 },
-    sofa: { name: "소파", src: "items/n_sofa.svg", w: 312, h: 201, s0: 1.0 },
-    table: { name: "테이블", src: "items/n_table.svg", w: 254, h: 115, s0: 0.85 },
-    rug: { name: "러그", src: "items/n_rug.svg", w: 366, h: 144, floor: true, s0: 1.1 },
-    gift_a: { name: "선물 상자", src: "items/n_gift_a.svg", w: 94, h: 107, s0: 1.1 },
-    gift_b: { name: "분홍 선물 상자", src: "items/n_gift_b.svg", w: 94, h: 107, s0: 1.1 },
-    curtain: { name: "커튼", src: "items/n_curtain.svg", w: 78, h: 196, wall: true, s0: 1.0 },
-    star: { name: "별", src: "items/n_star.svg", w: 112, h: 107, wall: true, glow: [[56, 59, 90]], s0: 0.6 },
-    stocking: { name: "양말", src: "items/n_stocking.svg", w: 90, h: 164, wall: true, s0: 0.7 },
-    stocking2: { name: "양말 2", src: "items/n_stocking2.svg", w: 90, h: 164, wall: true, s0: 0.7 },
-    wreath: { name: "리스", src: "items/n_wreath.svg", w: 150, h: 154, wall: true, s0: 0.8 },
-    garland: { name: "가랜드", src: "items/n_garland.svg", w: 344, h: 80, wall: true, s0: 1.0 },
-    candles: { name: "촛불", src: "items/n_candles.svg", w: 146, h: 144, glow: [[33, 49, 40], [73, 23, 44], [113, 61, 38]], s0: 0.7 },
-    lamp: { name: "스탠드", src: "items/n_lamp.svg", w: 98, h: 298, glow: [[49, 41, 120]], s0: 0.9 },
-    snowman: { name: "눈사람", src: "items/n_snowman.svg", w: 114, h: 195, s0: 0.8 },
-    teddy: { name: "곰인형", src: "items/n_teddy.svg", w: 130, h: 166, s0: 0.8 },
-    tape: { name: "마스킹테이프", src: "items/n_tape.svg", w: 120, h: 34, wall: true, s0: 0.8 },
+    chum: { name: "양동이 가게", src: "items/chum.png", w: 254, h: 420, s0: 0.6 },
+    pineapple: { name: "파인애플 집", src: "items/pineapple.png", w: 251, h: 410, s0: 0.6 },
+    stonehead: { name: "돌 머리 집", src: "items/stonehead.png", w: 224, h: 339, s0: 0.6 },
+    krusty: { name: "나무 가게", src: "items/krusty.png", w: 396, h: 296, s0: 0.6 },
+    rock: { name: "바위 집", src: "items/rock.png", w: 376, h: 242, s0: 0.6 },
+    treedome: { name: "유리 돔 집", src: "items/treedome.png", w: 403, h: 270, s0: 0.6 },
+    choir: { name: "보라 집", src: "items/choir.png", w: 358, h: 383, s0: 0.6 },
   },
 
   // 서랍에서 그냥 눌렀을 때 놓이는 높이 (바닥 물건 / 벽 물건 / 서 있는 물건)와 가로 범위, 올린 사진 자리
-  drop: { floor: 900, wall: 330, stand: 880, x0: 700, x1: 1300, upX: 1730, upY: 840 },
+  drop: { floor: 900, wall: 330, stand: 735, x0: 500, x1: 1400, upX: 1600, upY: 760 },
 
   // 처음 배치 (직접 맞춘 구도) — 꾸미기에서 옮긴 뒤 "배치 복사"로 다시 바꿀 수 있어요
-  layoutVersion: 18,
+  layoutVersion: 19,
   layout: [],
 };

@@ -969,6 +969,10 @@
         c.append(img, sp); c.addEventListener("click", () => applyVersion(v.id));
         t.appendChild(c);
       }
+      addOpts(t);
+      return;
+    }
+    function addOpts(t) {
       const og = document.createElement("div"); og.className = "optgroup";
       const ob = document.createElement("b"); ob.textContent = "아이콘 모양"; og.appendChild(ob);
       for (const [id, label] of [["dock", "아래 줄"], ["desk", "바탕화면"]]) {
@@ -994,7 +998,6 @@
         }
         t.appendChild(sg);
       }
-      return;
     }
     const up = document.createElement("div"); up.className = "thumb upload"; up.id = "btnUpload";
     up.innerHTML = '<div class="ti"><span class="plus">+</span></div><span>사진 올리기</span>';
@@ -1016,6 +1019,7 @@
       c.addEventListener("pointerdown", (e) => startAdd(e, type, c));
       t.appendChild(c);
     }
+    if (S.drawerOpts) addOpts(t);
     requestAnimationFrame(updArrows);
   }
   // 서랍 옆으로 넘기기: 화살표 · 빈 곳 끌기 · 칸을 옆으로 밀기
