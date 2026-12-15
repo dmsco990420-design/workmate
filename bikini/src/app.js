@@ -1579,10 +1579,13 @@
     if (p) { p.remove(); return; }
     p = document.createElement("div"); p.id = "about";
     p.innerHTML = `<div class="ab"><b>저작권 안내</b>${S.about.map((t) => `<p>${t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</p>`).join("")}<button type="button">닫기</button></div>`;
-    p.addEventListener("pointerdown", (e) => { e.stopPropagation(); if (e.target === p) p.remove(); });
-    p.querySelector("button").addEventListener("click", () => p.remove());
+    const close = () => { p.remove(); if (!store.aboutSeen) { store.aboutSeen = true; save(); } };
+    p.addEventListener("pointerdown", (e) => { e.stopPropagation(); if (e.target === p) close(); });
+    p.querySelector("button").addEventListener("click", close);
     document.body.appendChild(p);
   }
+  // 처음 켰을 때 한 번 저절로 보여요 (닫으면 다음부터는 안 떠요)
+  if (S.about && !store.aboutSeen) setTimeout(showAbout, 1200);
   // ── 시작 ──
   fit(); buildStatic(); renderItems(); renderWidgets(); renderDock(); renderThumbs(); tick();
   if (sea) renderTimer();
