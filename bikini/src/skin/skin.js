@@ -28,6 +28,14 @@ window.SKIN = {
     { src: "sea/flower2.png", x: 492, y: 322, w: 175, h: 194, x0: -18, x1: 18, y0: 12, y1: -18, rot: 7, dur: 5.5, delay: 2 },
     { src: "sea/flower3.png", x: 1573, y: -11, w: 430, h: 433, x0: -10, x1: 14, y0: 0, y1: -24, rot: 4, dur: 7, delay: 4 },
   ],
+  // 저작권 안내 (꾸미기 · 설정의 '정보'와 작업 표시줄 아이콘 메뉴의 '저작권 안내'에 보여요)
+  about: [
+    "스폰지밥 네모바지 (SpongeBob SquarePants)",
+    "원작자: 스티븐 힐런버그 (Stephen Hillenburg)",
+    "스폰지밥과 관련된 이름 · 캐릭터 · 그림의 저작권은 Viacom International Inc.(Nickelodeon)에 있어요.",
+    "SpongeBob SquarePants created by Stephen Hillenburg. © Viacom International Inc. All rights reserved.",
+    "이 프로그램은 공식 제품이 아닌 팬 제작물이에요.",
+  ],
   // 바다 기능: 집중 타이머 · 누르면 방울 퐁 (x · y = 타이머가 처음 놓이는 가운데 자리)
   seaFx: { timer: { x: 1660, y: 290 } },
   // 하늘을 지나가는 물고기 그림자 떼: x · y = 처음 보이는 자리, n = 마리 수, scale = 크기, dir = 가는 쪽, dur = 화면을 한 번 지나가는 초

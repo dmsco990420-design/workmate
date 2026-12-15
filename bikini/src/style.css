@@ -426,3 +426,11 @@ body.edit .mhide { display: none; }
 .tapring { position: absolute; width: 90px; height: 36px; margin: -18px 0 0 -45px; border: 3px solid rgba(255,255,255,.9); border-radius: 50%;
   animation: tapring .7s ease-out forwards; pointer-events: none; }
 @keyframes tapring { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+
+/* 저작권 안내 */
+#about { position: fixed; inset: 0; z-index: 10020; display: flex; align-items: center; justify-content: center; background: rgba(10, 25, 50, .35); }
+#about .ab { width: min(560px, calc(100vw - 40px)); padding: 24px 28px 20px; border-radius: 22px; background: #fffaf2; color: #4a3b30;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .25); font-size: 17px; line-height: 1.55; }
+#about .ab b { display: block; font-size: 21px; margin-bottom: 8px; color: #3a2e25; }
+#about .ab p { margin: 4px 0; }
+#about .ab button { display: block; margin: 14px 0 0 auto; padding: 7px 20px; border: 0; border-radius: 999px; background: #c9a27e; color: #fff; font-size: 16px; cursor: pointer; }

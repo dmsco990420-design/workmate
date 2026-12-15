@@ -339,6 +339,7 @@ function buildTray() {
     { type: "separator" },
     { label: "컴퓨터 켤 때 자동 실행", type: "checkbox", checked: !!cfg.autoStart, click: (m) => { cfg.autoStart = m.checked; saveCfg(); applyAutoStart(); } },
     { label: "처음 상태로 되돌리기", click: () => send("reset") },
+    { label: "저작권 안내", click: () => send("about") },
     { type: "separator" },
     { label: "완전히 끄기", click: () => { app.isQuitting = true; app.quit(); } },
   ]));

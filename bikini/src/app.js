@@ -1019,6 +1019,12 @@
       t.appendChild(mg);
       }
       seaOpts(t);
+      if (S.about) {
+        const ig = document.createElement("div"); ig.className = "optgroup";
+        const ib = document.createElement("b"); ib.textContent = "정보"; ig.appendChild(ib);
+        const bt = document.createElement("button"); bt.type = "button"; bt.className = "opt"; bt.textContent = "저작권 안내";
+        bt.addEventListener("click", showAbout); ig.appendChild(bt); t.appendChild(ig);
+      }
       if ((S.iconSets || []).length > 1) {
         const sg = document.createElement("div"); sg.className = "optgroup";
         const sb = document.createElement("b"); sb.textContent = "아이콘 그림"; sg.appendChild(sb);
@@ -1566,6 +1572,17 @@
     t.appendChild(g); syncSeaOpts();
   }
 
+  // ── 저작권 안내 ──
+  function showAbout() {
+    if (!S.about) return;
+    let p = $("about");
+    if (p) { p.remove(); return; }
+    p = document.createElement("div"); p.id = "about";
+    p.innerHTML = `<div class="ab"><b>저작권 안내</b>${S.about.map((t) => `<p>${t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</p>`).join("")}<button type="button">닫기</button></div>`;
+    p.addEventListener("pointerdown", (e) => { e.stopPropagation(); if (e.target === p) p.remove(); });
+    p.querySelector("button").addEventListener("click", () => p.remove());
+    document.body.appendChild(p);
+  }
   // ── 시작 ──
   fit(); buildStatic(); renderItems(); renderWidgets(); renderDock(); renderThumbs(); tick();
   if (sea) renderTimer();
@@ -1580,6 +1597,7 @@
   document.addEventListener("drop", (e) => e.preventDefault());
   if (api) {
     api.on("edit", () => setEdit(true));
+    api.on("about", () => showAbout());
     api.on("iconmode", () => setIconMode(iconMode() === "desk" ? "dock" : "desk"));
     api.on("memo", () => setMemoOff(!store.memoOff));
     if (api.memoState) api.memoState(S.memo ? !!store.memoOff : null);

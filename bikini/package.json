@@ -1,7 +1,7 @@
 {
   "name": "bikini-desk",
   "productName": "비키니시티 바탕화면",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "비키니시티 바탕화면 — 바탕화면 꾸미기 스킨",
   "main": "main.js",
   "author": "bitnalhee",
@@ -34,7 +34,8 @@
         "portable",
         "nsis"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "legalTrademarks": "SpongeBob SquarePants and all related titles, logos and characters are trademarks of Viacom International Inc."
     },
     "directories": {
       "output": "dist"
@@ -55,6 +56,7 @@
         "ko_KR"
       ],
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "copyright": "SpongeBob SquarePants created by Stephen Hillenburg. (c) Viacom International Inc. (Nickelodeon). Unofficial fan-made program."
   }
 }
