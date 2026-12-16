@@ -31,7 +31,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: bikini-exe
-          path: bikini/dist/*.exe
+          path: |
+            bikini/dist/*.exe
+            bikini/dist/*.zip
           retention-days: 3
 
   build:
@@ -72,8 +74,9 @@ jobs:
         run: |
           rm -rf out/test
           cp bikini-out/*.exe out/ || true
+          cp bikini-out/*.zip out/ || true
           cd out
-          for f in *.exe; do split -b 45m -d "$f" "$f.part"; rm "$f"; done
+          for f in *.exe *.zip; do [ -f "$f" ] || continue; split -b 45m -d "$f" "$f.part"; rm "$f"; done
           git init -q -b exe-skin
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"

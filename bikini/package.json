@@ -32,7 +32,8 @@
     "win": {
       "target": [
         "portable",
-        "nsis"
+        "nsis",
+        "zip"
       ],
       "icon": "build/icon.png",
       "legalTrademarks": "SpongeBob SquarePants and all related titles, logos and characters are trademarks of Viacom International Inc."
@@ -57,6 +58,9 @@
       ],
       "deleteAppDataOnUninstall": false
     },
-    "copyright": "SpongeBob SquarePants created by Stephen Hillenburg. (c) Viacom International Inc. (Nickelodeon). Unofficial fan-made program."
+    "copyright": "SpongeBob SquarePants created by Stephen Hillenburg. (c) Viacom International Inc. (Nickelodeon). Unofficial fan-made program.",
+    "zip": {
+      "artifactName": "비키니시티 바탕화면 압축-${version}.zip"
+    }
   }
 }
