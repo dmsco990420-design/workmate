@@ -14,9 +14,9 @@ window.SKIN = {
   view: null, sunlight: null, desk: null,
   sky: {
     x: 0, y: 0, w: 1920, h: 720,
-    hideSun: true,              // 해는 없이
+    sun: { x0: 430, x1: 1500, yLow: 640, yHigh: 230 },     // 해: 아침에 왼쪽 숲 뒤에서 떠서 동굴 밖 하늘을 지나 저녁에 오른쪽 숲 뒤로 져요
     moonSrc: "mjk/moon.png", moonSize: 200, moonGlow: false,
-    moon: { x0: 1142, x1: 1142, yLow: 255, yHigh: 255 },   // 달은 원래 그림 자리 그대로 (밤에만)
+    moon: { x0: 460, x1: 1480, yLow: 660, yHigh: 250 },    // 달: 해가 지면 왼쪽에서 떠서 새벽에 오른쪽으로 져요
     randomStars: 0,             // 별은 원래 그림 자리 그대로 반짝반짝
     starSrc: "mjk/star.svg",
     clouds: [],
