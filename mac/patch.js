@@ -37,6 +37,9 @@ rep("main.js", [
   ['{ title: "비눗방울에 연결할 프로그램", properties: ["openFile"],',
    '{ title: "비눗방울에 연결할 프로그램", properties: ["openFile"], defaultPath: MAC ? "/Applications" : undefined,'],
   ['extensions: ["exe", "lnk", "url", "bat", "cmd"]', 'extensions: MAC ? ["app"] : ["exe", "lnk", "url", "bat", "cmd"]'],
+  ["if (on) { nf(true); win.focus(); }", "if (on) { nf(true); if (MAC) app.focus({ steal: true }); win.focus(); }"],   // 맥: 메모 적을 때 키보드가 이 앱으로 오게
+  // 맥: 파일 고르는 창은 스킨(맨 아래 층)에 붙이지 않고 따로 띄워요 (안 그러면 다른 창 뒤에 숨어요)
+  ["dialog.showOpenDialog(win, ", "(MAC ? (app.focus({ steal: true }), dialog.showOpenDialog) : (o) => dialog.showOpenDialog(win, o))("],
   ["app.whenReady().then(() => {", "app.whenReady().then(() => {\n  if (MAC) { MAC.ready(); global.macResolve = MAC.resolve; }"],
 ]);
 rep("main.js", [["작업 표시줄", "메뉴 막대"]], false);

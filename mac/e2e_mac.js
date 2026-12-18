@@ -74,12 +74,13 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
     }
   }
   // 메모지에 진짜 키보드로 적어 보기 (메모지가 있는 스킨만)
+  const keys = path.join(outDir, "..", "keys.swift");
+  fs.writeFileSync(keys, `import CoreGraphics\nimport Foundation\nfor a in CommandLine.arguments.dropFirst() { let k = CGKeyCode(Int(a)!); CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: true)?.post(tap: .cghidEventTap); usleep(60000); CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: false)?.post(tap: .cghidEventTap); usleep(90000) }\n`);
   if (await win.locator(".row input").count()) {
-    const keys = path.join(outDir, "..", "keys.swift");
-    fs.writeFileSync(keys, `import CoreGraphics\nimport Foundation\nfor a in CommandLine.arguments.dropFirst() { let k = CGKeyCode(Int(a)!); CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: true)?.post(tap: .cghidEventTap); usleep(60000); CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: false)?.post(tap: .cghidEventTap); usleep(90000) }\n`);
     const ib = await win.locator(".row input").first().boundingBox();
     if (ib) {
       sh(`swift "${swift}" ${bounds.x + ib.x + ib.width / 2} ${bounds.y + ib.y + ib.height / 2}`); await win.waitForTimeout(1500);
+      log.push("메모 칸 누른 뒤 앞 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim() + " / 글자 칸: " + await win.evaluate(() => document.activeElement && document.activeElement.tagName) + " / 창 포커스: " + await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFocused()));
       sh(`swift "${keys}" 0 11 8`); await win.waitForTimeout(1200);       // a b c
       log.push("메모지에 적힌 글자: " + JSON.stringify(await win.locator(".row input").first().inputValue()) + " / 앞 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim());
       sh(`swift "${keys}" 36`); await win.waitForTimeout(800);            // Enter
@@ -90,6 +91,12 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
   log.push("앞에 있는 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim());
   log.push("창 순서(위→아래): " + sh(`osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); const l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0))); l.filter(w=>w.kCGWindowLayer<=0).slice(0,12).map(w=>w.kCGWindowOwnerName+"("+w.kCGWindowLayer+")").join(" > ")' 2>&1`).trim());
   await win.keyboard.press("Escape").catch(() => {});
+  // 사진 고르기 창이 다른 창 위로 뜨는지
+  await win.evaluate(() => { window.desk.pickImage(); });
+  await win.waitForTimeout(2500);
+  log.push("사진 고르기 창 뜬 뒤 창 순서: " + sh(`osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); const l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0))); l.filter(w=>w.kCGWindowLayer<=0).slice(0,6).map(w=>w.kCGWindowOwnerName+"("+w.kCGWindowLayer+")").join(" > ")' 2>&1`).trim());
+  sh(`screencapture -x "${path.join(outDir, "3c_dialog.png")}"`);
+  sh(`swift "${path.join(outDir, "..", "keys.swift")}" 53`); await win.waitForTimeout(1000);   // Esc로 닫기
 
   await step("꾸미기 열기", () => win.click("#btnMore", { force: true }));
   await win.waitForTimeout(800);
