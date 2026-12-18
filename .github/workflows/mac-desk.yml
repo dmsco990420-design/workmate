@@ -1,9 +1,9 @@
-name: 바탕화면 맥북 버전 dmg 만들기 (짱구 · 먼작귀 · 헬로키티)
+name: 바탕화면 맥북 버전 dmg 만들기 (짱구 · 먼작귀 · 헬로키티 · 비키니시티)
 
 on:
   push:
     branches: [deskmate]
-    paths: ["mac/**", "skin/**", "mjk/**", ".github/workflows/mac-desk.yml"]
+    paths: ["mac/**", "skin/**", "mjk/**", "bikini/**", ".github/workflows/mac-desk.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,11 @@ jobs:
             product: 헬로키티 바탕화면
             appid: com.bitnalhee.kittydesk
             ascii: KittyDesk
+          - id: bikini
+            dir: bikini
+            product: 비키니시티 바탕화면
+            appid: com.bitnalhee.bikinidesk
+            ascii: BikiniDesk
     steps:
       - uses: actions/checkout@v4
         with:
