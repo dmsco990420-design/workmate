@@ -7,8 +7,9 @@ const [dir, outDir] = process.argv.slice(2);
 const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60000 }); } catch (e) { return "ERR " + (e.message || e).split("\n")[0]; } };
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
-  const log = [];
-  const distDir = fs.readdirSync(path.join(dir, "dist")).map((d) => path.join(dir, "dist", d)).find((d) => /mac-universal/.test(d)) || path.join(dir, "dist", "mac");
+  const log = []; const push = log.push.bind(log);
+  log.push = (...a) => { push(...a); try { fs.writeFileSync(path.join(outDir, "log.txt"), log.join("\n")); } catch {} return log.length; };
+  const distDir = ["mac-universal", "mac-arm64", "mac"].map((d) => path.join(dir, "dist", d)).find((d) => fs.existsSync(d));
   const appPath = path.join(distDir, fs.readdirSync(distDir).find((f) => f.endsWith(".app")));
   const exe = path.join(appPath, "Contents", "MacOS", fs.readdirSync(path.join(appPath, "Contents", "MacOS"))[0]);
   log.push("앱: " + appPath);
@@ -19,7 +20,9 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
   const D = path.join(process.env.HOME, "Desktop"); fs.mkdirSync(D, { recursive: true });
   try { fs.writeFileSync(path.join(D, "할 일.txt"), "hi"); fs.mkdirSync(path.join(D, "사진 모음"), { recursive: true }); fs.symlinkSync("/System/Applications/Calculator.app", path.join(D, "계산기")); } catch {}
 
+  log.push("실행 파일: " + exe + " / 폴더: " + sh(`ls "${path.join(dir, "dist")}"`).trim().replace(/\n/g, " , "));
   const app = await _electron.launch({ executablePath: exe });
+  app.process().stderr?.on("data", (d) => { const t = String(d).trim(); if (/error|exception|koffi/i.test(t)) log.push("[main] " + t.slice(0, 300)); });
   const win = await app.firstWindow();
   win.on("pageerror", (e) => log.push(`[pageerror] ${e.message}`));
   win.on("console", (m) => m.type() === "error" && log.push(`[console] ${m.text()}`));
