@@ -56,7 +56,7 @@ window.SKIN = {
     },
     acorn: {
       front: { src: "mjk/charfront_normal.png", x: 958, y: 507, w: 461, h: 423 },
-      spawns: [[430, 880], [545, 948], [700, 902], [318, 962], [835, 962]], d0: 80, dMax: 80, grow: 0, friction: 1.9, maxSpeed: 2800, bounce: 0.55, bounceDust: true,   // 도토리 5개
+      spawns: [[430, 885], [565, 950], [720, 905]], d0: 80, dMax: 80, grow: 0, friction: 1.9, maxSpeed: 2800, bounce: 0.55, bounceDust: true,   // 도토리 3개
       yMin: 745, yMax: 985, xMin: 30, xMax: 1890, backWall: [300, 1640],
       block: [1185, 885, 268, 54], behindY: 900, behindX: [930, 1450], night: [0.35, 0.335, 0.265],
     },
