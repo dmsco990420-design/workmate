@@ -1,0 +1,81 @@
+name: 맥용 바탕화면 만들기 (짱구 · 헬로키티 · 먼작귀)
+
+on:
+  push:
+    branches: [deskmate]
+    paths: [".github/workflows/mac.yml", "mac/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: shin, src: skin, name: "짱구 바탕화면" }
+          - { id: kitty, src: kitty, name: "헬로키티 바탕화면" }
+          - { id: mjk, src: mjk, name: "먼작귀 바탕화면" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: cur
+      - uses: actions/checkout@v4
+        if: matrix.id == 'kitty'
+        with:
+          ref: 202d957704e3ba9e56e3e6f10b1418b9bf3ff34e
+          path: old
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 윈도우 원본을 복사해서 맥용으로 바꾸기
+        shell: bash
+        run: |
+          set -e
+          SHA=${GITHUB_SHA::7}
+          if [ "${{ matrix.id }}" = "kitty" ]; then
+            cp -R old/skin app
+            cp cur/skin/build/icon_kitty.png app/build/icon.png
+            # 방울 아이콘은 키티만 (윈도우 설치용과 같게)
+            node -e 'const fs=require("fs");const p="app/src/skin/skin.js";let s=fs.readFileSync(p,"utf8");s=s.replace(/iconSets: \[[\s\S]*?\n  \],/,"iconSets: [\n    { id: \"kitty\", name: \"키티\", dir: \"\" },\n  ],");fs.writeFileSync(p,s);'
+            perl -pi -e "s/const BUILD = \"[^\"]*\"/const BUILD = \"mac-kitty-$SHA\"/" app/main.js
+            node cur/mac/macify.js app --userdata "헬로키티 바탕화면" --appid com.bitnalhee.kittydesk
+          else
+            cp -R "cur/${{ matrix.src }}" app
+            perl -pi -e "s/const BUILD = \"[^\"]*\"/const BUILD = \"mac-${{ matrix.id }}-$SHA\"/" app/main.js
+            node cur/mac/macify.js app
+          fi
+          grep -n "const BUILD" app/main.js
+      - run: npm install
+        working-directory: app
+      - name: 앱 만들기 (애플 칩 · 인텔 둘 다 되는 하나로)
+        working-directory: app
+        run: npx electron-builder --mac dir --universal --publish never
+      - name: 서명(애드혹) 후 dmg로 묶기
+        shell: bash
+        working-directory: app
+        run: |
+          set -e
+          APP=$(ls -d dist/mac-universal/*.app | head -1)
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP" && echo "서명 확인"
+          VER=$(node -p "require('./package.json').version")
+          mkdir -p dmgsrc ../out
+          cp -R "$APP" dmgsrc/
+          ln -s /Applications dmgsrc/Applications
+          hdiutil create -volname "${{ matrix.name }}" -srcfolder dmgsrc -ov -format UDZO "../out/${{ matrix.name }}-맥-${VER}.dmg"
+          ls -la ../out
+      - name: dmg를 exe-mac-${{ matrix.id }} 브랜치에 저장
+        shell: bash
+        run: |
+          cd out
+          for f in *.dmg; do split -b 45m "$f" "$f.part"; rm "$f"; done
+          ls -la
+          git init -q -b exe-mac-${{ matrix.id }}
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "${{ matrix.name }} 맥 ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" exe-mac-${{ matrix.id }}
