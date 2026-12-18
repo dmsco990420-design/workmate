@@ -14,6 +14,7 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
   const exe = path.resolve(appPath, "Contents", "MacOS", fs.readdirSync(path.join(appPath, "Contents", "MacOS"))[0]);
   log.push("앱: " + appPath);
   log.push("아키텍처: " + sh(`lipo -archs "${exe}"`).trim());
+  log.push("크기: " + sh(`du -sh "${appPath}" "${appPath}/Contents/Resources/app.asar.unpacked/node_modules/koffi" 2>&1 | awk '{print $1}'`).trim().replace(/\n/g, " / "));
   log.push("koffi: " + sh(`find "${appPath}" -name koffi.node -path '*darwin*' | sed 's#.*/koffi/##'`).trim().replace(/\n/g, " , "));
   log.push("서명: " + sh(`codesign -dv "${appPath}" 2>&1 | grep -i 'signature\\|Identifier' | head -3`).trim().replace(/\n/g, " | "));
   // 바탕화면에 시험용 파일 몇 개
@@ -30,19 +31,6 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
     p.on("exit", (c, sg) => log.push("직접 실행 종료: " + c + " " + sg));
     setTimeout(() => { log.push("직접 실행 pid=" + p.pid + " 출력: " + out.slice(0, 1500)); try { p.kill(); } catch {} setTimeout(res, 1500); }, 7000);
   });
-  // 한글 이름으로 바꾼 앱 폴더도 켜지는지 (Finder에 보이는 이름)
-  const ko = process.argv[4];
-  if (ko) {
-    const koApp = path.join(path.dirname(appPath), ko + ".app");
-    sh(`rm -rf "${koApp}"; cp -R "${appPath}" "${koApp}"`);
-    await new Promise((res) => {
-      const { spawn } = require("child_process"); const kexe = path.join(koApp, "Contents", "MacOS", path.basename(exe));
-      const p = spawn(kexe, []); let ended = "";
-      p.on("exit", (c, sg) => { ended = c + " " + sg; });
-      setTimeout(() => { log.push("한글 이름 앱 폴더로 실행: " + (ended ? "꺼짐 " + ended : "켜져 있음 (OK)")); try { p.kill(); } catch {} setTimeout(res, 1500); }, 7000);
-    });
-    sh(`rm -rf "${koApp}"`);
-  }
   const app = await _electron.launch({ executablePath: exe });
   app.process().stderr?.on("data", (d) => { const t = String(d).trim(); if (/error|exception|koffi/i.test(t)) log.push("[main] " + t.slice(0, 300)); });
   const win = await app.firstWindow();
@@ -83,6 +71,19 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
       await win.waitForTimeout(1800);
       log.push(`진짜 클릭 ${k}번 뒤: 눌림 ${await win.evaluate(() => window.__md)}번, 보관함 ${await win.locator("#deskpanel").count()}, 앞 앱 ${sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim()}`);
       if (await win.locator("#deskpanel").count()) break;
+    }
+  }
+  // 메모지에 진짜 키보드로 적어 보기 (메모지가 있는 스킨만)
+  if (await win.locator(".row input").count()) {
+    const keys = path.join(outDir, "..", "keys.swift");
+    fs.writeFileSync(keys, `import CoreGraphics\nimport Foundation\nfor a in CommandLine.arguments.dropFirst() { let k = CGKeyCode(Int(a)!); CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: true)?.post(tap: .cghidEventTap); usleep(60000); CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: false)?.post(tap: .cghidEventTap); usleep(90000) }\n`);
+    const ib = await win.locator(".row input").first().boundingBox();
+    if (ib) {
+      sh(`swift "${swift}" ${bounds.x + ib.x + ib.width / 2} ${bounds.y + ib.y + ib.height / 2}`); await win.waitForTimeout(1500);
+      sh(`swift "${keys}" 0 11 8`); await win.waitForTimeout(1200);       // a b c
+      log.push("메모지에 적힌 글자: " + JSON.stringify(await win.locator(".row input").first().inputValue()) + " / 앞 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim());
+      sh(`swift "${keys}" 36`); await win.waitForTimeout(800);            // Enter
+      await win.screenshot({ path: path.join(outDir, "3b_memo.png") });
     }
   }
   log.push("화면 캡처: " + sh(`screencapture -x "${path.join(outDir, "3_screen.png")}" 2>&1`).trim());

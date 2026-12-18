@@ -60,7 +60,7 @@ if (appId) b.appId = appId;
 b.files = [...new Set([...(b.files || []), "mac.js"])];
 b.afterPack = "build/adhoc-sign.js";
 b.mac = {
-  target: "dmg", icon: "build/icon.png", category: "public.app-category.lifestyle",
+  target: "dir", icon: "build/icon.png", category: "public.app-category.lifestyle",
   identity: null, hardenedRuntime: false, gatekeeperAssess: false,
   artifactName: (ascii || "${productName}") + "-${version}-mac.${ext}",
   x64ArchFiles: "**/node_modules/koffi/**",
@@ -75,6 +75,6 @@ b.mac = {
 b.dmg = { title: b.productName };
 b.npmRebuild = false;   // koffi는 맥(인텔 · 애플 실리콘)용이 이미 들어 있어요
 delete b.artifactName;
-j.scripts["build:mac"] = "electron-builder --mac dmg --universal --publish never" + (ascii ? ` -c.productName=${ascii}` : "");
+j.scripts["build:mac"] = "electron-builder --mac dir --universal --publish never" + (ascii ? ` -c.productName=${ascii}` : "");   // dmg는 앱 폴더 이름을 한글로 바꾼 뒤 따로 묶어요
 fs.writeFileSync(P("package.json"), JSON.stringify(j, null, 2));
 console.log("맥용으로 고침:", b.productName, j.version, b.appId);

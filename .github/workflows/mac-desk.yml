@@ -68,17 +68,31 @@ jobs:
         working-directory: app
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: 앱 이름을 한글로 · dmg로 묶기
+        working-directory: app
+        run: |
+          set -e
+          cd dist/mac-universal
+          mv "${{ matrix.ascii }}.app" "${{ matrix.product }}.app"
+          codesign --verify --deep --strict "${{ matrix.product }}.app" && echo "서명 확인"
+          cd ../..
+          VER=$(node -p "require('./package.json').version")
+          mkdir -p dmgsrc ../out
+          cp -R "dist/mac-universal/${{ matrix.product }}.app" dmgsrc/
+          ln -s /Applications dmgsrc/Applications
+          sed "s/{NAME}/${{ matrix.product }}/g" "../cur/mac/처음 여는 방법.txt" > "dmgsrc/처음 여는 방법.txt"
+          hdiutil create -volname "${{ matrix.product }}" -srcfolder dmgsrc -ov -format ULMO "../out/${{ matrix.product }}-맥-${VER}.dmg"
+          ls -la ../out
       - name: 실제 맥에서 띄워 점검
         working-directory: app
         timeout-minutes: 8
         continue-on-error: true
         run: |
           npm i --no-save playwright-core@1.49.1
-          node e2e_mac.js . ../out/test "${{ matrix.product }}" || true
+          node e2e_mac.js . ../out/test || true
           cat ../out/test/log.txt || true
       - name: dmg를 mac-${{ matrix.id }} 브랜치에 저장
         run: |
-          mkdir -p out && cp app/dist/*.dmg out/
           cd out && ls -la
           for f in *.dmg; do split -b 45m "$f" "$f.part"; rm "$f"; done
           git init -q -b "mac-${{ matrix.id }}"
