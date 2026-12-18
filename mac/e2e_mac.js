@@ -57,22 +57,10 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
   await win.waitForTimeout(2500);
 
   // 진짜 마우스 클릭: 다른 창(계산기 · Finder)이 떠 있는 상태에서 스킨을 눌러도 그 창들이 위에 남는지
-  sh(`open "${process.env.HOME}"`); await win.waitForTimeout(2500);
   const swift = path.join(outDir, "..", "click.swift");
   fs.writeFileSync(swift, `import CoreGraphics\nimport Foundation\nlet a = CommandLine.arguments; let p = CGPoint(x: Double(a[1])!, y: Double(a[2])!)\nfor t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(120000) }\n`);
   log.push("방울: " + (await win.evaluate(() => [...document.querySelectorAll(".bubble")].map((b) => b.dataset.i + ":" + (b.title || b.getAttribute("aria-label") || "")).join(" "))));
   await win.evaluate(() => { window.__md = 0; addEventListener("mousedown", () => window.__md++, true); });
-  const bb = await win.locator('.bubble[data-i="9"]').boundingBox();
-  if (bb) {
-    const x = bounds.x + bb.x + bb.width / 2, y = bounds.y + bb.y + bb.height / 2;
-    log.push("진짜 클릭 위치: " + Math.round(x) + "," + Math.round(y) + " / 앞 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim());
-    for (let k = 1; k <= 2; k++) {
-      log.push("클릭" + k + ": " + sh(`swift "${swift}" ${x} ${y} 2>&1 | tail -2`).trim());
-      await win.waitForTimeout(1800);
-      log.push(`진짜 클릭 ${k}번 뒤: 눌림 ${await win.evaluate(() => window.__md)}번, 보관함 ${await win.locator("#deskpanel").count()}, 앞 앱 ${sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim()}`);
-      if (await win.locator("#deskpanel").count()) break;
-    }
-  }
   // 메모지에 진짜 키보드로 적어 보기 (메모지가 있는 스킨만)
   const keys = path.join(outDir, "..", "keys.swift");
   fs.writeFileSync(keys, `import CoreGraphics\nimport Foundation\nfor a in CommandLine.arguments.dropFirst() { let k = CGKeyCode(Int(a)!); CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: true)?.post(tap: .cghidEventTap); usleep(60000); CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: false)?.post(tap: .cghidEventTap); usleep(90000) }\n`);
@@ -85,6 +73,18 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
       log.push("메모지에 적힌 글자: " + JSON.stringify(await win.locator(".row input").first().inputValue()) + " / 앞 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim());
       sh(`swift "${keys}" 36`); await win.waitForTimeout(800);            // Enter
       await win.screenshot({ path: path.join(outDir, "3b_memo.png") });
+    }
+  }
+  sh(`open "${process.env.HOME}"`); await win.waitForTimeout(2500);
+  const bb = await win.locator('.bubble[data-i="9"]').boundingBox();
+  if (bb) {
+    const x = bounds.x + bb.x + bb.width / 2, y = bounds.y + bb.y + bb.height / 2;
+    log.push("진짜 클릭 위치: " + Math.round(x) + "," + Math.round(y) + " / 앞 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim());
+    for (let k = 1; k <= 2; k++) {
+      log.push("클릭" + k + ": " + sh(`swift "${swift}" ${x} ${y} 2>&1 | tail -2`).trim());
+      await win.waitForTimeout(1800);
+      log.push(`진짜 클릭 ${k}번 뒤: 눌림 ${await win.evaluate(() => window.__md)}번, 보관함 ${await win.locator("#deskpanel").count()}, 앞 앱 ${sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim()}`);
+      if (await win.locator("#deskpanel").count()) break;
     }
   }
   log.push("화면 캡처: " + sh(`screencapture -x "${path.join(outDir, "3_screen.png")}" 2>&1`).trim());
