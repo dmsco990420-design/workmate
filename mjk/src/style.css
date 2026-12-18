@@ -132,7 +132,26 @@ body.edit #memo { pointer-events: none; }
 #ballwrap .mist { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .9) 0 25%, rgba(244, 247, 252, .5) 50%, rgba(244, 247, 252, 0) 72%); filter: blur(2px); }
 #ballwrap .cshadow { position: absolute; border-radius: 50%; background: radial-gradient(ellipse, rgba(90, 100, 140, .55), rgba(90, 100, 140, 0) 70%); }
 #ballwrap .splat { position: absolute; }
+#ballwrap .tdust { position: absolute; border-radius: 50%; background: radial-gradient(ellipse, rgba(150, 140, 125, .6), rgba(150, 140, 125, 0) 70%); filter: blur(1.5px); }
 #ballwrap .splat svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* 모닥불 · 별똥별 · 반딧불 */
+#firebase { z-index: 2993; pointer-events: none; filter: url(#sbnight); }
+#firebase svg, #fireflame svg { width: 100%; height: 100%; display: block; overflow: visible; }
+#fireflame { z-index: 3047; pointer-events: none; transform-origin: 50% 100%; transition: transform 1.2s cubic-bezier(.3, 1.4, .5, 1), opacity 1.6s; }
+#fireflame g { transform-box: fill-box; transform-origin: 50% 100%; }
+#firesparks { z-index: 3047; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#firesparks i { position: absolute; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 6px 2px rgba(255, 170, 70, .8); }
+#firesparks .smoke { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(150, 150, 160, .55), rgba(150, 150, 160, 0) 70%); filter: blur(4px); }
+#fireglow { z-index: 3101; pointer-events: none; mix-blend-mode: screen; transition: opacity 1.4s, width 1.2s, height 1.2s, left 1.2s, top 1.2s; }
+#fireglow i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 176, 90, .55) 0%, rgba(255, 150, 70, .22) 35%, rgba(255, 130, 60, .07) 55%, rgba(255, 120, 60, 0) 70%); }
+#firehit { z-index: 3049; cursor: pointer; pointer-events: auto; border-radius: 40%; }
+#shootlayer { position: absolute; inset: 0; pointer-events: none; }
+#shootlayer .shoot { position: absolute; height: 3px; border-radius: 3px; transform-origin: 100% 50%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(230, 240, 255, .55) 70%, #fff); box-shadow: 0 0 6px rgba(220, 235, 255, .6); }
+#shootlayer .shoot::after { content: ""; position: absolute; right: -4px; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, rgba(220, 235, 255, 0) 70%); }
+#flylayer { z-index: 3048; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+#flylayer .fly { position: absolute; }
+#flylayer .fly i { position: absolute; border-radius: 50%; background: #f6ffc0; box-shadow: 0 0 8px 4px rgba(214, 255, 120, .55), 0 0 22px 10px rgba(190, 255, 110, .2); }
 #glows { z-index: 3100; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: screen; }
 #glows i { position: absolute; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 210, 160, .7) 0%, rgba(255, 196, 150, .3) 35%, rgba(255, 190, 150, 0) 70%); }
