@@ -367,7 +367,7 @@ button, input, textarea, select { font-family: inherit; font-synthesis: none; }
 /* 꾸미기: 일반 · 겨울 고르기만 */
 body.vonly .dhead .hint { visibility: visible; }
 body.vonly #btnFold, body.vonly #btnCopy, body.vonly #btnReset, body.vonly .arr { display: none; }
-body.vonly #thumbs { justify-content: center; gap: 22px; }
+body.vonly #thumbs { justify-content: safe center; gap: 22px; }   /* 좁은 화면에서도 첫 카드(일반)가 잘리지 않게 */
 .vcard { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; border: 0; background: none; font: inherit; padding: 0; }
 .vcard img { width: 178px; height: 100px; object-fit: cover; border-radius: 16px; border: 3px solid transparent; box-shadow: 0 2px 8px rgba(150, 115, 80, .18); transition: border-color .15s, transform .15s; }
 .vcard span { font-size: 18px; color: #8a6248; }
