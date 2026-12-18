@@ -11,7 +11,7 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
   log.push = (...a) => { push(...a); try { fs.writeFileSync(path.join(outDir, "log.txt"), log.join("\n")); } catch {} return log.length; };
   const distDir = ["mac-universal", "mac-arm64", "mac"].map((d) => path.join(dir, "dist", d)).find((d) => fs.existsSync(d));
   const appPath = path.join(distDir, fs.readdirSync(distDir).find((f) => f.endsWith(".app")));
-  const exe = path.join(appPath, "Contents", "MacOS", fs.readdirSync(path.join(appPath, "Contents", "MacOS"))[0]);
+  const exe = path.resolve(appPath, "Contents", "MacOS", fs.readdirSync(path.join(appPath, "Contents", "MacOS"))[0]);
   log.push("앱: " + appPath);
   log.push("아키텍처: " + sh(`lipo -archs "${exe}"`).trim());
   log.push("koffi: " + sh(`find "${appPath}" -name koffi.node -path '*darwin*' | sed 's#.*/koffi/##'`).trim().replace(/\n/g, " , "));
@@ -21,6 +21,15 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
   try { fs.writeFileSync(path.join(D, "할 일.txt"), "hi"); fs.mkdirSync(path.join(D, "사진 모음"), { recursive: true }); fs.symlinkSync("/System/Applications/Calculator.app", path.join(D, "계산기")); } catch {}
 
   log.push("실행 파일: " + exe + " / 폴더: " + sh(`ls "${path.join(dir, "dist")}"`).trim().replace(/\n/g, " , "));
+  // 먼저 그냥 켜 보기 (실패하면 이유를 남겨요)
+  await new Promise((res) => {
+    const { spawn } = require("child_process"); let out = "";
+    let p; try { p = spawn(exe, [], { env: { ...process.env, ELECTRON_ENABLE_LOGGING: "1" } }); } catch (e) { log.push("직접 실행 오류: " + e.message); return res(); }
+    p.on("error", (e) => { log.push("직접 실행 error: " + e.code + " " + e.message); });
+    p.stdout.on("data", (d) => out += d); p.stderr.on("data", (d) => out += d);
+    p.on("exit", (c, sg) => log.push("직접 실행 종료: " + c + " " + sg));
+    setTimeout(() => { log.push("직접 실행 pid=" + p.pid + " 출력: " + out.slice(0, 1500)); try { p.kill(); } catch {} setTimeout(res, 1500); }, 7000);
+  });
   const app = await _electron.launch({ executablePath: exe });
   app.process().stderr?.on("data", (d) => { const t = String(d).trim(); if (/error|exception|koffi/i.test(t)) log.push("[main] " + t.slice(0, 300)); });
   const win = await app.firstWindow();
