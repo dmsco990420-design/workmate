@@ -125,9 +125,14 @@ body.edit #memo { pointer-events: none; }
 #snowball { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
 #snowball.held { cursor: grabbing; }
 #snowball svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-#ballwrap .chunk { position: absolute; background: radial-gradient(circle at 34% 28%, #fff 0 35%, #e3e7f0 62%, #b3bcd4 100%); box-shadow: 1px 2px 3px rgba(80, 90, 130, .35); }
-#balltrail { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; filter: url(#sbnight); }
-#ballwrap .powder { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%); }
+#ballwrap .chunk { position: absolute; }
+#ballwrap .chunk svg { width: 100%; height: 100%; display: block; overflow: visible; }
+#balltrail { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; opacity: .13; filter: blur(3px) url(#sbnight); }
+#ballwrap .flake { position: absolute; border-radius: 50%; background: radial-gradient(circle, #fff 0 40%, rgba(255, 255, 255, 0) 75%); }
+#ballwrap .mist { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .9) 0 25%, rgba(244, 247, 252, .5) 50%, rgba(244, 247, 252, 0) 72%); filter: blur(2px); }
+#ballwrap .cshadow { position: absolute; border-radius: 50%; background: radial-gradient(ellipse, rgba(90, 100, 140, .55), rgba(90, 100, 140, 0) 70%); }
+#ballwrap .splat { position: absolute; }
+#ballwrap .splat svg { width: 100%; height: 100%; display: block; overflow: visible; }
 #glows { z-index: 3100; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: screen; }
 #glows i { position: absolute; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 210, 160, .7) 0%, rgba(255, 196, 150, .3) 35%, rgba(255, 190, 150, 0) 70%); }

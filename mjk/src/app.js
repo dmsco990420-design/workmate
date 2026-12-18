@@ -49,14 +49,12 @@
 
   // ── 겨울: 굴리면 커지는 눈덩이 · 벽에 세게 부딪치면 깨져요 ──
   let ballSt = null, ballEl = null, ballWrap = null, ballRaf = 0, ballGone = false, trailCv = null, trailCx = null, trailT = 0;
-  function trailSeg(x0, y0, x1, y1, d) {
+  function trailSeg(x0, y0, x1, y1, d, f = 1) {
+    // 자국은 진하게 한 번만 그리고(겹쳐도 얼룩 없이), 층 전체를 옅고 흐리게 보여 줘요 (CSS)
     if (!trailCx) return;
-    const k = ballK((y0 + y1) / 2), w = d * k * 0.42, c = trailCx;
-    c.save(); c.lineCap = "butt"; c.filter = "blur(1.5px)";
-    c.strokeStyle = "rgba(128, 140, 178, .085)"; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0 - 2); c.lineTo(x1, y1 - 2); c.stroke();
-    c.strokeStyle = "rgba(90, 100, 140, .05)"; c.lineWidth = Math.max(1.5, w * 0.12);
-    for (const s of [-0.42, 0.42]) { c.beginPath(); c.moveTo(x0, y0 - 2 + s * w * 0.35); c.lineTo(x1, y1 - 2 + s * w * 0.35); c.stroke(); }
-    c.restore();
+    const k = ballK((y0 + y1) / 2), w = Math.max(3, d * k * 0.36 * (0.35 + 0.65 * f)), c = trailCx;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "rgb(118, 130, 170)"; c.lineWidth = w;
+    c.beginPath(); c.moveTo(x0, y0 - 2); c.lineTo(x1, y1 - 2); c.stroke(); c.restore();
     if (!trailT) trailT = setInterval(() => {      // 2초마다 조금씩 옅어지기 (몇 분 뒤 사라져요)
       const g = trailCx; g.save(); g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,.035)"; g.fillRect(0, 0, S.stage.w, S.stage.h); g.restore();
     }, 2000);
@@ -66,7 +64,8 @@
     const SB = S.snowball;
     const lay = document.createElement("div"); lay.id = "snowlayer"; $("stage").appendChild(lay);
     const fdef = document.createElement("div"); fdef.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
-    fdef.innerHTML = '<svg width="0" height="0"><filter id="sbnight" color-interpolation-filters="sRGB"><feColorMatrix id="sbnightm" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>';
+    fdef.innerHTML = '<svg width="0" height="0"><filter id="sbnight" color-interpolation-filters="sRGB"><feColorMatrix id="sbnightm" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>' +
+      '<radialGradient id="sbchunk" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#eef1f7"/><stop offset=".85" stop-color="#cbd2e3"/><stop offset="1" stop-color="#aeb7cf"/></radialGradient></svg>';
     lay.appendChild(fdef);
     if (SB.front) { const f = new Image(); f.id = "charfront"; f.src = BASE + SB.front.src; f.alt = ""; f.draggable = false; box(f, SB.front); lay.appendChild(f); }
     // 굴러간 자리: 눈 위에 옅은 자국이 남았다가 천천히 사라져요
@@ -97,7 +96,7 @@
         const n = Math.ceil(Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]) / 6);
         for (let j = 0; j < n; j++) {
           const f0 = j / n, f1 = (j + 1) / n, x0 = T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f0, y0 = T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f0;
-          trailSeg(x0, y0, T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f1, T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f1, ballSt.d * (0.75 + 0.25 * i / T.length));
+          trailSeg(x0, y0, T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f1, T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f1, ballSt.d * (0.75 + 0.25 * i / T.length), (i - 1 + f1) / (T.length - 1));
         }
       }
     }
@@ -129,6 +128,17 @@
     };
     ballEl.addEventListener("pointerup", up); ballEl.addEventListener("pointercancel", up);
     winterFx();
+    window.__ball = () => ({ ...ballSt, gone: ballGone, raf: ballRaf });   // 점검용
+    window.__throw = (vx, vy) => { if (ballGone) return; ballSt.vx = vx; ballSt.vy = vy; runBall(); };
+  }
+  // 울퉁불퉁한 덩어리 모양 (부드러운 곡선)
+  function blobPath(n, r, jit, sy = 1) {
+    const P = [];
+    for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2 + Math.random() * 0.3, rr = r * (1 + (Math.random() - 0.5) * 2 * jit); P.push([50 + Math.cos(t) * rr, 50 + Math.sin(t) * rr * sy]); }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let d = "M" + mid(P[n - 1], P[0]).map((v) => v.toFixed(1)).join(",");
+    for (let i = 0; i < n; i++) { const m = mid(P[i], P[(i + 1) % n]); d += ` Q${P[i][0].toFixed(1)},${P[i][1].toFixed(1)} ${m[0].toFixed(1)},${m[1].toFixed(1)}`; }
+    return d + " Z";
   }
   function ballK(y) { const S2 = S.snowball; return 0.62 + 0.38 * Math.min(1, Math.max(0, (y - S2.yMin) / (S2.yMax - S2.yMin))); }
   function drawBall() {
@@ -196,53 +206,99 @@
   }
   function breakBall(hit) {
     const st = ballSt, SB = S.snowball, k = ballK(st.y), D = st.d * k;
-    ballGone = true; st.drag = false; ballEl.classList.remove("held"); ballEl.style.display = "none";
-    const cx = st.x, cy = st.y - D / 2, n = Math.round(8 + st.d / 12);
-    const parts = [];
-    for (let i = 0; i < n + 22; i++) {
-      const chunk = i < n, el = document.createElement("i");
-      el.className = chunk ? "chunk" : "powder";
-      const z = chunk ? Math.max(9, D * (0.16 + Math.random() * 0.16)) : 5 + Math.random() * 9;
-      if (chunk) el.style.borderRadius = [0, 0, 0, 0].map(() => 38 + Math.random() * 24 + "%").join(" ");
-      Object.assign(el.style, { width: z + "px", height: z * (chunk ? 0.8 + Math.random() * 0.3 : 1) + "px" });
-      ballWrap.appendChild(el);
-      const sp = chunk ? 220 + Math.random() * 520 : 300 + Math.random() * 700, ang = (Math.random() - 0.5) * 2.4;
-      // 벽에서 튀어나오는 쪽으로
-      const bx = hit.nx || (Math.random() - 0.5) * 0.6, by = hit.ny || 0;
-      const vx = (bx * Math.cos(ang) - by * Math.sin(ang)) * sp + (hit.ny ? (Math.random() - 0.5) * 500 : 0);
-      const vy = (bx * Math.sin(ang) + by * Math.cos(ang)) * sp * 0.35;
-      parts.push({ el, chunk, x: cx + (Math.random() - 0.5) * D * 0.4, y: st.y + (Math.random() - 0.5) * 10, h: D / 2 + (Math.random() - 0.5) * D * 0.3,
-        vx, vy, vh: chunk ? 260 + Math.random() * 520 : 120 + Math.random() * 300, z, life: 0, rot: Math.random() * 360, vr: (Math.random() - 0.5) * 720 });
-    }
-    let t0 = performance.now();
-    const step = (now) => {
-      const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; let alive = 0;
-      for (const p of parts) {
-        if (p.done) continue;
-        p.life += dt;
-        if (p.chunk) {
-          if (p.h > 0 || p.vh > 0) { p.vh -= 2300 * dt; p.h = Math.max(0, p.h + p.vh * dt); p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
-            if (p.h === 0 && p.vh < 0) { p.vh = Math.abs(p.vh) > 260 ? -p.vh * 0.25 : 0; p.vx *= 0.45; p.vy *= 0.45; p.vr *= 0.4; } }
-          const op = p.life < 1.6 ? 1 : Math.max(0, 1 - (p.life - 1.6) / 0.9);
-          Object.assign(p.el.style, { left: p.x - p.z / 2 + "px", top: p.y - p.h - p.z * 0.8 + "px", opacity: op, transform: `rotate(${p.rot.toFixed(0)}deg)` });
-          if (op <= 0) { p.done = true; p.el.remove(); } else alive++;
-        } else {
-          const f = Math.exp(-4 * dt); p.vx *= f; p.vy *= f; p.vh = p.vh * f - 120 * dt;
-          p.x += p.vx * dt; p.y += p.vy * dt; p.h = Math.max(0, p.h + p.vh * dt);
-          const op = Math.max(0, 0.9 - p.life / 0.75);
-          Object.assign(p.el.style, { left: p.x - p.z / 2 + "px", top: p.y - p.h - p.z / 2 + "px", opacity: op, transform: `scale(${1 + p.life * 1.5})` });
-          if (op <= 0) { p.done = true; p.el.remove(); } else alive++;
-        }
+    ballGone = true; st.drag = false; ballEl.classList.remove("held");
+    const cx = st.x, cy = st.y - D / 2, side = !!hit.nx;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    // 1) 부딪치는 순간 살짝 찌그러졌다가
+    ballEl.style.transformOrigin = side ? (hit.nx > 0 ? "0% 50%" : "100% 50%") : "50% 0%";
+    ballEl.animate([{ transform: "scale(1,1)" }, { transform: side ? "scale(.72,1.12)" : "scale(1.12,.74)" }], { duration: 70, easing: "ease-in", fill: "forwards" })
+      .onfinish = () => { ballEl.style.display = "none"; ballEl.getAnimations().forEach((x) => x.cancel()); burst(); };
+    function burst() {
+      // 2) 벽에 눈이 철퍽 붙었다가 천천히 흘러내리며 사라져요
+      if (!side) {
+      const sp = document.createElement("div"); sp.className = "splat";
+      const sw = D * (side ? 0.62 : 1.15), sh = D * (side ? 1.05 : 0.6);
+      const sx = side ? (hit.nx > 0 ? cx - D / 2 - sw * 0.35 : cx + D / 2 - sw * 0.65) : cx - sw / 2, sy = side ? cy - sh / 2 : st.y - D - sh * 0.35;
+      const pth = blobPath(11, 40, 0.16);
+      sp.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><radialGradient id="spg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef1f7"/><stop offset="1" stop-color="#bcc5db"/></radialGradient></defs>` +
+        `<path d="${pth}" fill="url(#spg)" filter="url(#sbrough)"/></svg>`;
+      Object.assign(sp.style, { left: sx + "px", top: sy + "px", width: sw + "px", height: sh + "px" });
+      ballWrap.appendChild(sp);
+      sp.animate([{ transform: "scale(.4)", opacity: 0.6 }, { transform: "scale(1.08)", opacity: 1, offset: 0.06 }, { transform: "scale(1) translateY(0)", opacity: 1, offset: 0.12 },
+        { transform: "scale(.96,1.04) translateY(" + D * 0.12 + "px)", opacity: 0.9, offset: 0.6 }, { transform: "scale(.9,1.08) translateY(" + D * 0.28 + "px)", opacity: 0 }],
+        { duration: 8000, easing: "ease-in-out", fill: "forwards" }).onfinish = () => sp.remove();
       }
-      if (alive) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-    // 잠시 뒤 새 눈덩이
+      // 3) 눈가루가 퍽 퍼졌다가 흩어져요
+      for (let i = 0; i < 4; i++) {
+        const m = document.createElement("i"); m.className = "mist"; const z = D * rnd(0.7, 1.2);
+        const ox = (side ? hit.nx * rnd(0.1, 0.5) : rnd(-0.4, 0.4)) * D, oy = (side ? rnd(-0.3, 0.3) : rnd(0.1, 0.4)) * D;
+        Object.assign(m.style, { left: cx + ox - z / 2 + "px", top: cy + oy - z / 2 + "px", width: z + "px", height: z + "px" });
+        ballWrap.appendChild(m);
+        m.animate([{ transform: "scale(.3)", opacity: 0.85 }, { transform: `translate(${ox * 0.6}px, ${-D * 0.1}px) scale(1.7)`, opacity: 0 }],
+          { duration: rnd(650, 1000), easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" }).onfinish = () => m.remove();
+      }
+      // 4) 눈덩이 조각: 크고 작은 덩어리가 날아가 떨어지고, 바닥에서 잠시 쌓여 있다가 녹듯이 사라져요
+      const parts = [], n = Math.round(7 + st.d / 14), flakes = 26;
+      for (let i = 0; i < n + flakes; i++) {
+        const chunk = i < n, el = document.createElement("i");
+        el.className = chunk ? "chunk" : "flake";
+        const big = chunk && i < 2, z = chunk ? Math.max(6, D * (big ? rnd(0.2, 0.27) : rnd(0.07, 0.16))) : rnd(2.5, 5);
+        if (chunk) el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${blobPath(7 + Math.floor(Math.random() * 3), 40, 0.22, 0.8)}" fill="url(#sbchunk)"/></svg>`;
+        Object.assign(el.style, { width: z + "px", height: z * (chunk ? rnd(0.62, 0.85) : 1) + "px" });
+        let shd = null;
+        if (chunk) { shd = document.createElement("b"); shd.className = "cshadow"; ballWrap.appendChild(shd); }
+        ballWrap.appendChild(el);
+        const spd = chunk ? rnd(160, big ? 360 : 560) : rnd(80, 380), ang = rnd(-1.25, 1.25);
+        const bx = side ? hit.nx : rnd(-0.5, 0.5), by = side ? 0 : 1;
+        const vx = (bx * Math.cos(ang) - by * Math.sin(ang)) * spd + (side ? 0 : rnd(-320, 320));
+        const vy = (bx * Math.sin(ang) + by * Math.cos(ang)) * spd * 0.22 + rnd(-40, 40);
+        parts.push({ el, shd, chunk, x: cx + rnd(-0.25, 0.25) * D, y: st.y + rnd(-6, 6), h: D / 2 + rnd(-0.3, 0.3) * D, vx, vy,
+          vh: chunk ? rnd(120, big ? 380 : 560) : rnd(60, 260), z, life: 0, rot: rnd(0, 360), vr: rnd(-540, 540), landed: 0, stay: rnd(3.5, 6), sway: rnd(0, 6.28) });
+      }
+      let t0 = performance.now();
+      const step = (now) => {
+        const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; let alive = 0;
+        for (const p of parts) {
+          if (p.done) continue;
+          p.life += dt;
+          if (p.chunk) {
+            if (!p.landed) {
+              p.vh -= 2100 * dt; p.h += p.vh * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+              if (p.h <= 0) {
+                p.h = 0;
+                if (p.vh < -320) { p.vh = -p.vh * 0.22; p.vx *= 0.4; p.vy *= 0.4; p.vr *= 0.35; }   // 통 한 번 튀고
+                else { p.landed = p.life; p.vh = 0; }                                                // 멈춰서 쌓여요
+              }
+            }
+            const melt = p.landed ? Math.max(0, p.life - p.landed - p.stay) / 1.6 : 0;   // 잠시 뒤 녹듯이
+            const sq = p.landed ? 0.82 - melt * 0.3 : 1;
+            const op = Math.max(0, 1 - melt);
+            Object.assign(p.el.style, { left: p.x - p.z / 2 + "px", top: p.y - p.h - p.z * 0.78 * sq + "px", opacity: op,
+              transform: `rotate(${p.landed ? 0 : p.rot.toFixed(0)}deg) scale(${(1 - melt * 0.25).toFixed(3)}, ${sq.toFixed(3)})`, transformOrigin: "50% 100%" });
+            const sz = p.z * (1.1 - Math.min(0.5, p.h / 400));
+            Object.assign(p.shd.style, { left: p.x - sz / 2 + 2 + "px", top: p.y - sz * 0.12 + "px", width: sz + "px", height: sz * 0.26 + "px",
+              opacity: (op * Math.max(0.15, 0.6 - p.h / 500)).toFixed(2) });
+            if (op <= 0) { p.done = true; p.el.remove(); p.shd.remove(); } else alive++;
+          } else {
+            // 가루눈: 바람에 살랑이며 천천히 내려앉아요
+            const f = Math.exp(-3.2 * dt); p.vx *= f; p.vy *= f; p.vh = p.vh * f - 160 * dt;
+            p.x += (p.vx + Math.sin(p.life * 4 + p.sway) * 14) * dt; p.y += p.vy * dt; p.h = Math.max(0, p.h + p.vh * dt);
+            const op = Math.max(0, Math.min(0.95, 2.2 - p.life) * (p.h > 0 ? 1 : 0.6));
+            Object.assign(p.el.style, { left: p.x - p.z / 2 + "px", top: p.y - p.h - p.z / 2 + "px", opacity: op.toFixed(2) });
+            if (op <= 0) { p.done = true; p.el.remove(); } else alive++;
+          }
+        }
+        if (alive) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    // 잠시 뒤 새 눈덩이가 눈밭에서 동그랗게 뭉쳐져요
     setTimeout(() => {
       Object.assign(ballSt, { x: SB.spawn[0], y: SB.spawn[1], d: SB.d0, vx: 0, vy: 0, a: 0 });
-      ballGone = false; saveBall(); drawBall();
+      ballGone = false; saveBall(); ballEl.style.transformOrigin = "50% 100%"; drawBall();
       ballEl.style.display = ballOn() ? "" : "none";
-      ballEl.animate([{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.12)", opacity: 1, offset: 0.7 }, { transform: "scale(1)", opacity: 1 }], { duration: 420, easing: "ease-out" });
+      ballEl.animate([{ transform: "scale(.2,.05)", opacity: 0 }, { transform: "scale(.9,.6)", opacity: 1, offset: 0.45 }, { transform: "scale(1.06,.96)", offset: 0.75 }, { transform: "scale(1)", opacity: 1 }],
+        { duration: 650, easing: "ease-out" });
     }, SB.respawn || 2600);
   }
   // 버전 · 켜고 끄기에 따라 겨울 효과 보이기
