@@ -34,10 +34,36 @@ window.SKIN = {
   versionOnly: true,
   versions: [
     { id: "normal", name: "일반", background: "mjk_normal_day.webp", nightBackground: "mjk_normal_night.webp", thumb: "mjk/ver_normal.jpg" },
-    { id: "winter", name: "겨울", background: "mjk_winter_day.webp", nightBackground: "mjk_winter_night.webp", thumb: "mjk/ver_winter.jpg" },
+    { id: "winter", name: "겨울", background: "mjk_winter_day.webp", nightBackground: "mjk_winter_night.webp", thumb: "mjk/ver_winter.jpg", glints: true, snowball: true },
   ],
   nightLights: [],
   glows: [],
+
+  // 겨울: 햇살 닿는 눈밭 · 고드름 끝이 가끔 반짝 (낮에만) — pts = 눈 위 자리, icicles = 고드름 끝, n = 한꺼번에 반짝이는 수
+  glints: { n: 5, gap: 2600, iceShare: 0.3, icicles: [[446,283],[550,267],[588,242],[708,167],[1280,201],[1323,239],[1363,271],[1494,343],[190,330]],
+    pts: [[154,884],[256,961],[898,926],[299,785],[933,801],[585,952],[650,720],[778,932],[942,848],[680,802],[1566,796],[990,791],[694,842],[359,870],[583,998],[733,931],[645,883],[379,996],[1674,782],[901,737],[371,735],[550,861],[849,970],[832,884],[305,861],[592,856],[402,790],[1769,777],[400,899],[1472,779],[1644,818],[229,719],[1750,939],[438,769],[796,794],[1613,954],[1711,859],[630,951],[737,816],[1559,741],[1440,824],[213,768],[210,822],[498,992],[723,886],[484,768],[1014,753],[756,988],[244,894],[348,943],[1542,963],[490,873],[1612,869],[587,775],[631,788],[1802,679],[752,132],[1682,670],[1635,189],[409,138],[1671,497],[621,56],[148,694],[1614,337],[1686,229],[238,685],[364,184],[1641,470],[865,146],[293,227],[700,49],[555,92],[648,135],[1431,47],[319,550],[1293,40],[186,278],[1620,522],[1343,189],[1144,124],[701,124],[1764,694],[943,133],[579,609],[426,503],[658,635],[1529,512],[279,541],[1451,596],[1699,511],[1086,605],[1025,604],[787,603],[1569,523],[836,602],[353,559],[1462,550],[1545,567],[622,615],[502,485],[462,546]] },
+  // 겨울: 눈 굴리기 — 끌면 굴러가며 커지고, 놓으면 굴러가요. 동굴 벽에 세게 부딪치면 깨지고 잠시 뒤 새 눈덩이가 생겨요
+  //  spawn = 새 눈덩이 자리, d0 · dMax = 처음 · 가장 큰 크기, grow = 굴린 만큼 커지는 정도, breakSpeed = 깨지는 빠르기
+  //  yMin · yMax = 굴러다니는 바닥 앞뒤 범위, backWall = 뒤쪽에서 동굴 밖(벽 아님) 가로 범위, block = 캐릭터 · 방석 자리 [가운데 x, y, 가로 반, 세로 반]
+  snowball: {
+    front: { src: "mjk/charfront_winter.png", x: 958, y: 507, w: 461, h: 423 },
+    spawn: [560, 905], d0: 60, dMax: 170, grow: 0.03, friction: 1.5, breakSpeed: 650, maxSpeed: 2600, respawn: 2600,
+    yMin: 745, yMax: 985, xMin: 30, xMax: 1890, backWall: [300, 1640],
+    block: [1185, 885, 268, 54], behindY: 900, behindX: [930, 1450],
+    track: [[-230, 38], [-190, 30], [-150, 20], [-110, 12], [-70, 6], [-35, 2], [0, 0]],   // 처음 놓인 눈덩이 뒤의 짧은 자국 (눈덩이 자리 기준)
+  },
+  // 낮 햇살 (7번): 동굴 입구 왼쪽 위에서 비스듬히 들어오는 빛줄기 + 빛 안에서만 보이는 먼지
+  //  pts = 빛줄기 네 꼭짓점, o = 진하기 / fade = 위에서부터 [안 보임, 가장 밝음, 조금 옅어짐, 바닥] 높이 / pool = 바닥에 닿는 빛
+  sunbeam: {
+    color: "#fff1d0", blur: 30, fade: [150, 380, 780, 1080],
+    beams: [
+      { pts: [[430, 200], [535, 180], [830, 1080], [600, 1080]], o: 0.55 },
+      { pts: [[575, 168], [630, 160], [960, 1080], [850, 1080]], o: 0.44 },
+      { pts: [[680, 150], [770, 145], [1130, 1080], [985, 1080]], o: 0.34 },
+    ],
+    pool: [790, 985, 300, 62, 0.3],
+    dust: { n: 110, y0: 250, y1: 1040, wander: 34, bokeh: 0.07 },
+  },
 
   // 시간대별 하늘 (위 · 아래 · (안 씀) · 밤 정도) / 그림 전체에 덮는 색 · 진하기
   //  밤 하늘 색은 원래 그림의 하늘 색 그대로예요
@@ -73,19 +99,19 @@ window.SKIN = {
   memoDesigns: [],
 
   // 아이콘 줄 (가운데 x, 가운데 y, 크기, 간격, 뒤에 반투명 받침)
-  //  아이콘 그림은 새로 받으면 icons 폴더에 넣고 아래 iconSets를 바꿔요 (지금은 기본 모양)
-  dock: { cx: 960, cy: 1032, size: 70, gap: 8, bar: true, barPad: 0.18, icon: 58, more: "bag.svg" },
+    dock: { cx: 960, cy: 1032, size: 70, gap: 8, bar: true, barPad: 0.18, icon: 80, more: "bag.png" },
 
+  // 아이콘 그림: 보내 준 먼작귀 얼굴 11개 (순서대로 내 폴더 · 인터넷 · 카카오톡 · 메모장 · 계산기 · 사진 · 다운로드 · 설정 · 휴지통 · 바탕화면 · 꾸미기)
   iconSets: [
-    { id: "basic", name: "기본", dir: "basic/", tints: ["236,242,252"], shadow: "30,45,80", bar: "235,242,255",
-      files: ["folder.svg", "globe.svg", "chat.svg", "note.svg", "calc.svg", "photo.svg", "download.svg", "gear.svg", "trash.svg", "desk.svg", "bag.svg"] },
+    { id: "mjk", name: "먼작귀", dir: "mjk/", tints: ["236,242,252"], shadow: "30,45,80", bar: "235,242,255",
+      files: ["folder.png", "globe.png", "chat.png", "note.png", "calc.png", "photo.png", "download.png", "gear.png", "trash.png", "desk.png", "bag.png"] },
   ],
   // 바탕화면 아이콘 자리 (왼쪽 위부터 3칸씩)
   deskGrid: { x: 34, y: 40, cw: 100, ch: 108, cols: 3, rows: 9 },
-  appsVersion: 1,
+  appsVersion: 2,
   apps: [
-    { name: "내 폴더", icon: "folder.svg", target: "%USERPROFILE%" },
-    { name: "인터넷", icon: "globe.svg", target: [
+    { name: "내 폴더", icon: "folder.png", target: "%USERPROFILE%" },
+    { name: "인터넷", icon: "globe.png", target: [
         "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe",
         "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe",
         "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe",
@@ -93,19 +119,19 @@ window.SKIN = {
         "%ProgramFiles%\\Naver\\Naver Whale\\Application\\whale.exe",
         "find:chrome|whale|웨일|edge|firefox",
         "https://www.google.com" ] },
-    { name: "카카오톡", icon: "chat.svg", target: [
+    { name: "카카오톡", icon: "chat.png", target: [
         "%ProgramFiles(x86)%\\Kakao\\KakaoTalk\\KakaoTalk.exe",
         "%ProgramFiles%\\Kakao\\KakaoTalk\\KakaoTalk.exe",
         "%LOCALAPPDATA%\\Kakao\\KakaoTalk\\KakaoTalk.exe",
         "find:카카오톡|kakaotalk" ] },
-    { name: "메모장", icon: "note.svg", target: "notepad.exe" },
-    { name: "계산기", icon: "calc.svg", target: "calc.exe" },
-    { name: "사진", icon: "photo.svg", target: "%USERPROFILE%\\Pictures" },
-    { name: "다운로드", icon: "download.svg", target: ["shell:Downloads", "%USERPROFILE%\\Downloads"] },
-    { name: "설정", icon: "gear.svg", target: "ms-settings:" },
-    { name: "휴지통", icon: "trash.svg", target: "shell:RecycleBinFolder" },
+    { name: "메모장", icon: "note.png", target: "notepad.exe" },
+    { name: "계산기", icon: "calc.png", target: "calc.exe" },
+    { name: "사진", icon: "photo.png", target: "%USERPROFILE%\\Pictures" },
+    { name: "다운로드", icon: "download.png", target: ["shell:Downloads", "%USERPROFILE%\\Downloads"] },
+    { name: "설정", icon: "gear.png", target: "ms-settings:" },
+    { name: "휴지통", icon: "trash.png", target: "shell:RecycleBinFolder" },
     // 바탕화면 보관함: 누르면 바탕화면의 모든 파일·폴더가 보이고, 파일·폴더를 끌어 놓으면 바탕화면에 생겨요
-    { name: "바탕화면", icon: "desk.svg", special: "desktop" },
+    { name: "바탕화면", icon: "desk.png", special: "desktop" },
   ],
 
   // 꾸미기 소품 없음

@@ -111,6 +111,23 @@ body.edit #memo { pointer-events: none; }
   opacity: 0; }
 #moonglow { position: absolute; z-index: 3095; pointer-events: none; mix-blend-mode: screen; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 238, 170, .42) 0%, rgba(255, 232, 160, .26) 30%, rgba(255, 226, 150, .08) 56%, rgba(255, 226, 150, 0) 70%); }
+/* 낮 햇살 · 빛 먼지 */
+#sunbeam { z-index: 3050; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: screen; }
+#sunbeam .sdust { position: absolute; inset: 0; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
+#sunbeam .sdust i { position: absolute; border-radius: 50%; margin: -2px 0 0 -2px; background: radial-gradient(circle, #fffdf4 0 35%, rgba(255, 246, 220, .55) 55%, rgba(255, 246, 220, 0) 72%); }
+#sunbeam .sdust i.bk { filter: blur(1.6px); background: radial-gradient(circle, rgba(255, 250, 235, .7) 0 30%, rgba(255, 246, 220, 0) 70%); }
+/* 겨울: 눈 반짝임 · 눈덩이 (눈덩이는 시간대 색이 덮이도록 #tint 아래) */
+#glintlayer { z-index: 3045; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: screen; }
+#glintlayer .glint { position: absolute; opacity: 0; background: url("skin/mjk/glint.svg") center / 100% 100% no-repeat; }
+#snowlayer { z-index: 2990; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#charfront { position: absolute; z-index: 2; pointer-events: none; }
+#ballwrap { position: absolute; inset: 0; z-index: 3; filter: url(#sbnight); }
+#snowball { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
+#snowball.held { cursor: grabbing; }
+#snowball svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#ballwrap .chunk { position: absolute; background: radial-gradient(circle at 34% 28%, #fff 0 35%, #e3e7f0 62%, #b3bcd4 100%); box-shadow: 1px 2px 3px rgba(80, 90, 130, .35); }
+#balltrail { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; filter: url(#sbnight); }
+#ballwrap .powder { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%); }
 #glows { z-index: 3100; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; mix-blend-mode: screen; }
 #glows i { position: absolute; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 210, 160, .7) 0%, rgba(255, 196, 150, .3) 35%, rgba(255, 190, 150, 0) 70%); }

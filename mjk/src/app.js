@@ -29,6 +29,302 @@
   const arrange = () => edit && !S.versionOnly;   // 꾸미기에서 물건 옮기기가 되는지
   if (!Array.isArray(store.custom)) store.custom = [];      // 직접 올린 사진 (꾸미기 소품)
 
+  // ── 겨울: 햇살 닿는 눈밭 · 고드름 끝이 가끔 반짝 ──
+  function buildGlints() {
+    const G = S.glints;
+    const lay = document.createElement("div"); lay.id = "glintlayer"; $("stage").appendChild(lay);
+    for (let i = 0; i < (G.n || 5); i++) {
+      const g = document.createElement("i"); g.className = "glint"; lay.appendChild(g);
+      const go = () => {
+        const ice = Math.random() < (G.iceShare ?? 0.3), list = ice ? G.icicles : G.pts;
+        const [x, y] = list[Math.floor(Math.random() * list.length)], z = (ice ? 18 : 11) + Math.random() * (ice ? 10 : 9);
+        Object.assign(g.style, { left: x - z / 2 + "px", top: y - z / 2 + "px", width: z + "px", height: z + "px" });
+        const an = g.animate([{ opacity: 0, transform: "scale(.2) rotate(0deg)" }, { opacity: 1, transform: "scale(1) rotate(20deg)", offset: 0.45 }, { opacity: 0, transform: "scale(.3) rotate(40deg)" }],
+          { duration: 650 + Math.random() * 500, easing: "ease-in-out", delay: 200 + Math.random() * (G.gap || 2600), fill: "both" });
+        an.onfinish = go;
+      };
+      go();
+    }
+  }
+
+  // ── 겨울: 굴리면 커지는 눈덩이 · 벽에 세게 부딪치면 깨져요 ──
+  let ballSt = null, ballEl = null, ballWrap = null, ballRaf = 0, ballGone = false, trailCv = null, trailCx = null, trailT = 0;
+  function trailSeg(x0, y0, x1, y1, d) {
+    if (!trailCx) return;
+    const k = ballK((y0 + y1) / 2), w = d * k * 0.42, c = trailCx;
+    c.save(); c.lineCap = "butt"; c.filter = "blur(1.5px)";
+    c.strokeStyle = "rgba(128, 140, 178, .085)"; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0 - 2); c.lineTo(x1, y1 - 2); c.stroke();
+    c.strokeStyle = "rgba(90, 100, 140, .05)"; c.lineWidth = Math.max(1.5, w * 0.12);
+    for (const s of [-0.42, 0.42]) { c.beginPath(); c.moveTo(x0, y0 - 2 + s * w * 0.35); c.lineTo(x1, y1 - 2 + s * w * 0.35); c.stroke(); }
+    c.restore();
+    if (!trailT) trailT = setInterval(() => {      // 2초마다 조금씩 옅어지기 (몇 분 뒤 사라져요)
+      const g = trailCx; g.save(); g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,.035)"; g.fillRect(0, 0, S.stage.w, S.stage.h); g.restore();
+    }, 2000);
+  }
+  const ballOn = () => !!(S.snowball && ver() && ver().snowball && !store.ballOff);
+  function buildSnowball() {
+    const SB = S.snowball;
+    const lay = document.createElement("div"); lay.id = "snowlayer"; $("stage").appendChild(lay);
+    const fdef = document.createElement("div"); fdef.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+    fdef.innerHTML = '<svg width="0" height="0"><filter id="sbnight" color-interpolation-filters="sRGB"><feColorMatrix id="sbnightm" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>';
+    lay.appendChild(fdef);
+    if (SB.front) { const f = new Image(); f.id = "charfront"; f.src = BASE + SB.front.src; f.alt = ""; f.draggable = false; box(f, SB.front); lay.appendChild(f); }
+    // 굴러간 자리: 눈 위에 옅은 자국이 남았다가 천천히 사라져요
+    trailCv = document.createElement("canvas"); trailCv.id = "balltrail"; trailCv.width = S.stage.w; trailCv.height = S.stage.h; lay.appendChild(trailCv);
+    trailCx = trailCv.getContext("2d");
+    ballWrap = document.createElement("div"); ballWrap.id = "ballwrap"; lay.appendChild(ballWrap);
+    ballEl = document.createElement("div"); ballEl.id = "snowball";
+    // 그림 속 눈 더미처럼: 테두리 없이 부드러운 명암 · 붓 자국 질감 · 바닥에 살짝 묻힌 눈 · 닿는 곳의 짧은 진한 선
+    ballEl.innerHTML = '<svg viewBox="-50 -50 100 100"><defs>' +
+      '<radialGradient id="sbg" cx="34%" cy="27%" r="82%"><stop offset="0" stop-color="#ffffff"/><stop offset=".36" stop-color="#f8f9fc"/><stop offset=".62" stop-color="#e4e8f1"/><stop offset=".84" stop-color="#c6cde0"/><stop offset="1" stop-color="#a9b2cd"/></radialGradient>' +
+      '<linearGradient id="sbrim" x1="0" y1="0" x2="1" y2="1"><stop offset=".45" stop-color="#8f9abd" stop-opacity="0"/><stop offset="1" stop-color="#7f8ab0" stop-opacity=".75"/></linearGradient>' +
+      '<filter id="sbrough" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.6" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+      '<filter id="sbtex" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".2" numOctaves="3" seed="9"/><feColorMatrix type="matrix" values="0 0 0 0 .55  0 0 0 0 .6  0 0 0 0 .76  0 0 0 1.6 -.82"/></filter>' +
+      '<filter id="sbsoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
+      '<clipPath id="sbc"><circle r="45"/></clipPath></defs>' +
+      '<ellipse cx="14" cy="45" rx="52" ry="9" fill="#6f7aa4" opacity=".34" filter="url(#sbsoft)"/>' +
+      '<g filter="url(#sbrough)"><circle r="46" fill="url(#sbg)"/>' +
+      '<g clip-path="url(#sbc)"><g class="tx"><rect x="-60" y="-60" width="120" height="120" filter="url(#sbtex)" opacity=".55"/>' +
+      '<g fill="none" stroke="#c9d1e4" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M-24,-14 q8,-5 16,-1"/><path d="M6,12 q7,-4 14,0"/><path d="M-16,26 q6,-3 12,0"/><path d="M12,-30 q5,-3 10,0"/><path d="M-38,6 q4,-4 9,-2"/></g></g></g>' +
+      '<circle r="45" fill="none" stroke="url(#sbrim)" stroke-width="3"/></g>' +
+      '<g stroke="#2c2f3b" stroke-linecap="round" fill="none" opacity=".72"><path d="M-27,40 q7,6 17,6.4" stroke-width="2.4"/><path d="M5,46 q10,-.4 18,-5" stroke-width="2"/></g></svg>';
+    ballWrap.appendChild(ballEl);
+    const b = store.ball && isFinite(store.ball.x) ? store.ball : null;
+    ballSt = { x: b ? b.x : SB.spawn[0], y: b ? b.y : SB.spawn[1], d: b ? b.d : SB.d0, vx: 0, vy: 0, a: 0, drag: false };
+    if (SB.track) {   // 처음엔 누가 막 굴려 놓은 것처럼 짧은 자국
+      const T = SB.track.map(([dx, dy]) => [ballSt.x + dx, ballSt.y + dy]);
+      for (let i = 1; i < T.length; i++) {
+        const n = Math.ceil(Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]) / 6);
+        for (let j = 0; j < n; j++) {
+          const f0 = j / n, f1 = (j + 1) / n, x0 = T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f0, y0 = T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f0;
+          trailSeg(x0, y0, T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f1, T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f1, ballSt.d * (0.75 + 0.25 * i / T.length));
+        }
+      }
+    }
+    // 끌어서 굴리기 · 놓으면 그 빠르기로 굴러가요
+    let last = null, off = null;
+    ballEl.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || ballGone) return;
+      e.preventDefault(); e.stopPropagation(); ballEl.setPointerCapture(e.pointerId);
+      const p = toStage(e.clientX, e.clientY); off = { x: ballSt.x - p.x, y: ballSt.y - p.y };
+      ballSt.drag = true; ballSt.vx = ballSt.vy = 0; last = { x: ballSt.x, y: ballSt.y, t: performance.now() };
+      ballEl.classList.add("held"); runBall();
+    });
+    ballEl.addEventListener("pointermove", (e) => {
+      if (!ballSt.drag) return;
+      const p = toStage(e.clientX, e.clientY), now = performance.now();
+      const nx = p.x + off.x, ny = p.y + off.y, dt = Math.max(0.008, (now - last.t) / 1000);
+      // 손 빠르기 (조금 부드럽게)
+      ballSt.vx = ballSt.vx * 0.5 + ((nx - ballSt.x) / dt) * 0.5; ballSt.vy = ballSt.vy * 0.5 + ((ny - ballSt.y) / dt) * 0.5;
+      moveBall(nx - ballSt.x, ny - ballSt.y, true);
+      last = { x: ballSt.x, y: ballSt.y, t: now };
+    });
+    const up = () => {
+      if (!ballSt.drag) return;
+      ballSt.drag = false; ballEl.classList.remove("held");
+      if (performance.now() - last.t > 90) { ballSt.vx = ballSt.vy = 0; }    // 멈췄다가 놓으면 그 자리에
+      const sp = Math.hypot(ballSt.vx, ballSt.vy), cap = SB.maxSpeed || 2600;
+      if (sp > cap) { ballSt.vx *= cap / sp; ballSt.vy *= cap / sp; }
+      saveBall(); runBall();
+    };
+    ballEl.addEventListener("pointerup", up); ballEl.addEventListener("pointercancel", up);
+    winterFx();
+  }
+  function ballK(y) { const S2 = S.snowball; return 0.62 + 0.38 * Math.min(1, Math.max(0, (y - S2.yMin) / (S2.yMax - S2.yMin))); }
+  function drawBall() {
+    const st = ballSt, SB = S.snowball, D = st.d * ballK(st.y);
+    Object.assign(ballEl.style, { left: st.x - D / 2 + "px", top: st.y - D + "px", width: D + "px", height: D + "px" });
+    ballEl.querySelector(".tx").setAttribute("transform", `rotate(${st.a.toFixed(1)})`);
+    const behind = st.y < SB.behindY && st.x > SB.behindX[0] && st.x < SB.behindX[1];
+    ballWrap.style.zIndex = behind ? 1 : 3;
+  }
+  const saveBall = () => { store.ball = { x: Math.round(ballSt.x), y: Math.round(ballSt.y), d: +ballSt.d.toFixed(1) }; save(); };
+  // 한 걸음 움직이기: 벽 · 캐릭터에 막히고, 굴러간 만큼 커지고, 세게 부딪치면 깨져요
+  function moveBall(dx, dy, held) {
+    const st = ballSt, SB = S.snowball;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12));
+    for (let s = 0; s < steps; s++) {
+      const k = ballK(st.y), R = (st.d * k) / 2;
+      let x = st.x + dx / steps, y = st.y + dy / steps;
+      const x0 = Math.max(SB.xMin, vis.x0 + 6) + R, x1 = Math.min(SB.xMax, vis.x1 - 6) - R;
+      let hit = null;
+      if (x < x0) { hit = { nx: 1, ny: 0, v: -st.vx }; x = x0; }
+      else if (x > x1) { hit = { nx: -1, ny: 0, v: st.vx }; x = x1; }
+      if (y < SB.yMin) {
+        y = SB.yMin;
+        if (x < SB.backWall[0] || x > SB.backWall[1]) hit = hit || { nx: 0, ny: 1, v: -st.vy };   // 안쪽 동굴 벽
+        else st.vy = Math.abs(st.vy) * 0.25;                                                        // 동굴 밖 쪽은 살짝 멈춤
+      } else if (y > SB.yMax) { y = SB.yMax; st.vy = -Math.abs(st.vy) * 0.3; }
+      // 캐릭터 · 방석: 부딪치면 살짝 튕겨 나와요 (안 깨져요)
+      const [cx, cy, rx, ry] = SB.block, ex = rx + R * 0.9, ey = ry + R * 0.25;
+      const q = ((x - cx) / ex) ** 2 + ((y - cy) / ey) ** 2;
+      if (q < 1) {
+        const ang = Math.atan2((y - cy) / ey, (x - cx) / ex);
+        x = cx + Math.cos(ang) * ex * 1.001; y = cy + Math.sin(ang) * ey * 1.001;
+        const nx = Math.cos(ang) / ex, ny = Math.sin(ang) / ey, nl = Math.hypot(nx, ny), ux = nx / nl, uy = ny / nl;
+        const vn = st.vx * ux + st.vy * uy;
+        if (vn < 0) { st.vx -= 1.4 * vn * ux; st.vy -= 1.4 * vn * uy; }
+      }
+      const moved = Math.hypot(x - st.x, y - st.y);
+      if (moved > 0.3) trailSeg(st.x, st.y, x, y, st.d);
+      st.a += ((x - st.x) / (Math.PI * st.d * k)) * 360 + ((y - st.y) / (Math.PI * st.d * k)) * 120;
+      st.d = Math.min(SB.dMax, st.d + (moved / k) * SB.grow);
+      st.x = x; st.y = y;
+      if (hit) {
+        if (hit.v > SB.breakSpeed) { breakBall(hit); return; }
+        if (hit.nx) st.vx = hit.nx * Math.abs(st.vx) * 0.3; else st.vy = hit.ny * Math.abs(st.vy) * 0.3;
+      }
+    }
+    drawBall();
+  }
+  function runBall() {
+    if (ballRaf) return;
+    let t0 = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
+      const st = ballSt;
+      if (!ballGone && !st.drag) {
+        const f = Math.exp(-(S.snowball.friction || 1.5) * dt);
+        st.vx *= f; st.vy *= f;
+        if (Math.hypot(st.vx, st.vy) < 8) { st.vx = st.vy = 0; }
+        else moveBall(st.vx * dt, st.vy * dt, false);
+      }
+      if (ballGone || st.drag || st.vx || st.vy) ballRaf = requestAnimationFrame(step);
+      else { ballRaf = 0; saveBall(); }
+    };
+    ballRaf = requestAnimationFrame(step);
+  }
+  function breakBall(hit) {
+    const st = ballSt, SB = S.snowball, k = ballK(st.y), D = st.d * k;
+    ballGone = true; st.drag = false; ballEl.classList.remove("held"); ballEl.style.display = "none";
+    const cx = st.x, cy = st.y - D / 2, n = Math.round(8 + st.d / 12);
+    const parts = [];
+    for (let i = 0; i < n + 22; i++) {
+      const chunk = i < n, el = document.createElement("i");
+      el.className = chunk ? "chunk" : "powder";
+      const z = chunk ? Math.max(9, D * (0.16 + Math.random() * 0.16)) : 5 + Math.random() * 9;
+      if (chunk) el.style.borderRadius = [0, 0, 0, 0].map(() => 38 + Math.random() * 24 + "%").join(" ");
+      Object.assign(el.style, { width: z + "px", height: z * (chunk ? 0.8 + Math.random() * 0.3 : 1) + "px" });
+      ballWrap.appendChild(el);
+      const sp = chunk ? 220 + Math.random() * 520 : 300 + Math.random() * 700, ang = (Math.random() - 0.5) * 2.4;
+      // 벽에서 튀어나오는 쪽으로
+      const bx = hit.nx || (Math.random() - 0.5) * 0.6, by = hit.ny || 0;
+      const vx = (bx * Math.cos(ang) - by * Math.sin(ang)) * sp + (hit.ny ? (Math.random() - 0.5) * 500 : 0);
+      const vy = (bx * Math.sin(ang) + by * Math.cos(ang)) * sp * 0.35;
+      parts.push({ el, chunk, x: cx + (Math.random() - 0.5) * D * 0.4, y: st.y + (Math.random() - 0.5) * 10, h: D / 2 + (Math.random() - 0.5) * D * 0.3,
+        vx, vy, vh: chunk ? 260 + Math.random() * 520 : 120 + Math.random() * 300, z, life: 0, rot: Math.random() * 360, vr: (Math.random() - 0.5) * 720 });
+    }
+    let t0 = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; let alive = 0;
+      for (const p of parts) {
+        if (p.done) continue;
+        p.life += dt;
+        if (p.chunk) {
+          if (p.h > 0 || p.vh > 0) { p.vh -= 2300 * dt; p.h = Math.max(0, p.h + p.vh * dt); p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+            if (p.h === 0 && p.vh < 0) { p.vh = Math.abs(p.vh) > 260 ? -p.vh * 0.25 : 0; p.vx *= 0.45; p.vy *= 0.45; p.vr *= 0.4; } }
+          const op = p.life < 1.6 ? 1 : Math.max(0, 1 - (p.life - 1.6) / 0.9);
+          Object.assign(p.el.style, { left: p.x - p.z / 2 + "px", top: p.y - p.h - p.z * 0.8 + "px", opacity: op, transform: `rotate(${p.rot.toFixed(0)}deg)` });
+          if (op <= 0) { p.done = true; p.el.remove(); } else alive++;
+        } else {
+          const f = Math.exp(-4 * dt); p.vx *= f; p.vy *= f; p.vh = p.vh * f - 120 * dt;
+          p.x += p.vx * dt; p.y += p.vy * dt; p.h = Math.max(0, p.h + p.vh * dt);
+          const op = Math.max(0, 0.9 - p.life / 0.75);
+          Object.assign(p.el.style, { left: p.x - p.z / 2 + "px", top: p.y - p.h - p.z / 2 + "px", opacity: op, transform: `scale(${1 + p.life * 1.5})` });
+          if (op <= 0) { p.done = true; p.el.remove(); } else alive++;
+        }
+      }
+      if (alive) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    // 잠시 뒤 새 눈덩이
+    setTimeout(() => {
+      Object.assign(ballSt, { x: SB.spawn[0], y: SB.spawn[1], d: SB.d0, vx: 0, vy: 0, a: 0 });
+      ballGone = false; saveBall(); drawBall();
+      ballEl.style.display = ballOn() ? "" : "none";
+      ballEl.animate([{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.12)", opacity: 1, offset: 0.7 }, { transform: "scale(1)", opacity: 1 }], { duration: 420, easing: "ease-out" });
+    }, SB.respawn || 2600);
+  }
+  // 버전 · 켜고 끄기에 따라 겨울 효과 보이기
+  function winterFx() {
+    const v = ver();
+    if ($("glintlayer")) $("glintlayer").style.display = v && v.glints ? "" : "none";
+    if ($("snowlayer")) {
+      const on = ballOn();
+      $("snowlayer").style.display = on ? "" : "none";
+      if (on && ballSt) { if (!ballGone) ballEl.style.display = ""; drawBall(); }
+    }
+  }
+  function ballOpts(t) {
+    if (!S.snowball) return;
+    const g = document.createElement("div"); g.className = "optgroup";
+    const h = document.createElement("b"); h.textContent = "눈 굴리기 (겨울)"; g.appendChild(h);
+    for (const [id, label] of [["on", "보이기"], ["off", "숨기기"]]) {
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "opt" + ((id === "off") === !!store.ballOff ? " on" : ""); bt.textContent = label;
+      bt.addEventListener("click", () => {
+        store.ballOff = id === "off"; save(); winterFx();
+        g.querySelectorAll(".opt").forEach((o, i) => o.classList.toggle("on", (i === 1) === store.ballOff));
+        toast(store.ballOff ? "눈덩이를 숨겼어요" : (ver() && ver().snowball ? "눈덩이를 다시 놓았어요" : "겨울 배경에서 보여요"));
+      });
+      g.appendChild(bt);
+    }
+    t.appendChild(g);
+  }
+  // ── 낮 햇살: 동굴 입구로 비스듬히 들어오는 부드러운 빛줄기 + 그 빛 안에서만 보이는 먼지 ──
+  function buildSunbeam() {
+    const B = S.sunbeam, W = S.stage.w, H = S.stage.h;
+    const wrap = document.createElement("div"); wrap.id = "sunbeam"; $("stage").appendChild(wrap);
+    const poly = (b) => b.pts.map((p) => p.join(",")).join(" ");
+    const fade = `<linearGradient id="sbf" gradientUnits="userSpaceOnUse" x1="0" y1="${B.fade[0]}" x2="0" y2="${B.fade[3]}">` +
+      `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${((B.fade[1] - B.fade[0]) / (B.fade[3] - B.fade[0])).toFixed(3)}" stop-color="#fff"/>` +
+      `<stop offset="${((B.fade[2] - B.fade[0]) / (B.fade[3] - B.fade[0])).toFixed(3)}" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>`;
+    const blur = `<filter id="sbb" x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="${B.blur || 26}"/></filter>`;
+    // 빛줄기: 하나씩 따로 아주 천천히 밝아졌다 흐려졌다
+    const svg = (inner, extra = "") => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${extra}><defs>${fade}${blur}<mask id="sbm"><rect width="${W}" height="${H}" fill="url(#sbf)"/></mask></defs>${inner}</svg>`;
+    const beams = B.beams.map((b, i) => `<g class="sbeam" data-i="${i}" opacity="${b.o}"><polygon points="${poly(b)}" fill="${B.color || "#fff1d0"}" filter="url(#sbb)"/></g>`).join("");
+    const pool = B.pool ? `<ellipse class="spool" cx="${B.pool[0]}" cy="${B.pool[1]}" rx="${B.pool[2]}" ry="${B.pool[3]}" fill="${B.color || "#fff1d0"}" opacity="${B.pool[4]}" filter="url(#sbb)"/>` : "";
+    wrap.innerHTML = svg(`<g mask="url(#sbm)">${beams}</g>${pool}`, 'style="position:absolute;left:0;top:0"');
+    let sd = 23; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    wrap.querySelectorAll(".sbeam, .spool").forEach((g, i) => {
+      const o = +g.getAttribute("opacity");
+      g.animate([{ opacity: o }, { opacity: o * (0.62 + r() * 0.15) }, { opacity: o * 0.95 }, { opacity: o * 0.7 }, { opacity: o }],
+        { duration: (14 + r() * 10) * 1000, iterations: Infinity, easing: "ease-in-out", delay: -r() * 20000 });
+    });
+    // 먼지: 빛이 닿는 곳에서만 보이게 (빛줄기 모양으로 가림)
+    const maskSvg = svg(`<g mask="url(#sbm)">${B.beams.map((b) => `<polygon points="${poly(b)}" fill="#fff" filter="url(#sbb)"/>`).join("")}</g>`);
+    const dust = document.createElement("div"); dust.className = "sdust";
+    const url = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(maskSvg)}")`;
+    dust.style.maskImage = dust.style.webkitMaskImage = url;
+    wrap.appendChild(dust);
+    const inside = (x, y) => B.beams.some((b) => {     // 점이 빛줄기(사각형) 안에 있는지
+      let c = false; const P = b.pts;
+      for (let a = 0, z = P.length - 1; a < P.length; z = a++) {
+        if ((P[a][1] > y) !== (P[z][1] > y) && x < ((P[z][0] - P[a][0]) * (y - P[a][1])) / (P[z][1] - P[a][1]) + P[a][0]) c = !c;
+      }
+      return c;
+    });
+    const D = B.dust || {};
+    for (let k = 0, tries = 0; k < (D.n || 80) && tries < 5000; tries++) {
+      const x = 300 + r() * 1000, y = (D.y0 || 260) + r() * ((D.y1 || 1000) - (D.y0 || 260));
+      if (!inside(x, y)) continue;
+      k++;
+      const big = r() < (D.bokeh || 0.07), z = big ? 7 + r() * 6 : r() < 0.3 ? 3.6 + r() * 1.6 : 2.2 + r() * 1.4;
+      const p = document.createElement("i");
+      if (big) p.className = "bk";
+      Object.assign(p.style, { left: x.toFixed(1) + "px", top: y.toFixed(1) + "px", width: z.toFixed(1) + "px", height: z.toFixed(1) + "px" });
+      dust.appendChild(p);
+      // 공기 따라 천천히 이리저리 (끝에서 되돌아가서 끊김 없이)
+      const R = D.wander || 34, pts = [[0, 0]];
+      for (let q = 0; q < 4; q++) pts.push([(r() - 0.5) * 2 * R, (r() - 0.5) * 2 * R + q * 6]);
+      p.animate(pts.map(([dx, dy]) => ({ transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` })),
+        { duration: (22 + r() * 22) * 1000, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -r() * 40000 });
+      // 반짝임: 대부분은 은은하게, 몇 개만 가끔 반짝
+      const glint = r() < 0.16, base = big ? 0.3 : 0.6 + r() * 0.35;
+      p.animate(glint ? [{ opacity: base * 0.5 }, { opacity: base * 0.5, offset: 0.46 }, { opacity: 1, offset: 0.5 }, { opacity: base * 0.5, offset: 0.56 }, { opacity: base * 0.5 }]
+                      : [{ opacity: base }, { opacity: base * 0.35 }, { opacity: base * 0.9 }, { opacity: base * 0.5 }, { opacity: base }],
+        { duration: (glint ? 5 + r() * 5 : 6 + r() * 6) * 1000, iterations: Infinity, easing: "ease-in-out", delay: -r() * 10000 });
+    }
+  }
   // ── 화면 크기에 맞추기 (꽉 채우고, 넘치는 부분은 위쪽부터 잘라 책상·아이콘이 항상 보이게) ──
   let scale = 1, offX = 0, offY = 0;
   function fit() {
@@ -79,6 +375,9 @@
       const acc = document.createElement("div"); acc.id = "accum"; $("bg").after(acc);
       renderAccum();
     }
+    if (S.sunbeam) buildSunbeam();
+    if (S.glints) buildGlints();
+    if (S.snowball) buildSnowball();
     // 배경 위 고정 그림
     let after = $("bg");
     for (const b of S.backdrop || []) {
@@ -987,7 +1286,7 @@
     $("bg").src = BASE + (v.background || S.background);
     if ($("bgnight") && (v.nightBackground || S.nightBackground)) $("bgnight").src = BASE + (v.nightBackground || S.nightBackground);
     if ($("snowfront")) $("snowfront").style.display = v.snow ? "" : "none";
-    renderAccum(); renderGlows(); lastSky = ""; tick();
+    renderAccum(); renderGlows(); winterFx(); lastSky = ""; tick();
     document.querySelectorAll(".vcard").forEach((c) => c.classList.toggle("on", c.dataset.v === v.id));
   }
   function renderThumbs() {
@@ -1021,6 +1320,7 @@
       t.appendChild(mg);
       }
       seaOpts(t);
+      ballOpts(t);
       if (S.about) {
         const ig = document.createElement("div"); ig.className = "optgroup";
         const ib = document.createElement("b"); ib.textContent = "정보"; ig.appendChild(ib);
@@ -1244,6 +1544,9 @@
     const [sc, sa] = sample(SUNL, h);
     $("sunlight").style.background = `linear-gradient(180deg, ${rgba(sc, sa)} 0%, ${rgba(sc, sa * 0.35)} 55%, ${rgba(sc, 0)} 100%)`;
     $("glows").style.opacity = Math.min(1, Math.max(0, (night - 0.2) / 0.55)).toFixed(2);
+    if ($("sunbeam")) $("sunbeam").style.opacity = Math.max(0, 1 - night / 0.45).toFixed(3);   // 햇살은 낮에만
+    if ($("glintlayer")) $("glintlayer").style.opacity = Math.max(0, 1 - night / 0.4).toFixed(3);   // 눈 반짝임도 낮에만
+    if ($("sbnightm")) { const n = Math.min(1, Math.max(0, night)); $("sbnightm").setAttribute("values", `${(1 - 0.255 * n).toFixed(3)} 0 0 0 0  0 ${(1 - 0.225 * n).toFixed(3)} 0 0 0  0 0 ${(1 - 0.12 * n).toFixed(3)} 0 0  0 0 0 1 0`); }   // 그림 속 눈밭이 밤에 어두워지는 만큼
     if ($("nightlights")) $("nightlights").style.opacity = (0.92 * Math.min(1, Math.max(0, (night - 0.25) / 0.5))).toFixed(2);
     // 창문 칸마다 같은 하늘
     const tSun = (h >= 5.6 && h <= 19.1) ? Math.min(1, Math.max(0, (h - 5.8) / 13.1)) : null;
