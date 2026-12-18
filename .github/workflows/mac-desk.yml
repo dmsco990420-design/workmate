@@ -1,0 +1,80 @@
+name: 바탕화면 맥북 버전 dmg 만들기 (짱구 · 먼작귀 · 헬로키티)
+
+on:
+  push:
+    branches: [deskmate]
+    paths: ["mac/**", "skin/**", "mjk/**", ".github/workflows/mac-desk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: shin
+            dir: skin
+            product: 짱구 바탕화면
+            appid: com.bitnalhee.deskmate
+          - id: mjk
+            dir: mjk
+            product: 먼작귀 바탕화면
+            appid: com.bitnalhee.mjkdesk
+          - id: kitty
+            dir: skin
+            product: 헬로키티 바탕화면
+            appid: com.bitnalhee.kittydesk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: cur
+      # 헬로키티는 윈도우 설치 파일과 같은 버전(짱구로 바뀌기 전)으로
+      - uses: actions/checkout@v4
+        if: matrix.id == 'kitty'
+        with:
+          ref: 202d957704e3ba9e56e3e6f10b1418b9bf3ff34e
+          path: old
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 맥용으로 준비
+        run: |
+          if [ "${{ matrix.id }}" = "kitty" ]; then
+            cp -R old/skin app
+            cp cur/skin/build/icon_kitty.png app/build/icon.png
+            node -e 'const fs=require("fs");const p="app/src/skin/skin.js";let s=fs.readFileSync(p,"utf8");s=s.replace(/iconSets: \[[\s\S]*?\n  \],/,"iconSets: [\n    { id: \"kitty\", name: \"키티\", dir: \"\" },\n  ],");fs.writeFileSync(p,s);'
+          else
+            cp -R "cur/${{ matrix.dir }}" app
+          fi
+          sed -i '' "s/const BUILD = \"[^\"]*\"/const BUILD = \"mac-${{ matrix.id }}-${GITHUB_SHA::7}\"/" app/main.js
+          grep -n "const BUILD" app/main.js
+          node cur/mac/patch.js app "${{ matrix.product }}" "${{ matrix.appid }}"
+          cp cur/mac/e2e_mac.js app/
+      - run: npm install
+        working-directory: app
+      - run: npm run build:mac
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: 실제 맥에서 띄워 점검
+        working-directory: app
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          npm i --no-save playwright-core@1.49.1
+          node e2e_mac.js . ../out/test || true
+          cat ../out/test/log.txt || true
+      - name: dmg를 mac-${{ matrix.id }} 브랜치에 저장
+        run: |
+          mkdir -p out && cp app/dist/*.dmg out/
+          cd out && ls -la
+          for f in *.dmg; do split -b 45m "$f" "$f.part"; rm "$f"; done
+          git init -q -b "mac-${{ matrix.id }}"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "${{ matrix.product }} 맥 빌드 ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "mac-${{ matrix.id }}"

@@ -1,0 +1,80 @@
+// 윈도우판 바탕화면 앱 폴더를 맥 빌드용으로 고쳐요 (CI에서 복사본에만 실행 — 윈도우 원본은 그대로)
+//   node mac/patch.js <앱 폴더> <이름(짱구 · 먼작귀 · 헬로키티)> <appId>
+const fs = require("fs"), path = require("path");
+const [dir, product, appId] = process.argv.slice(2);
+if (!dir) throw new Error("앱 폴더를 알려 주세요");
+const P = (f) => path.join(dir, f);
+
+function rep(file, pairs, strict = true) {
+  let s = fs.readFileSync(P(file), "utf8");
+  for (const [a, b] of pairs) {
+    if (!s.includes(a)) { if (strict) throw new Error(`${file}: 못 찾음 → ${a.slice(0, 80)}`); continue; }
+    s = s.split(a).join(b);
+  }
+  fs.writeFileSync(P(file), s);
+}
+
+// ── main.js ──
+rep("main.js", [
+  ['const { spawn } = require("child_process");',
+   'const { spawn } = require("child_process");\nconst MAC = process.platform === "darwin" ? require("./mac.js") : null;   // 맥북용'],
+  ["function pinToDesktop() {\n  if (!alive() || !loadWin32()) return;",
+   "function pinToDesktop() {\n  if (MAC) { if (alive()) MAC.pin(win, desk); return; }\n  if (!alive() || !loadWin32()) return;"],
+  ["function pushBottom() {\n  if (!alive() || !W32) return;",
+   "function pushBottom() {\n  if (MAC) { if (alive()) MAC.pin(win, desk); return; }\n  if (!alive() || !W32) return;"],
+  ['if (!app.isPackaged || process.platform !== "win32") return;',
+   'if (MAC) { if (app.isPackaged) try { app.setLoginItemSettings({ openAtLogin: !!cfg.autoStart }); } catch {} return; }\n  if (!app.isPackaged || process.platform !== "win32") return;'],
+  ["hasShadow: false,", "hasShadow: false, roundedCorners: false,"],
+  ["async function openOne(raw) {", "async function openOne(raw) {\n  if (MAC) return MAC.open(raw);"],
+  ['const name = (ext === ".lnk" || ext === ".url") ? path.basename(n, ext) : n;',
+   'const name = (ext === ".lnk" || ext === ".url" || (MAC && ext === ".app")) ? path.basename(n, ext) : n;'],
+  ["let tIsDir = isDir; if (target) { try { tIsDir = fs.statSync(target).isDirectory(); } catch {} }",
+   "let tIsDir = isDir; if (target) { try { tIsDir = fs.statSync(target).isDirectory(); } catch {} }\n      if (MAC) ({ target, isDir: tIsDir } = MAC.entry(full, ext, target, tIsDir));"],
+  ['      if (ext === ".lnk" || ext === ".url") fs.copyFileSync(p, path.join(dest, path.basename(p)));',
+   '      if (MAC) { const to = path.join(dest, path.basename(p)); if (fs.existsSync(to)) continue; fs.symlinkSync(p, to); }\n      else if (ext === ".lnk" || ext === ".url") fs.copyFileSync(p, path.join(dest, path.basename(p)));'],
+  ["let isDir = false; try { isDir = fs.statSync(p).isDirectory(); } catch {}",
+   "let isDir = false; try { isDir = fs.statSync(p).isDirectory(); } catch {}\n  if (MAC && /\\.app$/i.test(p)) isDir = false;"],
+  ['{ title: "비눗방울에 연결할 프로그램", properties: ["openFile"],',
+   '{ title: "비눗방울에 연결할 프로그램", properties: ["openFile"], defaultPath: MAC ? "/Applications" : undefined,'],
+  ['extensions: ["exe", "lnk", "url", "bat", "cmd"]', 'extensions: MAC ? ["app"] : ["exe", "lnk", "url", "bat", "cmd"]'],
+  ["app.whenReady().then(() => {", "app.whenReady().then(() => {\n  if (MAC) { MAC.ready(); global.macResolve = MAC.resolve; }"],
+]);
+rep("main.js", [["작업 표시줄", "메뉴 막대"]], false);
+
+// ── 화면 글자 (맥에 맞게) ──
+rep("src/app.js", [
+  ["작업 표시줄 아이콘", "메뉴 막대 아이콘"],
+  ["(탐색기)", "(Finder)"],
+  ["Ctrl+A → Ctrl+C", "⌘A → ⌘C"],
+  ["윈도우 앱", "맥 앱"],
+  ["윈도우 바탕화면", "맥 바탕화면"],
+], false);
+
+// ── 맥 빌드 설정 ──
+fs.copyFileSync(path.join(__dirname, "mac.js"), P("mac.js"));
+fs.copyFileSync(path.join(__dirname, "..", "build", "adhoc-sign.js"), P("build/adhoc-sign.js"));
+const j = JSON.parse(fs.readFileSync(P("package.json"), "utf8"));
+const b = j.build;
+if (product) { j.productName = product; b.productName = product; }
+if (appId) b.appId = appId;
+b.files = [...new Set([...(b.files || []), "mac.js"])];
+b.afterPack = "build/adhoc-sign.js";
+b.mac = {
+  target: "dmg", icon: "build/icon.png", category: "public.app-category.lifestyle",
+  identity: null, hardenedRuntime: false, gatekeeperAssess: false,
+  artifactName: "${productName}-${version}-mac.${ext}",
+  x64ArchFiles: "**/node_modules/koffi/**",
+  extendInfo: {
+    LSUIElement: true,
+    CFBundleDisplayName: b.productName, LSHasLocalizedDisplayName: true,
+    NSDesktopFolderUsageDescription: "바탕화면에 있는 파일 · 폴더를 스킨 위에 보여 주려고 바탕화면 폴더를 읽어요.",
+    NSDownloadsFolderUsageDescription: "다운로드 방울을 누르면 다운로드 폴더를 열어요.",
+    NSDocumentsFolderUsageDescription: "연결한 폴더를 열 때 필요해요.",
+  },
+};
+b.dmg = { title: b.productName };
+b.npmRebuild = false;   // koffi는 맥(인텔 · 애플 실리콘)용이 이미 들어 있어요
+delete b.artifactName;
+j.scripts["build:mac"] = "electron-builder --mac dmg --universal --publish never";
+fs.writeFileSync(P("package.json"), JSON.stringify(j, null, 2));
+console.log("맥용으로 고침:", b.productName, j.version, b.appId);
