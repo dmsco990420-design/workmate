@@ -1,7 +1,7 @@
 // 윈도우판 바탕화면 앱 폴더를 맥 빌드용으로 고쳐요 (CI에서 복사본에만 실행 — 윈도우 원본은 그대로)
 //   node mac/patch.js <앱 폴더> <이름(짱구 · 먼작귀 · 헬로키티)> <appId>
 const fs = require("fs"), path = require("path");
-const [dir, product, appId] = process.argv.slice(2);
+const [dir, product, appId, ascii] = process.argv.slice(2);   // ascii: 맥 앱 실행 파일 이름 (한글 이름이면 맥에서 켜지자마자 꺼져요)
 if (!dir) throw new Error("앱 폴더를 알려 주세요");
 const P = (f) => path.join(dir, f);
 
@@ -62,7 +62,7 @@ b.afterPack = "build/adhoc-sign.js";
 b.mac = {
   target: "dmg", icon: "build/icon.png", category: "public.app-category.lifestyle",
   identity: null, hardenedRuntime: false, gatekeeperAssess: false,
-  artifactName: "${productName}-${version}-mac.${ext}",
+  artifactName: (ascii || "${productName}") + "-${version}-mac.${ext}",
   x64ArchFiles: "**/node_modules/koffi/**",
   extendInfo: {
     LSUIElement: true,
@@ -75,6 +75,6 @@ b.mac = {
 b.dmg = { title: b.productName };
 b.npmRebuild = false;   // koffi는 맥(인텔 · 애플 실리콘)용이 이미 들어 있어요
 delete b.artifactName;
-j.scripts["build:mac"] = "electron-builder --mac dmg --universal --publish never";
+j.scripts["build:mac"] = "electron-builder --mac dmg --universal --publish never" + (ascii ? ` -c.productName=${ascii}` : "");
 fs.writeFileSync(P("package.json"), JSON.stringify(j, null, 2));
 console.log("맥용으로 고침:", b.productName, j.version, b.appId);

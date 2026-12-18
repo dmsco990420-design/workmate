@@ -30,6 +30,19 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
     p.on("exit", (c, sg) => log.push("직접 실행 종료: " + c + " " + sg));
     setTimeout(() => { log.push("직접 실행 pid=" + p.pid + " 출력: " + out.slice(0, 1500)); try { p.kill(); } catch {} setTimeout(res, 1500); }, 7000);
   });
+  // 한글 이름으로 바꾼 앱 폴더도 켜지는지 (Finder에 보이는 이름)
+  const ko = process.argv[4];
+  if (ko) {
+    const koApp = path.join(path.dirname(appPath), ko + ".app");
+    sh(`rm -rf "${koApp}"; cp -R "${appPath}" "${koApp}"`);
+    await new Promise((res) => {
+      const { spawn } = require("child_process"); const kexe = path.join(koApp, "Contents", "MacOS", path.basename(exe));
+      const p = spawn(kexe, []); let ended = "";
+      p.on("exit", (c, sg) => { ended = c + " " + sg; });
+      setTimeout(() => { log.push("한글 이름 앱 폴더로 실행: " + (ended ? "꺼짐 " + ended : "켜져 있음 (OK)")); try { p.kill(); } catch {} setTimeout(res, 1500); }, 7000);
+    });
+    sh(`rm -rf "${koApp}"`);
+  }
   const app = await _electron.launch({ executablePath: exe });
   app.process().stderr?.on("data", (d) => { const t = String(d).trim(); if (/error|exception|koffi/i.test(t)) log.push("[main] " + t.slice(0, 300)); });
   const win = await app.firstWindow();

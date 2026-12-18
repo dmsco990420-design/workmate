@@ -20,14 +20,17 @@ jobs:
             dir: skin
             product: 짱구 바탕화면
             appid: com.bitnalhee.deskmate
+            ascii: ShinDesk
           - id: mjk
             dir: mjk
             product: 먼작귀 바탕화면
             appid: com.bitnalhee.mjkdesk
+            ascii: MjkDesk
           - id: kitty
             dir: skin
             product: 헬로키티 바탕화면
             appid: com.bitnalhee.kittydesk
+            ascii: KittyDesk
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,7 +55,7 @@ jobs:
           fi
           sed -i '' "s/const BUILD = \"[^\"]*\"/const BUILD = \"mac-${{ matrix.id }}-${GITHUB_SHA::7}\"/" app/main.js
           grep -n "const BUILD" app/main.js
-          node cur/mac/patch.js app "${{ matrix.product }}" "${{ matrix.appid }}"
+          node cur/mac/patch.js app "${{ matrix.product }}" "${{ matrix.appid }}" "${{ matrix.ascii }}"
           cp cur/mac/e2e_mac.js app/
       - run: npm install
         working-directory: app
@@ -66,7 +69,7 @@ jobs:
         continue-on-error: true
         run: |
           npm i --no-save playwright-core@1.49.1
-          node e2e_mac.js . ../out/test || true
+          node e2e_mac.js . ../out/test "${{ matrix.product }}" || true
           cat ../out/test/log.txt || true
       - name: dmg를 mac-${{ matrix.id }} 브랜치에 저장
         run: |
