@@ -196,7 +196,7 @@
     });
   }
   // ── 굴리기 놀이: 겨울 = 눈덩이 (굴리면 커지고, 벽에 세게 부딪치면 깨져요) · 일반 = 도토리 (벽에 통통 튀어요) ──
-  let ballSt = null, ballEl = null, ballWrap = null, ballRaf = 0, ballGone = false, trailCv = null, trailCx = null, trailT = 0, toyCur = null;
+  let toys = [], ballWrap = null, toyRaf = 0, trailCv = null, trailCx = null, trailT = 0, toyCur = null;
   const toyKind = () => (ver() && ver().toy) || null;
   const TC = () => (S.toys && toyKind() && S.toys[toyKind()]) || null;
   const ballOn = () => !!(TC() && !store.ballOff);
@@ -250,61 +250,74 @@
     // 굴러간 자리: 눈 위에 옅은 자국이 남았다가 천천히 사라져요 (눈덩이만)
     trailCv = document.createElement("canvas"); trailCv.id = "balltrail"; trailCv.width = S.stage.w; trailCv.height = S.stage.h; lay.appendChild(trailCv);
     trailCx = trailCv.getContext("2d");
-    ballWrap = document.createElement("div"); ballWrap.id = "ballwrap"; lay.appendChild(ballWrap);
-    ballEl = document.createElement("div"); ballEl.id = "snowball"; ballWrap.appendChild(ballEl);
-    ballSt = { x: 0, y: 0, d: 50, vx: 0, vy: 0, a: 0, drag: false };
-    // 끌어서 굴리기 · 놓으면 그 빠르기로 굴러가요
-    let last = null, off = null;
-    ballEl.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || ballGone || !TC()) return;
-      e.preventDefault(); e.stopPropagation(); ballEl.setPointerCapture(e.pointerId);
-      const p = toStage(e.clientX, e.clientY); off = { x: ballSt.x - p.x, y: ballSt.y - p.y };
-      ballSt.drag = true; ballSt.vx = ballSt.vy = 0; last = { x: ballSt.x, y: ballSt.y, t: performance.now() };
-      ballEl.classList.add("held"); runBall();
-    });
-    ballEl.addEventListener("pointermove", (e) => {
-      if (!ballSt.drag) return;
-      const p = toStage(e.clientX, e.clientY), now = performance.now();
-      const nx = p.x + off.x, ny = p.y + off.y, dt = Math.max(0.008, (now - last.t) / 1000);
-      ballSt.vx = ballSt.vx * 0.5 + ((nx - ballSt.x) / dt) * 0.5; ballSt.vy = ballSt.vy * 0.5 + ((ny - ballSt.y) / dt) * 0.5;   // 손 빠르기 (조금 부드럽게)
-      moveBall(nx - ballSt.x, ny - ballSt.y, true);
-      last = { x: ballSt.x, y: ballSt.y, t: now };
-    });
-    const up = () => {
-      if (!ballSt.drag) return;
-      ballSt.drag = false; ballEl.classList.remove("held");
-      if (performance.now() - last.t > 90) { ballSt.vx = ballSt.vy = 0; }    // 멈췄다가 놓으면 그 자리에
-      const sp = Math.hypot(ballSt.vx, ballSt.vy), cap = TC().maxSpeed || 2600;
-      if (sp > cap) { ballSt.vx *= cap / sp; ballSt.vy *= cap / sp; }
-      saveBall(); runBall();
-    };
-    ballEl.addEventListener("pointerup", up); ballEl.addEventListener("pointercancel", up);
-    window.__ball = () => ({ ...ballSt, gone: ballGone, raf: ballRaf, kind: toyCur });   // 점검용
-    window.__throw = (vx, vy) => { if (ballGone) return; ballSt.vx = vx; ballSt.vy = vy; runBall(); };
+    ballWrap = document.createElement("div"); ballWrap.id = "ballwrap"; lay.appendChild(ballWrap);   // 깨질 때 조각 · 가루
+    window.__toys = () => toys.map((t) => ({ ...t.st, gone: t.gone, kind: toyCur }));   // 점검용
+    window.__throw = (vx, vy, i = 0) => { const t = toys[i]; if (!t || t.gone) return; t.st.vx = vx; t.st.vy = vy; runToys(); };
     winterFx();
   }
-  // 배경 버전이 바뀌면 그 버전의 장난감으로
+  // 장난감 하나 만들기: 끌어서 굴리고, 놓으면 그 빠르기로 굴러가요
+  function makeToy(C, kind, sp, i) {
+    const el = document.createElement("div"); el.className = "toy"; el.innerHTML = TOY_SVG[C.look || kind] || TOY_SVG.snowball;
+    $("snowlayer").appendChild(el);
+    const t = { el, i, spawn: sp, d0: sp[2] || C.d0, st: { x: sp[0], y: sp[1], d: sp[2] || C.d0, vx: 0, vy: 0, a: 0, drag: false }, gone: false };
+    let last = null, off = null;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || t.gone || !TC()) return;
+      e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId);
+      const p = toStage(e.clientX, e.clientY); off = { x: t.st.x - p.x, y: t.st.y - p.y };
+      t.st.drag = true; t.st.vx = t.st.vy = 0; last = { t: performance.now() };
+      el.classList.add("held"); runToys();
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!t.st.drag) return;
+      const p = toStage(e.clientX, e.clientY), now = performance.now();
+      const nx = p.x + off.x, ny = p.y + off.y, dt = Math.max(0.008, (now - last.t) / 1000);
+      t.st.vx = t.st.vx * 0.5 + ((nx - t.st.x) / dt) * 0.5; t.st.vy = t.st.vy * 0.5 + ((ny - t.st.y) / dt) * 0.5;   // 손 빠르기 (조금 부드럽게)
+      moveToy(t, nx - t.st.x, ny - t.st.y, true);
+      last = { t: now };
+    });
+    const up = () => {
+      if (!t.st.drag) return;
+      t.st.drag = false; el.classList.remove("held");
+      if (performance.now() - last.t > 90) { t.st.vx = t.st.vy = 0; }    // 멈췄다가 놓으면 그 자리에
+      const sp2 = Math.hypot(t.st.vx, t.st.vy), cap = TC().maxSpeed || 2600;
+      if (sp2 > cap) { t.st.vx *= cap / sp2; t.st.vy *= cap / sp2; }
+      saveToys(); runToys();
+    };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    return t;
+  }
+  // 배경 버전이 바뀌면 그 버전의 장난감들로
   function setupToy() {
     const kind = toyKind(), C = TC();
     if (!C || kind === toyCur) return;
     toyCur = kind;
-    ballEl.innerHTML = TOY_SVG[C.look || kind] || TOY_SVG.snowball;
+    toys.forEach((t) => t.el.remove()); toys = [];
     if (C.front) { const f = $("charfront"); f.src = BASE + C.front.src; box(f, C.front); }
     trailCx.clearRect(0, 0, S.stage.w, S.stage.h);
     if (!store.toys || typeof store.toys !== "object") store.toys = {};
-    if (store.ball && !store.toys.snowball) { store.toys.snowball = store.ball; delete store.ball; }   // 예전 저장 자리 옮기기
-    const b = store.toys[kind] && isFinite(store.toys[kind].x) ? store.toys[kind] : null;
-    Object.assign(ballSt, { x: b ? b.x : C.spawn[0], y: b ? b.y : C.spawn[1], d: b ? b.d : C.d0, vx: 0, vy: 0, a: 0, drag: false });
-    if (C.track) {   // 처음엔 누가 막 굴려 놓은 것처럼 짧은 자국
-      const T = C.track.map(([dx, dy]) => [ballSt.x + dx, ballSt.y + dy]);
-      for (let i = 1; i < T.length; i++) {
-        const n = Math.ceil(Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]) / 6);
-        for (let j = 0; j < n; j++) {
-          const f0 = j / n, f1 = (j + 1) / n, x0 = T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f0, y0 = T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f0;
-          trailSeg(x0, y0, T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f1, T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f1, ballSt.d * (0.75 + 0.25 * i / T.length), (i - 1 + f1) / (T.length - 1));
+    if (store.ball && !store.toys.snowball) { store.toys.snowball = [store.ball]; delete store.ball; }   // 예전 저장 자리 옮기기
+    let saved = store.toys[kind];
+    if (saved && !Array.isArray(saved)) saved = [saved];
+    if (saved && saved.length !== C.spawns.length) saved = null;   // 개수가 바뀌면 처음 자리로
+    C.spawns.forEach((sp, i) => {
+      const t = makeToy(C, kind, sp, i), b = saved && saved[i] && isFinite(saved[i].x) ? saved[i] : null;
+      if (b) Object.assign(t.st, { x: b.x, y: b.y, d: b.d });
+      t.st.a = (i * 67) % 360;
+      toys.push(t);
+      if (C.track && sp[3]) {   // 처음엔 누가 막 굴려 놓은 것처럼 짧은 자국
+        const T = C.track.map(([dx, dy]) => [t.st.x + dx * sp[3], t.st.y + dy]);
+        for (let q = 1; q < T.length; q++) {
+          const n = Math.ceil(Math.hypot(T[q][0] - T[q - 1][0], T[q][1] - T[q - 1][1]) / 6);
+          for (let j = 0; j < n; j++) {
+            const f0 = j / n, f1 = (j + 1) / n;
+            trailSeg(T[q - 1][0] + (T[q][0] - T[q - 1][0]) * f0, T[q - 1][1] + (T[q][1] - T[q - 1][1]) * f0, T[q - 1][0] + (T[q][0] - T[q - 1][0]) * f1, T[q - 1][1] + (T[q][1] - T[q - 1][1]) * f1,
+              t.st.d * (0.75 + 0.25 * q / T.length), (q - 1 + f1) / (T.length - 1));
+          }
         }
       }
-    }
+    });
+    toys.forEach(drawToy);
   }
   // 울퉁불퉁한 덩어리 모양 (부드러운 곡선)
   function blobPath(n, r, jit, sy = 1) {
@@ -316,17 +329,17 @@
     return d + " Z";
   }
   function ballK(y) { const S2 = TC() || { yMin: 745, yMax: 985 }; return 0.62 + 0.38 * Math.min(1, Math.max(0, (y - S2.yMin) / (S2.yMax - S2.yMin))); }
-  function drawBall() {
-    const st = ballSt, SB = TC(), D = st.d * ballK(st.y);
-    Object.assign(ballEl.style, { left: st.x - D / 2 + "px", top: st.y - D + "px", width: D + "px", height: D + "px" });
-    ballEl.querySelector(".tx").setAttribute("transform", `rotate(${st.a.toFixed(1)})`);
+  function drawToy(t) {
+    const st = t.st, SB = TC(), D = st.d * ballK(st.y), el = t.el;
+    Object.assign(el.style, { left: st.x - D / 2 + "px", top: st.y - D + "px", width: D + "px", height: D + "px" });
+    const tx = el.querySelector(".tx"); if (tx) tx.setAttribute("transform", `rotate(${st.a.toFixed(1)})`);
     const behind = st.y < SB.behindY && st.x > SB.behindX[0] && st.x < SB.behindX[1];
-    ballWrap.style.zIndex = behind ? 1 : 3;
+    el.style.zIndex = behind ? 1 : 3;
   }
-  const saveBall = () => { if (!toyCur) return; store.toys = store.toys || {}; store.toys[toyCur] = { x: Math.round(ballSt.x), y: Math.round(ballSt.y), d: +ballSt.d.toFixed(1) }; save(); };
+  const saveToys = () => { if (!toyCur) return; store.toys = store.toys || {}; store.toys[toyCur] = toys.map((t) => ({ x: Math.round(t.st.x), y: Math.round(t.st.y), d: +t.st.d.toFixed(1) })); save(); };
   // 한 걸음 움직이기: 벽 · 캐릭터에 막히고, 굴러간 만큼 커지고, 세게 부딪치면 깨져요
-  function moveBall(dx, dy, held) {
-    const st = ballSt, SB = TC();
+  function moveToy(t, dx, dy, held) {
+    const st = t.st, SB = TC();
     if (!SB) return;
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12));
     for (let s = 0; s < steps; s++) {
@@ -351,35 +364,57 @@
         const vn = st.vx * ux + st.vy * uy;
         if (vn < 0) { st.vx -= (1 + (SB.bounce || 0.4)) * vn * ux; st.vy -= (1 + (SB.bounce || 0.4)) * vn * uy; }
       }
+      // 다른 장난감과 부딪치면 서로 밀려나요 (큰 것이 더 무거워요)
+      for (const o of toys) {
+        if (o === t || o.gone) continue;
+        const ko = ballK(o.st.y), Ro = (o.st.d * ko) / 2, rr = (R + Ro) * 0.9, Y = 2.2;
+        const ddx = x - o.st.x, ddy = (y - o.st.y) * Y, dist = Math.hypot(ddx, ddy);
+        if (dist >= rr || dist < 0.01) continue;
+        const nx = ddx / dist, ny = ddy / dist, push = rr - dist;
+        x += nx * push; y += (ny * push) / Y;
+        const ma = held ? 0 : 1 / (st.d * st.d), mb = 1 / (o.st.d * o.st.d);
+        const vrel = (st.vx - o.st.vx) * nx + (st.vy - o.st.vy) * Y * ny;
+        if (vrel < 0) {
+          const j = (-(1 + 0.75) * vrel) / (ma + mb);
+          st.vx += j * ma * nx; st.vy += (j * ma * ny) / Y;
+          o.st.vx -= j * mb * nx; o.st.vy -= (j * mb * ny) / Y;
+          if (o.st.drag) { o.st.vx = o.st.vy = 0; }
+          toyRunSoon = true;
+        }
+      }
       const moved = Math.hypot(x - st.x, y - st.y);
       if (moved > 0.3 && SB.trail) trailSeg(st.x, st.y, x, y, st.d);
       st.a += ((x - st.x) / (Math.PI * st.d * k)) * 360 + ((y - st.y) / (Math.PI * st.d * k)) * 120;
       if (SB.grow) st.d = Math.min(SB.dMax, st.d + (moved / k) * SB.grow);
       st.x = x; st.y = y;
       if (hit) {
-        if (SB.breakSpeed && hit.v > SB.breakSpeed) { breakBall(hit); return; }
+        if (SB.breakSpeed && hit.v > SB.breakSpeed) { breakToy(t, hit); return; }
         if (SB.bounceDust && hit.v > 260) toyDust(x - hit.nx * R, y - (hit.ny ? 0 : R * 0.4), hit, R);
         if (hit.nx) st.vx = hit.nx * Math.abs(st.vx) * (SB.bounce || 0.3); else st.vy = hit.ny * Math.abs(st.vy) * (SB.bounce || 0.3);
       }
     }
-    drawBall();
+    drawToy(t);
   }
-  function runBall() {
-    if (ballRaf) return;
+  let toyRunSoon = false;
+  function runToys() {
+    if (toyRaf) return;
     let t0 = performance.now();
     const step = (now) => {
       const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
-      const st = ballSt;
-      if (!ballGone && !st.drag) {
-        const f = Math.exp(-((TC() && TC().friction) || 1.5) * dt);
+      const f = Math.exp(-((TC() && TC().friction) || 1.5) * dt);
+      let busy = false; toyRunSoon = false;
+      for (const t of toys) {
+        const st = t.st;
+        if (t.gone) continue;
+        if (st.drag) { busy = true; continue; }
         st.vx *= f; st.vy *= f;
-        if (Math.hypot(st.vx, st.vy) < 8) { st.vx = st.vy = 0; }
-        else moveBall(st.vx * dt, st.vy * dt, false);
+        if (Math.hypot(st.vx, st.vy) < 8) { st.vx = st.vy = 0; continue; }
+        moveToy(t, st.vx * dt, st.vy * dt, false); busy = true;
       }
-      if (ballGone || st.drag || st.vx || st.vy) ballRaf = requestAnimationFrame(step);
-      else { ballRaf = 0; saveBall(); }
+      if (busy || toyRunSoon) toyRaf = requestAnimationFrame(step);
+      else { toyRaf = 0; saveToys(); }
     };
-    ballRaf = requestAnimationFrame(step);
+    toyRaf = requestAnimationFrame(step);
   }
   // 도토리가 벽에 통 부딪칠 때 흙먼지 살짝
   function toyDust(x, y, hit, R) {
@@ -391,15 +426,15 @@
         { duration: 600 + Math.random() * 300, easing: "ease-out", fill: "forwards" }).onfinish = () => m.remove();
     }
   }
-  function breakBall(hit) {
-    const st = ballSt, SB = TC(), k = ballK(st.y), D = st.d * k;
-    ballGone = true; st.drag = false; ballEl.classList.remove("held");
+  function breakToy(t, hit) {
+    const st = t.st, SB = TC(), k = ballK(st.y), D = st.d * k, el = t.el;
+    t.gone = true; st.drag = false; el.classList.remove("held");
     const cx = st.x, cy = st.y - D / 2, side = !!hit.nx;
     const rnd = (a, b) => a + Math.random() * (b - a);
     // 1) 부딪치는 순간 살짝 찌그러졌다가
-    ballEl.style.transformOrigin = side ? (hit.nx > 0 ? "0% 50%" : "100% 50%") : "50% 0%";
-    ballEl.animate([{ transform: "scale(1,1)" }, { transform: side ? "scale(.72,1.12)" : "scale(1.12,.74)" }], { duration: 70, easing: "ease-in", fill: "forwards" })
-      .onfinish = () => { ballEl.style.display = "none"; ballEl.getAnimations().forEach((x) => x.cancel()); burst(); };
+    el.style.transformOrigin = side ? (hit.nx > 0 ? "0% 50%" : "100% 50%") : "50% 0%";
+    el.animate([{ transform: "scale(1,1)" }, { transform: side ? "scale(.72,1.12)" : "scale(1.12,.74)" }], { duration: 70, easing: "ease-in", fill: "forwards" })
+      .onfinish = () => { el.style.display = "none"; el.getAnimations().forEach((x) => x.cancel()); burst(); };
     function burst() {
       // 2) 벽에 눈이 철퍽 붙었다가 천천히 흘러내리며 사라져요
       if (!side) {
@@ -479,12 +514,15 @@
       };
       requestAnimationFrame(step);
     }
-    // 잠시 뒤 새 눈덩이가 눈밭에서 동그랗게 뭉쳐져요
+    // 잠시 뒤 새 눈덩이가 처음 자리 근처 눈밭에서 동그랗게 뭉쳐져요
     setTimeout(() => {
-      Object.assign(ballSt, { x: SB.spawn[0], y: SB.spawn[1], d: SB.d0, vx: 0, vy: 0, a: 0 });
-      ballGone = false; saveBall(); ballEl.style.transformOrigin = "50% 100%"; drawBall();
-      ballEl.style.display = ballOn() ? "" : "none";
-      ballEl.animate([{ transform: "scale(.2,.05)", opacity: 0 }, { transform: "scale(.9,.6)", opacity: 1, offset: 0.45 }, { transform: "scale(1.06,.96)", offset: 0.75 }, { transform: "scale(1)", opacity: 1 }],
+      if (toyCur !== "snowball" || !toys.includes(t)) return;
+      let x = t.spawn[0], y = t.spawn[1];
+      for (let k2 = 0; k2 < 8 && toys.some((o) => o !== t && !o.gone && Math.hypot(o.st.x - x, (o.st.y - y) * 2.2) < (o.st.d + t.d0) * 0.5); k2++) x += 70 * (k2 % 2 ? -k2 : k2);
+      Object.assign(st, { x, y, d: t.d0, vx: 0, vy: 0, a: Math.random() * 360 });
+      t.gone = false; saveToys(); el.style.transformOrigin = "50% 100%"; drawToy(t);
+      el.style.display = ballOn() ? "" : "none";
+      el.animate([{ transform: "scale(.2,.05)", opacity: 0 }, { transform: "scale(.9,.6)", opacity: 1, offset: 0.45 }, { transform: "scale(1.06,.96)", offset: 0.75 }, { transform: "scale(1)", opacity: 1 }],
         { duration: 650, easing: "ease-out" });
     }, SB.respawn || 2600);
   }
@@ -496,7 +534,7 @@
       setupToy();
       const on = ballOn();
       $("snowlayer").style.display = on ? "" : "none";
-      if (on && ballSt) { if (!ballGone) ballEl.style.display = ""; drawBall(); }
+      if (on) toys.forEach((t) => { if (!t.gone) t.el.style.display = ""; drawToy(t); });
     }
   }
   function ballOpts(t) {

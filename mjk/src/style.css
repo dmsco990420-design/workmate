@@ -121,10 +121,10 @@ body.edit #memo { pointer-events: none; }
 #glintlayer .glint { position: absolute; opacity: 0; background: url("skin/mjk/glint.svg") center / 100% 100% no-repeat; }
 #snowlayer { z-index: 2990; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
 #charfront { position: absolute; z-index: 2; pointer-events: none; }
-#ballwrap { position: absolute; inset: 0; z-index: 3; filter: url(#sbnight); }
-#snowball { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
-#snowball.held { cursor: grabbing; }
-#snowball svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#ballwrap { position: absolute; inset: 0; z-index: 4; filter: url(#sbnight); pointer-events: none; }
+#snowlayer .toy { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; filter: url(#sbnight); }
+#snowlayer .toy.held { cursor: grabbing; }
+#snowlayer .toy svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #ballwrap .chunk { position: absolute; }
 #ballwrap .chunk svg { width: 100%; height: 100%; display: block; overflow: visible; }
 #balltrail { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; opacity: .13; filter: blur(3px) url(#sbnight); }
