@@ -24,7 +24,7 @@ rep("main.js", [
    "function pushBottom() {\n  if (MAC) { if (alive()) MAC.pin(win, desk); return; }\n  if (!alive() || !W32) return;"],
   ['if (!app.isPackaged || process.platform !== "win32") return;',
    'if (MAC) { if (app.isPackaged) try { app.setLoginItemSettings({ openAtLogin: !!cfg.autoStart }); } catch {} return; }\n  if (!app.isPackaged || process.platform !== "win32") return;'],
-  ["hasShadow: false,", "hasShadow: false, roundedCorners: false,"],
+  ["hasShadow: false,", "hasShadow: false, roundedCorners: false, acceptFirstMouse: true,"],   // 맥: 다른 앱을 쓰다가 스킨을 눌러도 한 번에 눌리게
   ["async function openOne(raw) {", "async function openOne(raw) {\n  if (MAC) return MAC.open(raw);"],
   ['const name = (ext === ".lnk" || ext === ".url") ? path.basename(n, ext) : n;',
    'const name = (ext === ".lnk" || ext === ".url" || (MAC && ext === ".app")) ? path.basename(n, ext) : n;'],

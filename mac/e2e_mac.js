@@ -61,6 +61,7 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
   await step("아이콘 11개", async () => { const n = await win.locator(".bubble").count(); if (n !== 11) throw new Error("개수 " + n); });
   await step("바탕화면 보관함", async () => {
     await win.click('.bubble[data-i="9"]', { force: true }); await win.waitForTimeout(1500);
+    log.push("보관함 창: " + await win.locator("#deskpanel").count());
     log.push("바탕화면 항목: " + (await win.locator("#deskpanel .dpi").allInnerTexts()).join(" , "));
     await win.screenshot({ path: path.join(outDir, "2_deskpanel.png") }); await win.keyboard.press("Escape");
   });
@@ -71,13 +72,18 @@ const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", timeout: 60
   sh(`open "${process.env.HOME}"`); await win.waitForTimeout(2500);
   const swift = path.join(outDir, "..", "click.swift");
   fs.writeFileSync(swift, `import CoreGraphics\nimport Foundation\nlet a = CommandLine.arguments; let p = CGPoint(x: Double(a[1])!, y: Double(a[2])!)\nfor t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(120000) }\n`);
+  log.push("방울: " + (await win.evaluate(() => [...document.querySelectorAll(".bubble")].map((b) => b.dataset.i + ":" + (b.title || b.getAttribute("aria-label") || "")).join(" "))));
+  await win.evaluate(() => { window.__md = 0; addEventListener("mousedown", () => window.__md++, true); });
   const bb = await win.locator('.bubble[data-i="9"]').boundingBox();
   if (bb) {
     const x = bounds.x + bb.x + bb.width / 2, y = bounds.y + bb.y + bb.height / 2;
-    log.push("진짜 클릭 위치: " + Math.round(x) + "," + Math.round(y));
-    log.push("클릭: " + sh(`swift "${swift}" ${x} ${y} 2>&1 | tail -2`).trim());
-    await win.waitForTimeout(2000);
-    log.push("진짜 클릭 후 보관함 열림: " + await win.locator("#deskpanel .dpi, #deskpanel .empty").count());
+    log.push("진짜 클릭 위치: " + Math.round(x) + "," + Math.round(y) + " / 앞 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim());
+    for (let k = 1; k <= 2; k++) {
+      log.push("클릭" + k + ": " + sh(`swift "${swift}" ${x} ${y} 2>&1 | tail -2`).trim());
+      await win.waitForTimeout(1800);
+      log.push(`진짜 클릭 ${k}번 뒤: 눌림 ${await win.evaluate(() => window.__md)}번, 보관함 ${await win.locator("#deskpanel").count()}, 앞 앱 ${sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim()}`);
+      if (await win.locator("#deskpanel").count()) break;
+    }
   }
   log.push("화면 캡처: " + sh(`screencapture -x "${path.join(outDir, "3_screen.png")}" 2>&1`).trim());
   log.push("앞에 있는 앱: " + sh(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true' 2>&1`).trim());
