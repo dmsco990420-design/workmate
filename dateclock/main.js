@@ -10,17 +10,60 @@ const BUILD = "dev";                       // 빌드할 때 커밋 번호로 바
 if (!app.requestSingleInstanceLock()) app.quit();
 
 const CFG = () => path.join(app.getPath("userData"), "settings.json");
-const cfg = { skin: "black", h24: false, seconds: false, corner: "right", guideSeen: false, hidden: false };
+const cfg = { skin: "black", h24: false, seconds: false, corner: "right", guideSeen: false, hidden: false, nudge: 0 };
 try { Object.assign(cfg, JSON.parse(fs.readFileSync(CFG(), "utf8"))); } catch {}
 const save = () => { try { fs.mkdirSync(app.getPath("userData"), { recursive: true }); fs.writeFileSync(CFG(), JSON.stringify(cfg)); } catch {} };
 
 const GAP = 6;               // 작업 표시줄과 날짜칸 사이 (창 둘레 그림자 여백 8px은 따로)
 const H = 76;                // 날짜칸 창 높이 (카드 60 + 위아래 여백)
-const CAL = { w: 320, h: 352 }, GUIDE = { w: 380, h: 236 };
+const CAL = { w: 320, h: 352 }, GUIDE = { w: 380, h: 268 };
 let win = null, cal = null, guide = null, tray = null, curW = 236;
 
 const area = () => screen.getPrimaryDisplay().workArea;      // 작업 표시줄을 뺀 화면
+
+// ── 작업 표시줄 시계 위에 덮기 (실험) ──
+// 윈도우 10: 시계 칸(TrayClockWClass)의 진짜 자리를 읽어서 그 위에 똑같이 덮어요.
+// 윈도우 11: 시계 칸을 따로 읽을 수 없어서 작업 표시줄 오른쪽 끝에 놓고, 메뉴로 조금씩 옮겨요.
+let W32 = null;
+function w32() {
+  if (W32 !== null) return W32;
+  W32 = false;
+  if (process.platform !== "win32") return W32;
+  try {
+    const koffi = require("koffi"); const u = koffi.load("user32.dll");
+    const RECT = koffi.struct("DC_RECT", { left: "int32", top: "int32", right: "int32", bottom: "int32" });
+    W32 = {
+      FindWindowW: u.func("intptr __stdcall FindWindowW(str16 cls, str16 name)"),
+      FindWindowExW: u.func("intptr __stdcall FindWindowExW(intptr parent, intptr after, str16 cls, str16 name)"),
+      GetWindowRect: u.func("bool __stdcall GetWindowRect(intptr hWnd, _Out_ DC_RECT *r)"),
+      IsWindowVisible: u.func("bool __stdcall IsWindowVisible(intptr hWnd)"),
+    };
+  } catch (e) { W32 = false; }
+  return W32;
+}
+function clockRect() {                                       // 화면 좌표 (DIP) · 못 읽으면 null
+  const w = w32(); if (!w) return null;
+  try {
+    const tray = w.FindWindowW("Shell_TrayWnd", null); if (!tray) return null;
+    const notify = w.FindWindowExW(tray, 0, "TrayNotifyWnd", null); if (!notify) return null;
+    const clk = w.FindWindowExW(notify, 0, "TrayClockWClass", null); if (!clk || !w.IsWindowVisible(clk)) return null;
+    const r = {}; if (!w.GetWindowRect(clk, r) || r.right <= r.left) return null;
+    return screen.screenToDipRect(null, { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top });
+  } catch (e) { return null; }
+}
+function taskbarRect() {                                     // 아래쪽 작업 표시줄 자리 (없으면 null)
+  const d = screen.getPrimaryDisplay(); const b = d.bounds, a = d.workArea;
+  const bottom = a.y + a.height;
+  return bottom < b.y + b.height ? { x: b.x, y: bottom, width: b.width, height: b.y + b.height - bottom } : null;
+}
+const onBar = () => cfg.corner === "tray" && (clockRect() || taskbarRect());
 function widgetBounds(w = curW) {
+  if (cfg.corner === "tray") {
+    const cr = clockRect();
+    if (cr) { const width = Math.max(w, cr.width); return { x: Math.round(cr.x + cr.width - width + cfg.nudge), y: Math.round(cr.y), width: Math.round(width), height: Math.round(cr.height) }; }
+    const tb = taskbarRect();
+    if (tb) return { x: Math.round(tb.x + tb.width - w - 14 + cfg.nudge), y: Math.round(tb.y), width: Math.round(w), height: Math.round(tb.height) };
+  }
   const a = area();
   const x = cfg.corner === "left" ? a.x + GAP : a.x + a.width - w - GAP;
   return { x: Math.round(x), y: Math.round(a.y + a.height - H - GAP), width: Math.round(w), height: H };
@@ -28,7 +71,8 @@ function widgetBounds(w = curW) {
 function aboveWidget(size) {                                 // 날짜칸 바로 위 (오른쪽이나 왼쪽 끝 맞춤)
   const b = widgetBounds(); const a = area();
   const x = cfg.corner === "left" ? b.x : b.x + b.width - size.w;
-  return { x: Math.round(Math.max(a.x, x)), y: Math.round(Math.max(a.y, b.y - size.h + 4)), width: size.w, height: size.h };
+  const top = onBar() ? b.y - size.h + 2 : b.y - size.h + 4;
+  return { x: Math.round(Math.max(a.x, Math.min(x, a.x + a.width - size.w))), y: Math.round(Math.max(a.y, top)), width: size.w, height: size.h };
 }
 function place() {
   if (win) win.setBounds(widgetBounds());
@@ -41,14 +85,19 @@ const common = {
   webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
 };
 const send = (w, ...a) => { if (w && !w.isDestroyed()) w.webContents.send(...a); };
-const broadcast = () => { save(); [win, cal, guide].forEach((w) => send(w, "cfg", { ...cfg })); refreshMenus(); place(); };
+const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar() }; [win, cal, guide].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
 
 function createWidget() {
   win = new BrowserWindow({ ...common, ...widgetBounds(), focusable: false, alwaysOnTop: true });
   win.setAlwaysOnTop(true, "screen-saver");
   win.loadFile(path.join(__dirname, "src/widget.html"));
   win.once("ready-to-show", () => { if (!cfg.hidden) win.showInactive(); });
-  setInterval(() => { if (win && win.isVisible()) win.setAlwaysOnTop(true, "screen-saver"); }, 4000);   // 다른 창에 밀려도 다시 위로
+  let n = 0;
+  setInterval(() => {                                        // 다른 창 · 작업 표시줄에 밀려도 다시 위로
+    if (!win || !win.isVisible()) return;
+    if (cfg.corner === "tray") { win.setAlwaysOnTop(true, "screen-saver"); win.moveTop(); }
+    else if (++n % 8 === 0) win.setAlwaysOnTop(true, "screen-saver");
+  }, 500);
 }
 function createCalendar() {
   cal = new BrowserWindow({ ...common, ...aboveWidget(CAL), alwaysOnTop: true });
@@ -89,6 +138,11 @@ function menuTemplate() {
     { label: "위치", submenu: [
       { label: "오른쪽 아래", type: "radio", checked: cfg.corner !== "left", click: () => { cfg.corner = "right"; broadcast(); } },
       { label: "왼쪽 아래", type: "radio", checked: cfg.corner === "left", click: () => { cfg.corner = "left"; broadcast(); } },
+      { type: "separator" },
+      { label: "작업 표시줄 시계 위에 덮기 (실험)", type: "radio", checked: cfg.corner === "tray", click: () => { cfg.corner = "tray"; broadcast(); } },
+      { label: "  ← 조금 왼쪽으로", enabled: cfg.corner === "tray", click: () => { cfg.nudge -= 6; broadcast(); } },
+      { label: "  → 조금 오른쪽으로", enabled: cfg.corner === "tray", click: () => { cfg.nudge += 6; broadcast(); } },
+      { label: "  처음 자리로", enabled: cfg.corner === "tray" && cfg.nudge !== 0, click: () => { cfg.nudge = 0; broadcast(); } },
     ] },
     { type: "separator" },
     { label: cfg.hidden ? "날짜칸 보이기" : "날짜칸 잠깐 숨기기", click: () => setHidden(!cfg.hidden) },
@@ -100,8 +154,8 @@ function menuTemplate() {
 }
 function refreshMenus() { if (tray) tray.setContextMenu(Menu.buildFromTemplate(menuTemplate())); }
 
-ipcMain.handle("get-cfg", () => ({ ...cfg }));
-ipcMain.on("size", (_e, w) => { w = Math.max(150, Math.min(420, Number(w) || 236)); if (Math.abs(w - curW) > 1) { curW = w; place(); } });
+ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar() }));
+ipcMain.on("size", (_e, w) => { w = Math.max(60, Math.min(420, Number(w) || 236)); if (Math.abs(w - curW) > 1) { curW = w; place(); } });
 ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(480, Number(h) || 352)); if (h !== CAL.h) { CAL.h = h; if (cal && !cal.isDestroyed()) cal.setBounds(aboveWidget(CAL)); } });
 ipcMain.on("toggle-cal", toggleCalendar);
 ipcMain.on("close-cal", () => { if (cal) cal.hide(); });
@@ -116,7 +170,7 @@ app.whenReady().then(() => {
   tray = new Tray(img); tray.setToolTip("날짜메이트"); refreshMenus();
   tray.on("double-click", () => setHidden(!cfg.hidden));
   ["display-metrics-changed", "display-added", "display-removed"].forEach((ev) => screen.on(ev, () => setTimeout(place, 300)));
-  setInterval(place, 10000);                                  // 작업 표시줄 크기 · 위치가 바뀌어도 따라가요
+  setInterval(place, 3000);                                   // 작업 표시줄 크기 · 시계 자리가 바뀌어도 따라가요
   if (!cfg.guideSeen && process.platform === "win32") setTimeout(showGuide, 1200);
 });
 app.on("window-all-closed", (e) => e.preventDefault());
