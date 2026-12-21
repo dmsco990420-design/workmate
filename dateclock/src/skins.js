@@ -1,8 +1,8 @@
 // 날짜칸 스킨 — main.js(메뉴)와 화면(widget · calendar · balloon · guide) 모두 이 파일을 써요
 // bg: 바탕 · ink: 글자 · sub: 작은 글자 · accent: 오늘 표시 · line: 테두리 · icon: 왼쪽 그림(없으면 글자만)
 const SKINS = [
-  { id: "kitty",  name: "헬로키티", bg: "#ffecf2", ink: "#784050", sub: "#b98a98", accent: "#f07a9a", accentInk: "#ffffff", line: "#f6d3de", icon: "icons/kitty.png" },
-  { id: "mjk",    name: "먼작귀",   bg: "#fff8f0", ink: "#5a463c", sub: "#a38f80", accent: "#f2a7b6", accentInk: "#ffffff", line: "#f1e2d4", icon: "icons/mjk.png" },
+  { id: "kitty",  name: "헬로키티", bg: "#fffafc", ink: "#6b3a4a", sub: "#b9949f", accent: "#f9cbd9", accentInk: "#6b3a4a", line: "#fbe8ee", icon: "icons/kitty.png" },
+  { id: "mjk",    name: "먼작귀",   bg: "#fffdf8", ink: "#5a463c", sub: "#ab9a8d", accent: "#eddcc6", accentInk: "#5a463c", line: "#f3eadc", icon: "icons/mjk.png" },
 ];
 // 꾸미기에서 고르는 바탕색
 const COLORS = [
