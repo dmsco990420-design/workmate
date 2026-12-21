@@ -41,7 +41,8 @@ try { Object.assign(cfg, JSON.parse(fs.readFileSync(CFG(), "utf8"))); } catch {}
 { // 예전 스킨 이름 옮기기
   const old = { black: "#1c1c1c", white: "#ffffff", navy: "#1f2b47" };
   if (!cfg.custom || typeof cfg.custom !== "object") cfg.custom = { bg: "#ffffff", img: "" };
-  if (old[cfg.skin]) { cfg.custom.bg = old[cfg.skin]; cfg.skin = "custom"; }
+  if (!cfg.whiteBase) { cfg.custom.bg = "#ffffff"; cfg.whiteBase = true; }      // 내 스킨 기본 바탕은 흰색 (예전에 저장된 색도 한 번 흰색으로)
+  if (old[cfg.skin]) cfg.skin = "custom";
   else if (cfg.skin !== "custom" && !SKINS.some((k) => k.id === cfg.skin)) cfg.skin = "kitty";
 }
 const save = () => { try { fs.mkdirSync(app.getPath("userData"), { recursive: true }); fs.writeFileSync(CFG(), JSON.stringify(cfg)); } catch {} };
