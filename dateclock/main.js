@@ -7,7 +7,29 @@ const SKINS = require("./src/skins.js");
 
 app.setPath("userData", path.join(app.getPath("appData"), "날짜메이트"));
 const BUILD = "dev";                       // 빌드할 때 커밋 번호로 바뀌어요
-if (!app.requestSingleInstanceLock()) app.quit();
+// ── 한 번에 하나만 · 새 버전을 켜면 예전 버전을 끄고 바꿔요 ──
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function stopOtherCopies() {
+  if (process.platform !== "win32") return;
+  const names = [...new Set([path.basename(process.execPath, ".exe"), "날짜메이트"])].map((n) => `'${n.replace(/'/g, "''")}'`).join(",");
+  const keep = [process.pid, process.ppid].join(",");
+  const ps = `$k=@(${keep}); Get-Process -Name @(${names}) -ErrorAction SilentlyContinue | Where-Object { $k -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue`;
+  try { require("child_process").execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(ps, "utf16le").toString("base64")], { windowsHide: true, timeout: 8000, stdio: "ignore" }); } catch {}
+}
+let gotLock = app.requestSingleInstanceLock({ build: BUILD });
+if (!gotLock) {
+  // 켜져 있는 쪽이 다른 버전이면 스스로 꺼져요. 같은 버전이면 그쪽 날짜칸을 보여 주고 이쪽은 끝나요.
+  for (let i = 0; i < 8 && !gotLock; i++) { sleepSync(250); gotLock = app.requestSingleInstanceLock({ build: BUILD }); }
+  if (!gotLock && BUILD !== "dev") {
+    let other = null; try { other = JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "running.json"), "utf8")); } catch {}
+    if (!other || other.build !== BUILD) {           // 예전 시험판(0.1)처럼 스스로 안 꺼지는 버전은 꺼 줘요
+      stopOtherCopies();
+      for (let i = 0; i < 24 && !gotLock; i++) { sleepSync(250); gotLock = app.requestSingleInstanceLock({ build: BUILD }); }
+    }
+  }
+  if (!gotLock) { app.quit(); }
+}
+if (gotLock) { try { fs.mkdirSync(app.getPath("userData"), { recursive: true }); fs.writeFileSync(path.join(app.getPath("userData"), "running.json"), JSON.stringify({ pid: process.pid, build: BUILD })); } catch {} }
 
 const CFG = () => path.join(app.getPath("userData"), "settings.json");
 const cfg = { skin: "black", h24: false, seconds: false, corner: "right", guideSeen: false, hidden: false, nudge: 0 };
@@ -120,7 +142,8 @@ function showGuide() {
 }
 function setHidden(h) {
   cfg.hidden = h; save();
-  if (h) { win.hide(); if (cal) cal.hide(); } else win.showInactive();
+  if (win && !win.isDestroyed()) { if (h) win.hide(); else win.showInactive(); }
+  if (h && cal && !cal.isDestroyed()) cal.hide();
   refreshMenus();
 }
 const exePath = () => process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
@@ -159,12 +182,16 @@ ipcMain.on("size", (_e, w) => { w = Math.max(60, Math.min(420, Number(w) || 236)
 ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(480, Number(h) || 352)); if (h !== CAL.h) { CAL.h = h; if (cal && !cal.isDestroyed()) cal.setBounds(aboveWidget(CAL)); } });
 ipcMain.on("toggle-cal", toggleCalendar);
 ipcMain.on("close-cal", () => { if (cal) cal.hide(); });
-ipcMain.on("menu", () => Menu.buildFromTemplate(menuTemplate()).popup({ window: win }));
+ipcMain.on("menu", () => { if (win && !win.isDestroyed()) Menu.buildFromTemplate(menuTemplate()).popup({ window: win }); });
 ipcMain.on("open-clock-settings", () => shell.openExternal("ms-settings:dateandtime"));
 ipcMain.on("close-guide", () => { cfg.guideSeen = true; save(); if (guide) guide.close(); });
 
-app.on("second-instance", () => setHidden(false));
+app.on("second-instance", (_e, _argv, _cwd, data) => {
+  if (data && data.build && data.build !== BUILD) { app.quit(); return; }      // 새 버전이 켜지면 이쪽은 비켜 줘요
+  setTimeout(() => { if (win && !win.isDestroyed()) setHidden(false); }, 0);   // 창이 다 만들어진 뒤에
+});
 app.whenReady().then(() => {
+  if (!gotLock) return;
   createWidget();
   const img = nativeImage.createFromPath(path.join(__dirname, "build/icon.png")).resize({ width: 16, height: 16 });
   tray = new Tray(img); tray.setToolTip("날짜메이트"); refreshMenus();
