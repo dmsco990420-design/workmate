@@ -22,4 +22,5 @@ contextBridge.exposeInMainWorld("dc", {
   setColor: (hex) => ipcRenderer.send("set-color", hex),
   pickImage: () => ipcRenderer.invoke("pick-image"),
   clearImage: () => ipcRenderer.send("clear-image"),
+  holdCal: (v) => ipcRenderer.send("hold-cal", v),
 });

@@ -258,6 +258,7 @@ ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(area().height - 7
 ipcMain.on("toggle-cal", toggleCalendar);
 ipcMain.on("set-skin", (_e, id) => { if (id === "custom" || SKINS.some((k) => k.id === id)) { cfg.skin = id; broadcast(); } });
 ipcMain.on("set-color", (_e, hex) => { if (hexRgb(hex)) { cfg.custom.bg = String(hex).toLowerCase(); cfg.skin = "custom"; broadcast(); } });
+ipcMain.on("hold-cal", (_e, v) => { holdCal = !!v; });
 ipcMain.on("clear-image", () => { cfg.custom.img = ""; broadcast(); });
 ipcMain.handle("pick-image", async () => {
   holdCal = true;
