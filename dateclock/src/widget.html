@@ -16,16 +16,16 @@
   body.bar { padding: 0; }
   body.bar { align-items: center; }
   /* 캐릭터 스킨: 작업 표시줄 위에 작은 알약처럼 */
-  body.bar .card { width: 100%; height: calc(100% - 8px); justify-content: center; border-radius: 999px; box-shadow: none; border: 0; gap: 6px; padding: 0 10px 0 6px; }
+  body.bar .card { width: 100%; height: calc(100% - 4px); justify-content: center; border-radius: 12px; box-shadow: none; border: 0; gap: 7px; padding: 0 12px 0 8px; }
   /* 블랙 · 화이트: 작업 표시줄 색을 그대로 따라가서 원래 시계처럼 */
   body.bar.blend .card { height: 100%; border-radius: 0; background: var(--barbg); color: var(--barink); }
   body.bar.blend #time small, body.bar.blend #date { color: var(--barink); opacity: .92; }
   body.bar .card.noicon { padding-left: 10px; }
-  body.bar .card img { width: 24px; height: 24px; }
-  body.bar .txt { align-items: center; }
-  body.bar #time { font-size: 15px; }
-  body.bar #time small { font-size: 12px; margin-right: 3px; }
-  body.bar #date { font-size: 12px; margin-top: 3px; }
+  body.bar .card img { width: 22px; height: 22px; }
+  body.bar .txt { align-items: center; line-height: 1.05; gap: 0; }
+  body.bar #time { font-size: 14px; line-height: 1.05; }
+  body.bar #time small { font-size: 11px; margin-right: 3px; }
+  body.bar #date { font-size: 11px; margin-top: 2px; line-height: 1.05; }
 </style>
 </head>
 <body>
