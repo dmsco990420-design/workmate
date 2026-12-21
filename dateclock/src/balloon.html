@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+  body { width: 100vw; height: 100vh; padding: 6px; display: flex; align-items: flex-end; }
+  .card { width: 100%; padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 14px; }
+  .card img { width: 28px; height: 28px; object-fit: contain; }
+  .bell { width: 26px; height: 26px; border-radius: 13px; background: var(--accent); color: var(--accentInk); display: flex; align-items: center; justify-content: center; font-size: 14px; flex: none; }
+  #msg { font-size: 15px; line-height: 1.3; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .x { font-size: 12px; color: var(--sub); }
+</style>
+</head>
+<body>
+  <div class="card" id="card"><img id="icon" alt=""><div class="bell" id="bell">!</div><div id="msg"></div><div class="x">닫기</div></div>
+<script src="skins.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  function applySkin(c) {
+    const s = SKINS.find((k) => k.id === c.skin) || SKINS[0];
+    for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
+    $("icon").style.display = s.icon ? "" : "none"; $("bell").style.display = s.icon ? "none" : ""; if (s.icon) $("icon").src = s.icon;
+  }
+  $("card").onclick = () => window.dc && window.dc.closeBalloon();
+  if (window.dc) { window.dc.onCfg(applySkin); window.dc.onBalloon((t) => { $("msg").textContent = t; }); }
+</script>
+</body>
+</html>

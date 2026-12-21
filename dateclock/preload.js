@@ -9,4 +9,13 @@ contextBridge.exposeInMainWorld("dc", {
   menu: () => ipcRenderer.send("menu"),
   openClockSettings: () => ipcRenderer.send("open-clock-settings"),
   closeGuide: () => ipcRenderer.send("close-guide"),
+  getData: () => ipcRenderer.invoke("get-data"),
+  setData: (part) => ipcRenderer.send("set-data", part),
+  onData: (cb) => ipcRenderer.on("data", (_e, d) => cb(d)),
+  onTimer: (cb) => { ipcRenderer.on("timer", (_e, t) => cb(t)); ipcRenderer.invoke("get-timer").then(cb); },
+  timer: (cmd) => ipcRenderer.send("timer", cmd),
+  onFlash: (cb) => ipcRenderer.on("flash", () => cb()),
+  onBalloon: (cb) => ipcRenderer.on("balloon", (_e, t) => cb(t)),
+  closeBalloon: () => ipcRenderer.send("close-balloon"),
+  testAlarm: (t) => ipcRenderer.send("test-alarm", t),
 });

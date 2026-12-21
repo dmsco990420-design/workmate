@@ -23,6 +23,9 @@
   body.bar #time { font-size: 14px; line-height: 1.05; }
   body.bar #time small { font-size: 11px; margin-right: 3px; }
   body.bar #date { font-size: 11px; margin-top: 2px; line-height: 1.05; }
+  .card.flash { animation: flash .5s ease-in-out 6 alternate; }
+  @keyframes flash { from { filter: none; } to { filter: brightness(1.35) saturate(1.3); transform: scale(1.04); } }
+  #date.tm { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -47,9 +50,14 @@
     const d = new Date(); let h = d.getHours(); const m = p2(d.getMinutes()); const sec = cfg.seconds ? ":" + p2(d.getSeconds()) : "";
     if (cfg.h24) $("time").textContent = `${p2(h)}:${m}${sec}`;
     else { const ap = h < 12 ? "오전" : "오후"; h = h % 12 || 12; $("time").innerHTML = `<small>${ap}</small>${h}:${m}${sec}`; }
+    $("date").classList.toggle("tm", !!tmText());
+    if (tmText()) $("date").textContent = tmText(); else
     $("date").textContent = cfg.bar ? `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()][0]})` : `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}`;
     fit();
   }
+  let tm = { mode: "idle" };
+  const mmss = (ms) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${p2(t % 60)}`; };
+  const tmText = () => tm.mode === "idle" ? "" : `${tm.paused ? "멈춤" : tm.mode === "focus" ? "집중" : "휴식"} ${mmss(tm.left)}`;
   let lastW = 0;
   function fit() {            // 글자 길이에 맞춰 창 너비를 알려 줘요 (오른쪽 끝은 그대로)
     const w = cfg.bar ? Math.ceil(document.querySelector('.txt').getBoundingClientRect().width + ($("icon").style.display === 'none' ? 20 : 46) + 7)
@@ -60,6 +68,10 @@
   $("card").addEventListener("click", () => window.dc && window.dc.toggleCalendar());
   $("card").addEventListener("contextmenu", (e) => { e.preventDefault(); window.dc && window.dc.menu(); });
   if (window.dc) window.dc.onCfg((c) => { cfg = c; applySkin(); tick(); });
+  if (window.dc) {
+    window.dc.onTimer((t) => { const was = tm.mode; tm = t; if (was !== t.mode || t.mode !== "idle") tick(); });
+    window.dc.onFlash(() => { const c = $("card"); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 3200); });
+  }
   applySkin(); document.fonts.ready.then(loop);
 </script>
 </body>

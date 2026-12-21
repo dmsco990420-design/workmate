@@ -5,63 +5,323 @@
 <link rel="stylesheet" href="common.css">
 <style>
   body { width: 100vw; height: 100vh; padding: 8px; }
-  .card { width: 100%; padding: 16px 16px 14px; display: flex; flex-direction: column; }
-  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .head img { width: 30px; height: 30px; object-fit: contain; margin-right: 8px; }
-  .title { display: flex; align-items: center; font-size: 20px; }
-  .nav { display: flex; gap: 6px; }
-  .nav button { font: inherit; font-size: 15px; width: 30px; height: 30px; border-radius: 15px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
-  .nav button.today { width: auto; padding: 0 10px; }
-  .nav button:hover { border-color: var(--sub); }
-  .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; text-align: center; flex: 1; align-content: start; }
-  .wd { font-size: 13px; color: var(--sub); padding-bottom: 6px; }
-  .d { font-size: 15px; height: 30px; line-height: 30px; width: 30px; margin: 0 auto; border-radius: 15px; }
-  .sun { color: #e2463c; } .sat { color: #3a7fd0; }
+  .card { width: 100%; max-height: calc(100vh - 16px); padding: 14px 16px 12px; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+  .card::-webkit-scrollbar { width: 6px; } .card::-webkit-scrollbar-thumb { background: var(--sub); border-radius: 3px; opacity: .5; }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .head img { width: 28px; height: 28px; object-fit: contain; margin-right: 8px; }
+  .title { display: flex; align-items: center; font-size: 19px; }
+  .nav { display: flex; gap: 5px; }
+  button { font: inherit; color: var(--ink); background: transparent; cursor: pointer; }
+  .nav button { font-size: 14px; width: 28px; height: 28px; border-radius: 14px; border: 1.5px solid var(--line); }
+  .nav button.today { width: auto; padding: 0 9px; }
+  .nav button:hover, .mini:hover { border-color: var(--sub); }
+  .info { font-size: 12.5px; color: var(--sub); margin-bottom: 6px; min-height: 17px; display: flex; justify-content: space-between; gap: 8px; }
+  .info b { font-weight: normal; color: #e2463c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 1px; text-align: center; }
+  .wd { font-size: 12px; color: var(--sub); padding-bottom: 3px; }
+  .d { position: relative; font-size: 14px; height: 27px; line-height: 27px; width: 27px; margin: 0 auto; border-radius: 14px; cursor: pointer; }
+  .d:hover { outline: 1.5px solid var(--sub); }
+  .d.sel { outline: 1.5px solid var(--ink); }
+  .d.dot::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: currentColor; opacity: .7; }
+  .sun, .hol { color: #e2463c; } .sat { color: #3a7fd0; }
   .out { opacity: .32; }
   .now { background: var(--accent); color: var(--accentInk) !important; }
+  .holi { font-size: 12px; color: var(--sub); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .sec { border-top: 1.5px solid var(--line); margin-top: 10px; padding-top: 8px; }
+  .card.white-line .sec { border-top-color: var(--line); }
+  .st { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--sub); margin-bottom: 4px; }
+  .mini { font-size: 12px; border: 1.5px solid var(--line); border-radius: 11px; padding: 1px 8px; color: var(--sub); }
+  .row { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 2px 0; min-height: 24px; }
+  .row .grow { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .del { font-size: 12px; color: var(--sub); visibility: hidden; padding: 0 2px; }
+  .row:hover .del { visibility: visible; }
+  .row .dd { font-size: 14px; color: var(--ink); white-space: nowrap; }
+  .row .sm { font-size: 12px; color: var(--sub); white-space: nowrap; }
+  .chk { width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid var(--sub); flex: none; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; }
+  .chk.on { background: var(--accent); border-color: var(--accent); color: var(--accentInk); }
+  .done .grow { text-decoration: line-through; color: var(--sub); }
+  input { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1.5px solid var(--line); border-radius: 8px; padding: 3px 7px; outline: none; min-width: 0; }
+  input:focus { border-color: var(--sub); }
+  input::placeholder { color: var(--sub); opacity: .8; }
+  .add { display: flex; gap: 5px; margin-top: 4px; }
+  .add .tg { font-size: 12px; border: 1.5px solid var(--line); border-radius: 8px; padding: 0 6px; color: var(--sub); white-space: nowrap; }
+  .add .tg.on { color: var(--ink); border-color: var(--sub); }
+  .add .ok { font-size: 12px; border-radius: 8px; padding: 0 9px; background: var(--accent); color: var(--accentInk); border: 0; white-space: nowrap; }
+  .err { font-size: 11.5px; color: #e2463c; min-height: 0; margin-top: 2px; }
+  .empty { font-size: 12.5px; color: var(--sub); padding: 2px 0; }
+
+  .tm { display: flex; align-items: center; gap: 10px; }
+  .tm .big { font-size: 26px; min-width: 76px; }
+  .tm .lab { font-size: 12px; color: var(--sub); }
+  .tm .btns { margin-left: auto; display: flex; gap: 5px; }
+  .tm .btns button { font-size: 13px; border: 1.5px solid var(--line); border-radius: 13px; padding: 2px 10px; }
+  .tm .btns button.go { background: var(--accent); color: var(--accentInk); border-color: var(--accent); }
+  .bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: 0; }
+  .card.solid .bar { background: rgba(127,127,127,.25); }
+  .card.solid .sec { border-top-color: rgba(127,127,127,.25); }
 </style>
 </head>
 <body>
-  <div class="card">
+  <div class="card" id="card">
     <div class="head">
       <div class="title"><img id="icon" alt=""><span id="ym"></span></div>
       <div class="nav"><button id="prev">&lt;</button><button id="today" class="today">오늘</button><button id="next">&gt;</button></div>
     </div>
+    <div class="info"><span id="selInfo"></span><b id="selHol"></b></div>
     <div class="grid" id="grid"></div>
+    <div class="holi" id="holi"></div>
+
+    <div class="sec">
+      <div class="st"><span>D-day</span><button class="mini" id="ddPlus">+ 추가</button></div>
+      <div id="ddList"></div>
+      <div id="ddAdd" style="display:none">
+        <div class="add">
+          <input id="ddName" placeholder="이름" style="flex:1.3">
+          <input id="ddDate" placeholder="2027.3.2" style="flex:1">
+          <button class="tg" id="ddYearly">매년</button>
+          <button class="ok" id="ddOk">추가</button>
+        </div>
+        <div class="err" id="ddErr"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="st"><span>오늘 할 일 <span id="todoCnt"></span></span><button class="mini" id="todoClear" style="display:none">완료 지우기</button></div>
+      <div id="todoList"></div>
+      <div class="add"><input id="todoIn" placeholder="할 일을 적고 Enter" style="flex:1"></div>
+    </div>
+
+    <div class="sec">
+      <div class="st"><span>집중 타이머</span><button class="mini" id="preset"></button></div>
+      <div class="tm">
+        <div class="big" id="tmBig">25:00</div>
+        <div class="lab" id="tmLab">대기</div>
+        <div class="btns"><button class="go" id="tmGo">시작</button><button id="tmReset">처음으로</button></div>
+      </div>
+      <div class="bar"><i id="tmBar"></i></div>
+    </div>
+
+    <div class="sec">
+      <div class="st"><span>알림</span><button class="mini" id="alPlus">+ 추가</button></div>
+      <div id="alList"></div>
+      <div id="alAdd" style="display:none">
+        <div class="add">
+          <input id="alTime" placeholder="09:30" style="width:62px">
+          <input id="alText" placeholder="알림 내용" style="flex:1">
+          <button class="tg on" id="alRep">매일</button>
+          <button class="ok" id="alOk">추가</button>
+        </div>
+        <div class="err" id="alErr"></div>
+      </div>
+    </div>
   </div>
 <script src="skins.js"></script>
+<script src="kdate.js"></script>
 <script>
   let cfg = { skin: "black" }; const $ = (id) => document.getElementById(id);
+  const DAYS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+  const p2 = (n) => String(n).padStart(2, "0");
+  const keyOf = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   let view = new Date(); view.setDate(1);
+  let sel = new Date();
+  let data = { ddays: [], todos: [], alarms: [] };
+  let tm = { mode: "idle", left: 0, total: 0, paused: false, preset: [25, 5] };
+
   function applySkin() {
     const s = SKINS.find((k) => k.id === cfg.skin) || SKINS[0];
     for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
     $("icon").style.display = s.icon ? "" : "none"; if (s.icon) $("icon").src = s.icon;
+    const solid = s.line === s.bg;                                   // 테두리 색이 바탕과 같으면 칸 · 구분선을 흐린 회색으로
+    $("card").classList.toggle("solid", solid);
+    if (solid) document.documentElement.style.setProperty("--line", "rgba(140,140,140,.38)");
+  }
+  const save = (part) => { if (window.dc) window.dc.setData(part); };
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  const resize = () => { if (window.dc) requestAnimationFrame(() => window.dc.calSize(Math.ceil($("card").scrollHeight) + 16)); };
+
+  // ── 달력 ──
+  function lunarText(d) {
+    const l = KDATE.toLunar(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    return l ? `음력 ${l.leap ? "윤" : ""}${l.m}월 ${l.d}일` : "";
+  }
+  function ddayDates() {
+    const set = new Set();
+    for (const x of data.ddays) { const t = nextDate(x); if (t) set.add(keyOf(t)); }
+    return set;
   }
   function draw() {
     const y = view.getFullYear(), m = view.getMonth(); const t = new Date();
     $("ym").textContent = `${y}년 ${m + 1}월`;
-    const g = $("grid"); g.innerHTML = "";
-    ["일", "월", "화", "수", "목", "금", "토"].forEach((w, i) => { const e = document.createElement("div"); e.className = "wd" + (i === 0 ? " sun" : i === 6 ? " sat" : ""); e.textContent = w; g.appendChild(e); });
-    const first = new Date(y, m, 1).getDay(); const start = new Date(y, m, 1 - first);
+    const g = $("grid"); g.innerHTML = ""; const dds = ddayDates();
+    ["일", "월", "화", "수", "목", "금", "토"].forEach((w, i) => g.appendChild(el("div", "wd" + (i === 0 ? " sun" : i === 6 ? " sat" : ""), w)));
+    const start = new Date(y, m, 1 - new Date(y, m, 1).getDay());
     for (let i = 0; i < 42; i++) {
       const d = new Date(start); d.setDate(start.getDate() + i);
-      const e = document.createElement("div"); const wd = d.getDay();
-      e.className = "d" + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") + (d.getMonth() !== m ? " out" : "") +
-        (d.toDateString() === t.toDateString() ? " now" : "");
-      e.textContent = d.getDate(); g.appendChild(e);
+      const wd = d.getDay(); const hol = KDATE.holidayName(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      const e = el("div", "d" + (hol || wd === 0 ? " hol" : wd === 6 ? " sat" : "") + (d.getMonth() !== m ? " out" : "") +
+        (d.toDateString() === t.toDateString() ? " now" : "") + (d.toDateString() === sel.toDateString() ? " sel" : "") + (dds.has(keyOf(d)) ? " dot" : ""), d.getDate());
+      e.title = [hol, lunarText(d)].filter(Boolean).join(" · ");
+      e.onclick = () => { sel = d; if (d.getMonth() !== m) { view = new Date(d); view.setDate(1); }
+        if ($("ddAdd").style.display !== "none") $("ddDate").value = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+        draw(); };
+      g.appendChild(e);
     }
-    if (window.dc) window.dc.calSize(Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 16);
+    $("selInfo").textContent = `${sel.getMonth() + 1}월 ${sel.getDate()}일 ${DAYS[sel.getDay()]} · ${lunarText(sel)}`;
+    $("selHol").textContent = KDATE.holidayName(sel.getFullYear(), sel.getMonth() + 1, sel.getDate());
+    const hs = Object.entries(KDATE.holidays(y)).filter(([k]) => +k.slice(5, 7) === m + 1).sort();
+    const merged = []; for (const [k, n] of hs) { const last = merged[merged.length - 1]; const dd = +k.slice(8);
+      if (last && last.name === n && last.to === dd - 1) last.to = dd; else merged.push({ from: dd, to: dd, name: n }); }
+    $("holi").textContent = merged.length ? "공휴일  " + merged.map((h) => `${h.from}${h.to !== h.from ? "~" + h.to : ""}일 ${h.name}`).join(" · ") : "";
+    $("holi").style.display = merged.length ? "" : "none";
+    resize();
   }
   $("prev").onclick = () => { view.setMonth(view.getMonth() - 1); draw(); };
   $("next").onclick = () => { view.setMonth(view.getMonth() + 1); draw(); };
-  $("today").onclick = () => { view = new Date(); view.setDate(1); draw(); };
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && window.dc) window.dc.closeCalendar(); });
-  if (window.dc) {
-    window.dc.onCfg((c) => { cfg = c; applySkin(); });
-    window.dc.onShow(() => { view = new Date(); view.setDate(1); draw(); });
+  $("today").onclick = () => { view = new Date(); view.setDate(1); sel = new Date(); draw(); };
+
+  // ── D-day ──
+  function parseDate(s) {
+    const m = String(s).trim().match(/^(?:(\d{4})\s*[.\-/년]\s*)?(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*일?\.?$/);
+    if (!m) return null;
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    let y = m[1] ? +m[1] : t.getFullYear(); const mo = +m[2], d = +m[3];
+    let dt = new Date(y, mo - 1, d); if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+    if (!m[1] && dt < t) dt = new Date(y + 1, mo - 1, d);           // 연도를 안 쓰면 다가오는 날로
+    return dt;
   }
-  applySkin(); draw();
+  function nextDate(x) {                                          // 매년 반복이면 다가오는 날
+    const [y, m, d] = x.date.split("-").map(Number); const t = new Date(); t.setHours(0, 0, 0, 0);
+    if (!x.yearly) return new Date(y, m - 1, d);
+    let dt = new Date(t.getFullYear(), m - 1, d); if (dt < t) dt = new Date(t.getFullYear() + 1, m - 1, d); return dt;
+  }
+  function ddText(dt) {
+    const t = new Date(); t.setHours(0, 0, 0, 0); const n = Math.round((dt - t) / 864e5);
+    return n === 0 ? "D-day" : n > 0 ? `D-${n}` : `D+${-n}`;
+  }
+  function drawDdays() {
+    const L = $("ddList"); L.innerHTML = "";
+    const items = data.ddays.map((x) => ({ x, dt: nextDate(x) })).sort((a, b) => a.dt - b.dt);
+    if (!items.length) L.appendChild(el("div", "empty", "시험 · 기념일 · 월급날을 넣어 보세요"));
+    for (const { x, dt } of items) {
+      const r = el("div", "row");
+      r.appendChild(el("span", "grow", x.name));
+      r.appendChild(el("span", "sm", `${dt.getMonth() + 1}.${dt.getDate()}${x.yearly ? " 매년" : ""}`));
+      r.appendChild(el("span", "dd", ddText(dt)));
+      const del = el("button", "del", "✕"); del.title = "지우기";
+      del.onclick = () => { data.ddays = data.ddays.filter((k) => k.id !== x.id); save({ ddays: data.ddays }); drawDdays(); draw(); };
+      r.appendChild(del); L.appendChild(r);
+    }
+    resize();
+  }
+  $("ddPlus").onclick = () => { const a = $("ddAdd"); a.style.display = a.style.display === "none" ? "" : "none";
+    if (a.style.display === "") { $("ddDate").value = `${sel.getFullYear()}.${sel.getMonth() + 1}.${sel.getDate()}`; $("ddName").focus(); } resize(); };
+  $("ddYearly").onclick = () => $("ddYearly").classList.toggle("on");
+  function addDday() {
+    const name = $("ddName").value.trim(); const dt = parseDate($("ddDate").value);
+    if (!name) { $("ddErr").textContent = "이름을 적어 주세요"; return; }
+    if (!dt) { $("ddErr").textContent = "날짜는 2027.3.2 처럼 적어 주세요"; return; }
+    data.ddays.push({ id: uid(), name: name.slice(0, 30), date: keyOf(dt), yearly: $("ddYearly").classList.contains("on") });
+    save({ ddays: data.ddays }); $("ddName").value = ""; $("ddErr").textContent = ""; $("ddYearly").classList.remove("on");
+    $("ddAdd").style.display = "none"; drawDdays(); draw();
+  }
+  $("ddOk").onclick = addDday;
+  [$("ddName"), $("ddDate")].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") addDday(); }));
+  [$("ddName"), $("ddDate")].forEach((i) => i.addEventListener("input", () => { $("ddErr").textContent = ""; }));
+
+  // ── 오늘 할 일 ──
+  function drawTodos() {
+    const L = $("todoList"); L.innerHTML = "";
+    for (const x of data.todos) {
+      const r = el("div", "row" + (x.done ? " done" : ""));
+      const c = el("span", "chk" + (x.done ? " on" : ""), x.done ? "✓" : "");
+      c.onclick = () => { x.done = !x.done; save({ todos: data.todos }); drawTodos(); };
+      r.appendChild(c); r.appendChild(el("span", "grow", x.text));
+      const del = el("button", "del", "✕"); del.title = "지우기";
+      del.onclick = () => { data.todos = data.todos.filter((k) => k.id !== x.id); save({ todos: data.todos }); drawTodos(); };
+      r.appendChild(del); L.appendChild(r);
+    }
+    const done = data.todos.filter((x) => x.done).length;
+    $("todoCnt").textContent = data.todos.length ? `${done}/${data.todos.length}` : "";
+    $("todoClear").style.display = done ? "" : "none";
+    resize();
+  }
+  $("todoIn").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return; const v = $("todoIn").value.trim(); if (!v) return;
+    data.todos.push({ id: uid(), text: v.slice(0, 60), done: false }); $("todoIn").value = ""; save({ todos: data.todos }); drawTodos();
+  });
+  $("todoClear").onclick = () => { data.todos = data.todos.filter((x) => !x.done); save({ todos: data.todos }); drawTodos(); };
+
+  // ── 집중 타이머 ──
+  const mmss = (ms) => { const t = Math.ceil(ms / 1000); return `${p2(Math.floor(t / 60))}:${p2(t % 60)}`; };
+  function drawTimer() {
+    const [f, r] = tm.preset || [25, 5];
+    $("preset").textContent = `집중 ${f}분 · 휴식 ${r}분`;
+    $("preset").style.opacity = tm.mode === "idle" ? 1 : .45;
+    $("preset").title = tm.mode === "idle" ? "눌러서 시간 바꾸기" : "타이머를 멈춘 뒤 바꿀 수 있어요";
+    if (tm.mode === "idle") { $("tmBig").textContent = `${p2(f)}:00`; $("tmLab").textContent = "대기"; $("tmBar").style.width = "0"; }
+    else {
+      $("tmBig").textContent = mmss(tm.left);
+      $("tmLab").textContent = (tm.mode === "focus" ? "집중" : "휴식") + (tm.paused ? " · 멈춤" : " 중");
+      $("tmBar").style.width = tm.total ? (100 * (1 - tm.left / tm.total)).toFixed(1) + "%" : "0";
+    }
+    $("tmGo").textContent = tm.mode !== "idle" && !tm.paused ? "멈춤" : tm.paused ? "계속" : "시작";
+  }
+  $("tmGo").onclick = () => window.dc && window.dc.timer(tm.mode !== "idle" && !tm.paused ? "pause" : "start");
+  $("tmReset").onclick = () => window.dc && window.dc.timer("reset");
+  $("preset").onclick = () => window.dc && window.dc.timer("preset");
+
+  // ── 알림 ──
+  function parseTime(s) {
+    const m = String(s).trim().match(/^(오전|오후)?\s*(\d{1,2})\s*(?::|시)\s*(\d{1,2})?\s*분?$/) || String(s).trim().match(/^(오전|오후)?\s*(\d{1,2})()$/);
+    if (!m) return null;
+    let h = +m[2]; const mi = m[3] ? +m[3] : 0;
+    if (m[1] === "오후" && h < 12) h += 12; if (m[1] === "오전" && h === 12) h = 0;
+    if (h > 23 || mi > 59) return null; return `${p2(h)}:${p2(mi)}`;
+  }
+  function timeLabel(hm) { const [h, m] = hm.split(":").map(Number); if (cfg.h24) return hm; return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${p2(m)}`; }
+  function drawAlarms() {
+    const L = $("alList"); L.innerHTML = "";
+    const items = data.alarms.slice().sort((a, b) => a.time.localeCompare(b.time));
+    if (!items.length) L.appendChild(el("div", "empty", "정한 시간에 날짜칸 위로 말풍선이 떠요"));
+    for (const x of items) {
+      const r = el("div", "row" + (x.on ? "" : " done"));
+      const c = el("span", "chk" + (x.on ? " on" : ""), x.on ? "✓" : ""); c.title = x.on ? "켜짐 (눌러서 끄기)" : "꺼짐 (눌러서 켜기)";
+      c.onclick = () => { x.on = !x.on; save({ alarms: data.alarms }); drawAlarms(); };
+      r.appendChild(c);
+      r.appendChild(el("span", "dd", timeLabel(x.time)));
+      r.appendChild(el("span", "grow", x.text || "알림"));
+      r.appendChild(el("span", "sm", x.repeat === "once" ? "한 번" : "매일"));
+      const del = el("button", "del", "✕"); del.title = "지우기";
+      del.onclick = () => { data.alarms = data.alarms.filter((k) => k.id !== x.id); save({ alarms: data.alarms }); drawAlarms(); };
+      r.appendChild(del); L.appendChild(r);
+    }
+    resize();
+  }
+  $("alPlus").onclick = () => { const a = $("alAdd"); a.style.display = a.style.display === "none" ? "" : "none"; if (a.style.display === "") $("alTime").focus(); resize(); };
+  $("alRep").onclick = () => { const b = $("alRep"); const once = b.textContent === "매일"; b.textContent = once ? "한 번" : "매일"; };
+  function addAlarm() {
+    const t = parseTime($("alTime").value); const text = $("alText").value.trim();
+    if (!t) { $("alErr").textContent = "시간은 09:30 이나 오후 3:00 처럼 적어 주세요"; return; }
+    data.alarms.push({ id: uid(), time: t, text: text.slice(0, 40), repeat: $("alRep").textContent === "한 번" ? "once" : "daily", on: true });
+    save({ alarms: data.alarms }); $("alTime").value = ""; $("alText").value = ""; $("alErr").textContent = ""; $("alAdd").style.display = "none"; drawAlarms();
+  }
+  $("alOk").onclick = addAlarm;
+  [$("alTime"), $("alText")].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") addAlarm(); }));
+  [$("alTime"), $("alText")].forEach((i) => i.addEventListener("input", () => { $("alErr").textContent = ""; }));
+
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && window.dc) window.dc.closeCalendar(); });
+  function drawAll() { draw(); drawDdays(); drawTodos(); drawTimer(); drawAlarms(); }
+  if (window.dc) {
+    window.dc.onCfg((c) => { cfg = c; applySkin(); drawAlarms(); });
+    window.dc.onShow(() => { view = new Date(); view.setDate(1); sel = new Date(); drawAll(); });
+    window.dc.getData().then((d) => { data = { ddays: [], todos: [], alarms: [], ...d }; drawAll(); });
+    window.dc.onData((d) => { data = { ddays: [], todos: [], alarms: [], ...d }; drawDdays(); drawTodos(); drawAlarms(); draw(); });
+    window.dc.onTimer((t) => { tm = t; drawTimer(); });
+  }
+  applySkin(); drawAll();
 </script>
 </body>
 </html>

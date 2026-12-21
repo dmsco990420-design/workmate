@@ -1,6 +1,6 @@
 // 날짜메이트 (시험판) — 작업 표시줄 바로 위, 화면 오른쪽 아래 구석에 붙는 스킨 날짜칸
 // 누르면 달력 · 오른쪽 클릭이나 트레이 아이콘으로 스킨 · 12/24시간 · 위치 · 자동 실행 · 끄기
-const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, desktopCapturer } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell} = require("electron");
 const path = require("path");
 const fs = require("fs");
 const SKINS = require("./src/skins.js");
@@ -41,8 +41,8 @@ const save = () => { try { fs.mkdirSync(app.getPath("userData"), { recursive: tr
 
 const GAP = 6;               // 작업 표시줄과 날짜칸 사이 (창 둘레 그림자 여백 8px은 따로)
 const H = 76;                // 날짜칸 창 높이 (카드 60 + 위아래 여백)
-const CAL = { w: 320, h: 352 }, GUIDE = { w: 380, h: 268 };
-let win = null, cal = null, guide = null, tray = null, curW = 236;
+const CAL = { w: 340, h: 640 }, GUIDE = { w: 380, h: 268 };
+let win = null, cal = null, guide = null, tray = null, balloon = null, curW = 236;
 
 const area = () => screen.getPrimaryDisplay().workArea;      // 작업 표시줄을 뺀 화면
 
@@ -81,27 +81,60 @@ function taskbarRect() {                                     // 아래쪽 작업
   const bottom = a.y + a.height;
   return bottom < b.y + b.height ? { x: b.x, y: bottom, width: b.width, height: b.y + b.height - bottom } : null;
 }
-// 작업 표시줄 색 읽기: 날짜칸 바로 왼쪽 작업 표시줄의 맨 윗줄 색을 몇 군데 읽어서 가운뎃값을 써요 (20초마다)
-let barColor = null;
-async function sampleBar() {
-  if (cfg.corner !== "tray" || !win || win.isDestroyed() || !win.isVisible()) return;
-  try {
-    const d = screen.getPrimaryDisplay(); const B = d.bounds; const tw = Math.round(B.width / 2), th = Math.round(B.height / 2);
-    const srcs = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: tw, height: th } });
-    const src = srcs.find((x) => String(x.display_id) === String(d.id)) || srcs[0]; if (!src) return;
-    const img = src.thumbnail; const sz = img.getSize(); const bmp = img.toBitmap();
-    const wb = win.getBounds(); const px = [];
-    for (const yy of [wb.y + 1, wb.y + wb.height - 2]) for (let k = 0; k < 9; k++) {
-      const x = Math.round((wb.x - 8 - k * 7 - B.x) * sz.width / B.width), y = Math.round((yy - B.y) * sz.height / B.height);
-      if (x < 0 || y < 0 || x >= sz.width || y >= sz.height) continue;
-      const i = (y * sz.width + x) * 4; px.push([bmp[i + 2], bmp[i + 1], bmp[i]]);       // BGRA → RGB
-    }
-    if (!px.length) return;
-    const med = (j) => px.map((p) => p[j]).sort((a, b) => a - b)[Math.floor(px.length / 2)];
-    const hex = "#" + [med(0), med(1), med(2)].map((v) => v.toString(16).padStart(2, "0")).join("");
-    if (hex !== barColor) { barColor = hex; broadcast(); }
-  } catch (e) {}
+// ── D-day · 할 일 · 알림 · 집중 타이머 ───────────────────────────
+const DATA = () => path.join(app.getPath("userData"), "data.json");
+const data = { ddays: [], todos: [], alarms: [], preset: 0 };
+try { Object.assign(data, JSON.parse(fs.readFileSync(DATA(), "utf8"))); } catch {}
+const saveData = () => { try { fs.writeFileSync(DATA(), JSON.stringify(data)); } catch {} };
+const PRESETS = [[25, 5], [50, 10], [15, 3]];
+const timer = { mode: "idle", endAt: 0, left: 0, paused: false, total: 0 };
+const timerState = () => ({ mode: timer.mode, paused: timer.paused, total: timer.total, preset: PRESETS[data.preset] || PRESETS[0],
+  left: timer.mode === "idle" ? 0 : timer.paused ? timer.left : Math.max(0, timer.endAt - Date.now()) });
+const sendTimer = () => { const t = timerState(); send(win, "timer", t); send(cal, "timer", t); };
+function startPhase(mode) {
+  const [f, r] = PRESETS[data.preset] || PRESETS[0];
+  timer.mode = mode; timer.total = (mode === "focus" ? f : r) * 60000; timer.endAt = Date.now() + timer.total; timer.paused = false; timer.left = 0;
 }
+function timerCmd(cmd) {
+  if (cmd === "start") {
+    if (timer.mode === "idle") startPhase("focus");
+    else if (timer.paused) { timer.endAt = Date.now() + timer.left; timer.paused = false; }
+  } else if (cmd === "pause") { if (timer.mode !== "idle" && !timer.paused) { timer.left = Math.max(0, timer.endAt - Date.now()); timer.paused = true; } }
+  else if (cmd === "reset") { timer.mode = "idle"; timer.paused = false; }
+  else if (cmd === "preset") { if (timer.mode === "idle") { data.preset = (data.preset + 1) % PRESETS.length; saveData(); } }
+  sendTimer();
+}
+const BAL = { w: 270, h: 70 };
+function notify(text) {
+  send(win, "flash");
+  if (!balloon || balloon.isDestroyed()) {
+    balloon = new BrowserWindow({ ...common, ...aboveWidget(BAL), focusable: false, alwaysOnTop: true });
+    balloon.setAlwaysOnTop(true, "screen-saver");
+    balloon.on("closed", () => { balloon = null; });
+    balloon.loadFile(path.join(__dirname, "src/balloon.html"));
+    balloon.webContents.once("did-finish-load", () => { send(balloon, "cfg", { ...cfg, bar: !!onBar() }); send(balloon, "balloon", text); balloon.showInactive(); });
+  } else { balloon.setBounds(aboveWidget(BAL)); send(balloon, "balloon", text); balloon.showInactive(); }
+  clearTimeout(notify.t); notify.t = setTimeout(() => { if (balloon && !balloon.isDestroyed()) balloon.close(); }, 15000);
+}
+const p2 = (n) => String(n).padStart(2, "0");
+let lastAlarmKey = "";
+function secondTick() {
+  if (timer.mode !== "idle" && !timer.paused && Date.now() >= timer.endAt) {
+    if (timer.mode === "focus") { startPhase("rest"); notify(`집중 끝! ${PRESETS[data.preset][1]}분 쉬어요`); }
+    else { timer.mode = "idle"; notify("쉬는 시간 끝! 다시 시작해 볼까요?"); }
+  }
+  if (timer.mode !== "idle") sendTimer();
+  const now = new Date(); const hm = `${p2(now.getHours())}:${p2(now.getMinutes())}`; const k = now.toDateString() + hm;
+  if (k !== lastAlarmKey) {
+    lastAlarmKey = k; let changed = false;
+    for (const a of data.alarms) if (a.on && a.time === hm) {
+      notify(a.text || `${hm} 알림`);
+      if (a.repeat === "once") { a.on = false; changed = true; }
+    }
+    if (changed) { saveData(); send(cal, "data", data); }
+  }
+}
+
 const onBar = () => cfg.corner === "tray" && (clockRect() || taskbarRect());
 function widgetBounds(w = curW) {
   if (cfg.corner === "tray") {
@@ -125,6 +158,7 @@ function place() {
   if (win) { const nb = widgetBounds(); if (!same(win.getBounds(), nb)) win.setBounds(nb); }   // 자리가 같으면 건드리지 않아요 (깜빡임 방지)
   if (cal && cal.isVisible()) cal.setBounds(aboveWidget(CAL));
   if (guide) guide.setBounds(aboveWidget(GUIDE));
+  if (balloon && !balloon.isDestroyed()) balloon.setBounds(aboveWidget(BAL));
 }
 const common = {
   frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
@@ -132,7 +166,7 @@ const common = {
   webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
 };
 const send = (w, ...a) => { if (w && !w.isDestroyed()) w.webContents.send(...a); };
-const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar(), win10: WIN10 }; [win, cal, guide].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
+const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar(), win10: WIN10 }; [win, cal, guide, balloon].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
 
 function createWidget() {
   win = new BrowserWindow({ ...common, ...widgetBounds(), focusable: false, alwaysOnTop: true });
@@ -204,8 +238,17 @@ function refreshMenus() { if (tray) tray.setContextMenu(Menu.buildFromTemplate(m
 
 ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar(), win10: WIN10 }));
 ipcMain.on("size", (_e, w) => { w = Math.max(60, Math.min(420, Number(w) || 236)); if (Math.abs(w - curW) > 1) { curW = w; place(); } });
-ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(480, Number(h) || 352)); if (h !== CAL.h) { CAL.h = h; if (cal && !cal.isDestroyed()) cal.setBounds(aboveWidget(CAL)); } });
+ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(area().height - 70, 900, Number(h) || 640)); if (h !== CAL.h) { CAL.h = h; if (cal && !cal.isDestroyed()) cal.setBounds(aboveWidget(CAL)); } });
 ipcMain.on("toggle-cal", toggleCalendar);
+ipcMain.handle("get-data", () => data);
+ipcMain.on("set-data", (_e, part) => {
+  for (const k of ["ddays", "todos", "alarms"]) if (Array.isArray(part && part[k])) data[k] = part[k].slice(0, 50);
+  saveData(); send(cal, "data", data);
+});
+ipcMain.handle("get-timer", () => timerState());
+ipcMain.on("timer", (_e, cmd) => timerCmd(String(cmd)));
+ipcMain.on("close-balloon", () => { if (balloon && !balloon.isDestroyed()) balloon.close(); });
+ipcMain.on("test-alarm", (_e, text) => notify(String(text || "알림 미리보기").slice(0, 60)));
 ipcMain.on("close-cal", () => { if (cal) cal.hide(); });
 ipcMain.on("menu", () => { if (win && !win.isDestroyed()) Menu.buildFromTemplate(menuTemplate()).popup({ window: win }); });
 ipcMain.on("open-clock-settings", () => shell.openExternal(WIN10 ? "ms-settings:taskbar" : "ms-settings:dateandtime"));
@@ -222,7 +265,8 @@ app.whenReady().then(() => {
   tray = new Tray(img); tray.setToolTip("날짜메이트"); refreshMenus();
   tray.on("double-click", () => setHidden(!cfg.hidden));
   ["display-metrics-changed", "display-added", "display-removed"].forEach((ev) => screen.on(ev, () => setTimeout(place, 300)));
-  setInterval(place, 3000);                                   // 작업 표시줄 크기 · 시계 자리가 바뀌어도 따라가요
+  setInterval(place, 3000);
+  setInterval(secondTick, 1000);                                   // 작업 표시줄 크기 · 시계 자리가 바뀌어도 따라가요
   if (!cfg.guideSeen && process.platform === "win32") setTimeout(showGuide, 1200);
 });
 app.on("window-all-closed", (e) => e.preventDefault());
