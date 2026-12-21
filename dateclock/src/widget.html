@@ -13,7 +13,7 @@
   #time small { font-size: 14px; margin-right: 4px; color: var(--sub); }
   #date { font-size: 14px; color: var(--sub); margin-top: 6px; }
   /* 작업 표시줄 시계 위에 덮을 때: 작게 두 줄 */
-  body.bar { padding: 0; }
+  body.bar { padding: 0 7px 0 0; box-sizing: border-box; }   /* 오른쪽 끝(바탕 화면 보기 버튼)과 살짝 띄워요 */
   body.bar { align-items: center; }
   /* 캐릭터 스킨: 작업 표시줄 위에 작은 알약처럼 */
   body.bar .card { width: 100%; height: calc(100% - 4px); justify-content: center; border-radius: 12px; box-shadow: none; border: 0; gap: 7px; padding: 0 12px 0 8px; }
@@ -52,7 +52,7 @@
   }
   let lastW = 0;
   function fit() {            // 글자 길이에 맞춰 창 너비를 알려 줘요 (오른쪽 끝은 그대로)
-    const w = cfg.bar ? Math.ceil(document.querySelector('.txt').getBoundingClientRect().width + ($("icon").style.display === 'none' ? 20 : 46))
+    const w = cfg.bar ? Math.ceil(document.querySelector('.txt').getBoundingClientRect().width + ($("icon").style.display === 'none' ? 20 : 46) + 7)
                      : Math.ceil($("card").getBoundingClientRect().width) + 16;
     if (w !== lastW && window.dc) { lastW = w; window.dc.size(w); }
   }
