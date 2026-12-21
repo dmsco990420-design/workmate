@@ -1,7 +1,7 @@
 {
   "name": "dateclock",
   "productName": "날짜메이트",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "날짜메이트 — 작업 표시줄 위에 붙는 스킨 날짜칸 (시험판)",
   "main": "main.js",
   "author": "bitnalhee",

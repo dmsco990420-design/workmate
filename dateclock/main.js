@@ -120,8 +120,9 @@ function aboveWidget(size) {                                 // 날짜칸 바로
   const top = onBar() ? b.y - size.h + 2 : b.y - size.h + 4;
   return { x: Math.round(Math.max(a.x, Math.min(x, a.x + a.width - size.w))), y: Math.round(Math.max(a.y, top)), width: size.w, height: size.h };
 }
+const same = (a, b) => a && b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 function place() {
-  if (win) win.setBounds(widgetBounds());
+  if (win) { const nb = widgetBounds(); if (!same(win.getBounds(), nb)) win.setBounds(nb); }   // 자리가 같으면 건드리지 않아요 (깜빡임 방지)
   if (cal && cal.isVisible()) cal.setBounds(aboveWidget(CAL));
   if (guide) guide.setBounds(aboveWidget(GUIDE));
 }
@@ -131,7 +132,7 @@ const common = {
   webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
 };
 const send = (w, ...a) => { if (w && !w.isDestroyed()) w.webContents.send(...a); };
-const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar(), win10: WIN10, barColor }; [win, cal, guide].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
+const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar(), win10: WIN10 }; [win, cal, guide].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
 
 function createWidget() {
   win = new BrowserWindow({ ...common, ...widgetBounds(), focusable: false, alwaysOnTop: true });
@@ -141,7 +142,7 @@ function createWidget() {
   let n = 0;
   setInterval(() => {                                        // 다른 창 · 작업 표시줄에 밀려도 다시 위로
     if (!win || !win.isVisible()) return;
-    if (cfg.corner === "tray") { win.setAlwaysOnTop(true, "screen-saver"); win.moveTop(); }
+    if (cfg.corner === "tray") { win.moveTop(); if (++n % 20 === 0) win.setAlwaysOnTop(true, "screen-saver"); }
     else if (++n % 8 === 0) win.setAlwaysOnTop(true, "screen-saver");
   }, 500);
 }
@@ -186,7 +187,7 @@ function menuTemplate() {
       { label: "오른쪽 아래", type: "radio", checked: cfg.corner !== "left", click: () => { cfg.corner = "right"; broadcast(); } },
       { label: "왼쪽 아래", type: "radio", checked: cfg.corner === "left", click: () => { cfg.corner = "left"; broadcast(); } },
       { type: "separator" },
-      { label: "작업 표시줄 시계 위에 덮기 (실험)", type: "radio", checked: cfg.corner === "tray", click: () => { cfg.corner = "tray"; broadcast(); setTimeout(sampleBar, 600); } },
+      { label: "작업 표시줄 시계 위에 덮기 (실험)", type: "radio", checked: cfg.corner === "tray", click: () => { cfg.corner = "tray"; broadcast(); } },
       { label: "  ← 조금 왼쪽으로", enabled: cfg.corner === "tray", click: () => { cfg.nudge -= 6; broadcast(); } },
       { label: "  → 조금 오른쪽으로", enabled: cfg.corner === "tray", click: () => { cfg.nudge += 6; broadcast(); } },
       { label: "  처음 자리로", enabled: cfg.corner === "tray" && cfg.nudge !== 0, click: () => { cfg.nudge = 0; broadcast(); } },
@@ -201,7 +202,7 @@ function menuTemplate() {
 }
 function refreshMenus() { if (tray) tray.setContextMenu(Menu.buildFromTemplate(menuTemplate())); }
 
-ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar(), win10: WIN10, barColor }));
+ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar(), win10: WIN10 }));
 ipcMain.on("size", (_e, w) => { w = Math.max(60, Math.min(420, Number(w) || 236)); if (Math.abs(w - curW) > 1) { curW = w; place(); } });
 ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(480, Number(h) || 352)); if (h !== CAL.h) { CAL.h = h; if (cal && !cal.isDestroyed()) cal.setBounds(aboveWidget(CAL)); } });
 ipcMain.on("toggle-cal", toggleCalendar);
@@ -223,6 +224,5 @@ app.whenReady().then(() => {
   ["display-metrics-changed", "display-added", "display-removed"].forEach((ev) => screen.on(ev, () => setTimeout(place, 300)));
   setInterval(place, 3000);                                   // 작업 표시줄 크기 · 시계 자리가 바뀌어도 따라가요
   if (!cfg.guideSeen && process.platform === "win32") setTimeout(showGuide, 1200);
-  setTimeout(sampleBar, 1500); setInterval(sampleBar, 20000);
 });
 app.on("window-all-closed", (e) => e.preventDefault());
