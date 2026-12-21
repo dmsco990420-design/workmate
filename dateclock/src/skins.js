@@ -2,7 +2,7 @@
 // bg: 바탕 · ink: 글자 · sub: 작은 글자 · accent: 오늘 표시 · line: 테두리 · icon: 왼쪽 그림(없으면 글자만)
 const SKINS = [
   { id: "kitty",  name: "헬로키티", bg: "#fffafc", ink: "#6b3a4a", sub: "#b9949f", accent: "#fcdbe6", accentInk: "#6b3a4a", line: "#fbe8ee", icon: "icons/kitty.png" },
-  { id: "mjk",    name: "먼작귀",   bg: "#fffdf8", ink: "#5a463c", sub: "#ab9a8d", accent: "#f5eed3", accentInk: "#5a463c", line: "#f3eadc", icon: "icons/mjk.png" },
+  { id: "mjk",    name: "먼작귀",   bg: "#fffdf8", ink: "#5a463c", sub: "#ab9a8d", accent: "#f8f0c6", accentInk: "#5a463c", line: "#f3eadc", icon: "icons/mjk.png" },
 ];
 // 꾸미기에서 고르는 바탕색
 const COLORS = [
