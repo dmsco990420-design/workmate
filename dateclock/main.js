@@ -1,6 +1,6 @@
 // 날짜메이트 (시험판) — 작업 표시줄 바로 위, 화면 오른쪽 아래 구석에 붙는 스킨 날짜칸
 // 누르면 달력 · 오른쪽 클릭이나 트레이 아이콘으로 스킨 · 12/24시간 · 위치 · 자동 실행 · 끄기
-const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, desktopCapturer } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const SKINS = require("./src/skins.js");
@@ -81,6 +81,27 @@ function taskbarRect() {                                     // 아래쪽 작업
   const bottom = a.y + a.height;
   return bottom < b.y + b.height ? { x: b.x, y: bottom, width: b.width, height: b.y + b.height - bottom } : null;
 }
+// 작업 표시줄 색 읽기: 날짜칸 바로 왼쪽 작업 표시줄의 맨 윗줄 색을 몇 군데 읽어서 가운뎃값을 써요 (20초마다)
+let barColor = null;
+async function sampleBar() {
+  if (cfg.corner !== "tray" || !win || win.isDestroyed() || !win.isVisible()) return;
+  try {
+    const d = screen.getPrimaryDisplay(); const B = d.bounds; const tw = Math.round(B.width / 2), th = Math.round(B.height / 2);
+    const srcs = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: tw, height: th } });
+    const src = srcs.find((x) => String(x.display_id) === String(d.id)) || srcs[0]; if (!src) return;
+    const img = src.thumbnail; const sz = img.getSize(); const bmp = img.toBitmap();
+    const wb = win.getBounds(); const px = [];
+    for (const yy of [wb.y + 1, wb.y + wb.height - 2]) for (let k = 0; k < 9; k++) {
+      const x = Math.round((wb.x - 8 - k * 7 - B.x) * sz.width / B.width), y = Math.round((yy - B.y) * sz.height / B.height);
+      if (x < 0 || y < 0 || x >= sz.width || y >= sz.height) continue;
+      const i = (y * sz.width + x) * 4; px.push([bmp[i + 2], bmp[i + 1], bmp[i]]);       // BGRA → RGB
+    }
+    if (!px.length) return;
+    const med = (j) => px.map((p) => p[j]).sort((a, b) => a - b)[Math.floor(px.length / 2)];
+    const hex = "#" + [med(0), med(1), med(2)].map((v) => v.toString(16).padStart(2, "0")).join("");
+    if (hex !== barColor) { barColor = hex; broadcast(); }
+  } catch (e) {}
+}
 const onBar = () => cfg.corner === "tray" && (clockRect() || taskbarRect());
 function widgetBounds(w = curW) {
   if (cfg.corner === "tray") {
@@ -110,7 +131,7 @@ const common = {
   webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
 };
 const send = (w, ...a) => { if (w && !w.isDestroyed()) w.webContents.send(...a); };
-const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar(), win10: WIN10 }; [win, cal, guide].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
+const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar(), win10: WIN10, barColor }; [win, cal, guide].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
 
 function createWidget() {
   win = new BrowserWindow({ ...common, ...widgetBounds(), focusable: false, alwaysOnTop: true });
@@ -165,7 +186,7 @@ function menuTemplate() {
       { label: "오른쪽 아래", type: "radio", checked: cfg.corner !== "left", click: () => { cfg.corner = "right"; broadcast(); } },
       { label: "왼쪽 아래", type: "radio", checked: cfg.corner === "left", click: () => { cfg.corner = "left"; broadcast(); } },
       { type: "separator" },
-      { label: "작업 표시줄 시계 위에 덮기 (실험)", type: "radio", checked: cfg.corner === "tray", click: () => { cfg.corner = "tray"; broadcast(); } },
+      { label: "작업 표시줄 시계 위에 덮기 (실험)", type: "radio", checked: cfg.corner === "tray", click: () => { cfg.corner = "tray"; broadcast(); setTimeout(sampleBar, 600); } },
       { label: "  ← 조금 왼쪽으로", enabled: cfg.corner === "tray", click: () => { cfg.nudge -= 6; broadcast(); } },
       { label: "  → 조금 오른쪽으로", enabled: cfg.corner === "tray", click: () => { cfg.nudge += 6; broadcast(); } },
       { label: "  처음 자리로", enabled: cfg.corner === "tray" && cfg.nudge !== 0, click: () => { cfg.nudge = 0; broadcast(); } },
@@ -180,7 +201,7 @@ function menuTemplate() {
 }
 function refreshMenus() { if (tray) tray.setContextMenu(Menu.buildFromTemplate(menuTemplate())); }
 
-ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar(), win10: WIN10 }));
+ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar(), win10: WIN10, barColor }));
 ipcMain.on("size", (_e, w) => { w = Math.max(60, Math.min(420, Number(w) || 236)); if (Math.abs(w - curW) > 1) { curW = w; place(); } });
 ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(480, Number(h) || 352)); if (h !== CAL.h) { CAL.h = h; if (cal && !cal.isDestroyed()) cal.setBounds(aboveWidget(CAL)); } });
 ipcMain.on("toggle-cal", toggleCalendar);
@@ -202,5 +223,6 @@ app.whenReady().then(() => {
   ["display-metrics-changed", "display-added", "display-removed"].forEach((ev) => screen.on(ev, () => setTimeout(place, 300)));
   setInterval(place, 3000);                                   // 작업 표시줄 크기 · 시계 자리가 바뀌어도 따라가요
   if (!cfg.guideSeen && process.platform === "win32") setTimeout(showGuide, 1200);
+  setTimeout(sampleBar, 1500); setInterval(sampleBar, 20000);
 });
 app.on("window-all-closed", (e) => e.preventDefault());
