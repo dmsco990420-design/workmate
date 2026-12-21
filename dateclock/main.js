@@ -36,11 +36,11 @@ if (!gotLock) {
 if (gotLock) { try { fs.mkdirSync(app.getPath("userData"), { recursive: true }); fs.writeFileSync(path.join(app.getPath("userData"), "running.json"), JSON.stringify({ pid: process.pid, build: BUILD })); } catch {} }
 
 const CFG = () => path.join(app.getPath("userData"), "settings.json");
-const cfg = { skin: "kitty", custom: { bg: "#1f2b47", img: "" }, h24: false, seconds: false, corner: "right", guideSeen: false, hidden: false, nudge: 0 };
+const cfg = { skin: "kitty", custom: { bg: "#ffffff", img: "" }, dark: false, h24: false, seconds: false, corner: "right", guideSeen: false, hidden: false, nudge: 0 };
 try { Object.assign(cfg, JSON.parse(fs.readFileSync(CFG(), "utf8"))); } catch {}
 { // 예전 스킨 이름 옮기기
   const old = { black: "#1c1c1c", white: "#ffffff", navy: "#1f2b47" };
-  if (!cfg.custom || typeof cfg.custom !== "object") cfg.custom = { bg: "#1f2b47", img: "" };
+  if (!cfg.custom || typeof cfg.custom !== "object") cfg.custom = { bg: "#ffffff", img: "" };
   if (old[cfg.skin]) { cfg.custom.bg = old[cfg.skin]; cfg.skin = "custom"; }
   else if (cfg.skin !== "custom" && !SKINS.some((k) => k.id === cfg.skin)) cfg.skin = "kitty";
 }
@@ -226,6 +226,8 @@ function menuTemplate() {
     { label: "스킨", submenu: [
       ...SKINS.map((s) => ({ label: s.name, type: "radio", checked: cfg.skin === s.id, click: () => { cfg.skin = s.id; broadcast(); } })),
       { label: "내 스킨 (색 · 그림은 날짜칸을 눌러 꾸미기에서)", type: "radio", checked: cfg.skin === "custom", click: () => { cfg.skin = "custom"; broadcast(); } },
+      { type: "separator" },
+      { label: "다크 모드", type: "checkbox", checked: !!cfg.dark, click: (m) => { cfg.dark = m.checked; broadcast(); } },
     ] },
     { label: "시간 표시", submenu: [
       { label: "12시간 (오전 · 오후)", type: "radio", checked: !cfg.h24, click: () => { cfg.h24 = false; broadcast(); } },
@@ -258,6 +260,7 @@ ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(area().height - 7
 ipcMain.on("toggle-cal", toggleCalendar);
 ipcMain.on("set-skin", (_e, id) => { if (id === "custom" || SKINS.some((k) => k.id === id)) { cfg.skin = id; broadcast(); } });
 ipcMain.on("set-color", (_e, hex) => { if (hexRgb(hex)) { cfg.custom.bg = String(hex).toLowerCase(); cfg.skin = "custom"; broadcast(); } });
+ipcMain.on("set-dark", (_e, v) => { cfg.dark = !!v; broadcast(); });
 ipcMain.on("hold-cal", (_e, v) => { holdCal = !!v; });
 ipcMain.on("clear-image", () => { cfg.custom.img = ""; broadcast(); });
 ipcMain.handle("pick-image", async () => {

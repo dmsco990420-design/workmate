@@ -81,6 +81,9 @@
   .imgrow { display: flex; align-items: center; gap: 8px; }
   .imgrow img { width: 34px; height: 34px; object-fit: contain; }
   .imgrow button { font-size: 13px; border: 1.5px solid var(--line); border-radius: 13px; padding: 2px 10px; }
+  html.dark .sun, html.dark .hol, html.dark .info b { color: #ff8a80; } html.dark .sat { color: #8fb8f0; }
+  html.dark .err { color: #ff8a80; }
+  .chips .sep { width: 1px; background: var(--line); margin: 2px 2px; }
 </style>
 </head>
 <body>
@@ -181,6 +184,7 @@
     const s = resolveSkin(cfg);
     for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
     $("icon").style.display = s.icon ? "" : "none"; if (s.icon) $("icon").src = s.icon;
+    document.documentElement.classList.toggle("dark", !!s.dark);
     const solid = s.line === s.bg;                                   // 테두리 색이 바탕과 같으면 칸 · 구분선을 흐린 회색으로
     $("card").classList.toggle("solid", solid);
     if (solid) document.documentElement.style.setProperty("--line", "rgba(140,140,140,.38)");
@@ -378,9 +382,11 @@
     for (const [id, name] of [...SKINS.map((k) => [k.id, k.name]), ["custom", "내 스킨"]]) {
       const b = el("button", cfg.skin === id ? "on" : "", name); b.onclick = () => window.dc && window.dc.setSkin(id); C.appendChild(b);
     }
-    const cur = ((cfg.custom || {}).bg || "#1f2b47").toLowerCase(); const mine = cfg.skin === "custom";
+    C.appendChild(el("span", "sep"));
+    const dk = el("button", cfg.dark ? "on" : "", cfg.dark ? "다크 모드 켜짐" : "다크 모드"); dk.onclick = () => window.dc && window.dc.setDark(!cfg.dark); C.appendChild(dk);
+    const cur = ((cfg.custom || {}).bg || "#ffffff").toLowerCase(); const mine = cfg.skin === "custom";
     $("myOnly").style.display = mine ? "" : "none"; $("myHint").style.display = mine ? "none" : "";
-    if (!picking) $("colorPick").value = /^#[0-9a-f]{6}$/.test(cur) ? cur : "#1f2b47";
+    if (!picking) $("colorPick").value = /^#[0-9a-f]{6}$/.test(cur) ? cur : "#ffffff";
     const url = (cfg.custom || {}).imgUrl; $("myImg").style.display = url ? "" : "none"; if (url) $("myImg").src = url;
     $("imgClear").style.display = url ? "" : "none";
     if (document.activeElement !== $("hexIn")) $("hexIn").value = cur;

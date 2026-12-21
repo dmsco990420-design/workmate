@@ -2,7 +2,7 @@
 // bg: 바탕 · ink: 글자 · sub: 작은 글자 · accent: 오늘 표시 · line: 테두리 · icon: 왼쪽 그림(없으면 글자만)
 const SKINS = [
   { id: "kitty",  name: "헬로키티", bg: "#fffafc", ink: "#6b3a4a", sub: "#b9949f", accent: "#fcdbe6", accentInk: "#6b3a4a", line: "#fbe8ee", icon: "icons/kitty.png" },
-  { id: "mjk",    name: "먼작귀",   bg: "#fffdf8", ink: "#5a463c", sub: "#ab9a8d", accent: "#f8f0c6", accentInk: "#5a463c", line: "#f3eadc", icon: "icons/mjk.png" },
+  { id: "mjk",    name: "먼작귀",   bg: "#fffdf8", ink: "#5a463c", sub: "#ab9a8d", accent: "#fffadc", accentInk: "#5a463c", line: "#f3eadc", icon: "icons/mjk.png" },
 ];
 // 꾸미기에서 고르는 바탕색
 const COLORS = [
@@ -22,10 +22,26 @@ function customSkin(bg, icon) {
   return { id: "custom", name: "내 스킨", bg: rgbHex(c), ink: rgbHex(ink), sub: mix(c, ink, 0.6), accent: rgbHex(ink), accentInk: rgbHex(c),
            line: dark ? rgbHex(c) : mix(c, ink, 0.14), icon: icon || "" };
 }
+// 다크 모드: 스킨마다 어두운 바탕 + 눌렀을 때 색은 그대로 파스텔
+const DARK = {
+  kitty: { bg: "#2b2327", ink: "#fbe9ef", sub: "#b9a0a9", accent: "#fcdbe6", accentInk: "#6b3a4a", line: "#3d3237" },
+  mjk:   { bg: "#29261f", ink: "#f8f0e2", sub: "#b3a792", accent: "#fffadc", accentInk: "#5a463c", line: "#3b362d" },
+};
+function darkOf(sk) {
+  if (DARK[sk.id]) return Object.assign({}, sk, DARK[sk.id], { dark: true });
+  const c = hexRgb(sk.bg) || [255, 255, 255];
+  if (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] < 150) return Object.assign({}, sk, { dark: true });   // 이미 어두운 색
+  const bg = mix([30, 30, 32], c, 0.12);                             // 고른 색이 살짝 비치는 어두운 바탕
+  const pastel = mix(c, [255, 255, 255], 0.15);
+  return Object.assign({}, sk, { bg, ink: "#f4f4f2", sub: "#a9a9a4", accent: pastel, accentInk: mix(c, [0, 0, 0], 0.7), line: mix([30, 30, 32], [255, 255, 255], 0.1), dark: true });
+}
 function resolveSkin(cfg) {
   cfg = cfg || {};
-  if (cfg.skin === "custom") { const cu = cfg.custom || {}; return customSkin(cu.bg, cu.imgUrl); }
-  return SKINS.find((k) => k.id === cfg.skin) || SKINS[0];
+  let sk;
+  if (cfg.skin === "custom") { const cu = cfg.custom || {}; sk = customSkin(cu.bg || "#ffffff", cu.imgUrl); }
+  else sk = SKINS.find((k) => k.id === cfg.skin) || SKINS[0];
+  if (!cfg.dark) { const c = hexRgb(sk.bg) || [255, 255, 255]; sk = Object.assign({}, sk, { dark: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] < 150 }); return sk; }
+  return darkOf(sk);
 }
 if (typeof module !== "undefined" && module.exports) module.exports = { SKINS, COLORS, resolveSkin, hexRgb };
 else { window.SKINS = SKINS; window.COLORS = COLORS; window.resolveSkin = resolveSkin; }
