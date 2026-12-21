@@ -27,6 +27,24 @@ jobs:
           grep -n "const BUILD" main.js
       - run: npm install
       - run: npm run build
+      - name: 실제로 켜 보기 (켜졌는지 · 화면 · 기록)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          $exe = Get-ChildItem dist -Filter *.exe | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName
+          Start-Sleep -Seconds 30
+          $p = Get-Process | Where-Object { $_.ProcessName -match "윈도우캘린더|날짜메이트" } | Select-Object ProcessName, Id, MainWindowTitle
+          ($p | Format-Table -AutoSize | Out-String) | Set-Content -Encoding utf8 out/smoke.txt
+          $log = Join-Path $env:APPDATA "날짜메이트\log.txt"
+          if (Test-Path $log) { "`n--- log ---" | Add-Content -Encoding utf8 out/smoke.txt; Get-Content $log | Add-Content -Encoding utf8 out/smoke.txt } else { "no log" | Add-Content out/smoke.txt }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save((Join-Path (Get-Location) "out/smoke.png")); Get-Content out/smoke.txt
+          Get-Process | Where-Object { $_.ProcessName -match "윈도우캘린더|날짜메이트" } | Stop-Process -Force -ErrorAction SilentlyContinue
       - name: exe · zip을 exe-dateclock 브랜치에 저장
         shell: bash
         run: |

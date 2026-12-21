@@ -10,6 +10,16 @@ const os = require("os");
 const WIN10 = process.platform === "win32" && Number((os.release().split(".")[2]) || 0) < 22000;
 
 app.setPath("userData", path.join(app.getPath("appData"), "날짜메이트"));
+// 문제가 생기면 원인을 남겨 둬요: %APPDATA%\날짜메이트\log.txt
+const LOG = () => path.join(app.getPath("userData"), "log.txt");
+function log(...a) {
+  try { fs.mkdirSync(app.getPath("userData"), { recursive: true });
+    const line = new Date().toISOString() + " " + a.map((x) => (x && x.stack) || (typeof x === "string" ? x : JSON.stringify(x))).join(" ") + "\n";
+    if (fs.existsSync(LOG()) && fs.statSync(LOG()).size > 200000) fs.writeFileSync(LOG(), "");
+    fs.appendFileSync(LOG(), line); } catch {}
+}
+process.on("uncaughtException", (e) => { log("uncaught", e); });
+process.on("unhandledRejection", (e) => { log("unhandled", e); });
 const BUILD = "dev";                       // 빌드할 때 커밋 번호로 바뀌어요
 // ── 한 번에 하나만 · 새 버전을 켜면 예전 버전을 끄고 바꿔요 ──
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -20,7 +30,9 @@ function stopOtherCopies() {
   const ps = `$k=@(${keep}); Get-Process -Name @(${names}) -ErrorAction SilentlyContinue | Where-Object { $k -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue`;
   try { require("child_process").execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(ps, "utf16le").toString("base64")], { windowsHide: true, timeout: 8000, stdio: "ignore" }); } catch {}
 }
+log("start", { build: BUILD, exe: process.execPath, portable: process.env.PORTABLE_EXECUTABLE_FILE || "" });
 let gotLock = app.requestSingleInstanceLock({ build: BUILD });
+log("lock", gotLock);
 if (!gotLock) {
   // 켜져 있는 쪽이 다른 버전이면 스스로 꺼져요. 같은 버전이면 그쪽 날짜칸을 보여 주고 이쪽은 끝나요.
   for (let i = 0; i < 8 && !gotLock; i++) { sleepSync(250); gotLock = app.requestSingleInstanceLock({ build: BUILD }); }
@@ -31,6 +43,7 @@ if (!gotLock) {
       for (let i = 0; i < 24 && !gotLock; i++) { sleepSync(250); gotLock = app.requestSingleInstanceLock({ build: BUILD }); }
     }
   }
+  log("lock after wait", gotLock);
   if (!gotLock) { app.quit(); }
 }
 if (gotLock) { try { fs.mkdirSync(app.getPath("userData"), { recursive: true }); fs.writeFileSync(path.join(app.getPath("userData"), "running.json"), JSON.stringify({ pid: process.pid, build: BUILD })); } catch {} }
@@ -181,11 +194,17 @@ function cfgOut() {
 }
 const broadcast = () => { save(); const c = cfgOut(); [win, cal, guide, balloon].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
 
+function watch(w, name) {
+  w.webContents.on("console-message", (_e, level, msg, line, src) => { if (level >= 2) log(name, "console", msg, src + ":" + line); });
+  w.webContents.on("render-process-gone", (_e, d) => log(name, "renderer gone", d));
+  w.webContents.on("did-fail-load", (_e, code, desc) => log(name, "load failed", code, desc));
+}
 function createWidget() {
   win = new BrowserWindow({ ...common, ...widgetBounds(), focusable: false, alwaysOnTop: true });
   win.setAlwaysOnTop(true, "screen-saver");
+  watch(win, "widget");
   win.loadFile(path.join(__dirname, "src/widget.html"));
-  win.once("ready-to-show", () => { if (!cfg.hidden) win.showInactive(); });
+  win.once("ready-to-show", () => { log("widget ready", win.getBounds(), { hidden: cfg.hidden, corner: cfg.corner }); if (!cfg.hidden) win.showInactive(); });
   let n = 0;
   setInterval(() => {                                        // 다른 창 · 작업 표시줄에 밀려도 다시 위로
     if (!win || !win.isVisible()) return;
@@ -197,6 +216,7 @@ let holdCal = false;                                          // 그림 고르�
 function createCalendar() {
   cal = new BrowserWindow({ ...common, ...aboveWidget(CAL), alwaysOnTop: true });
   cal.setAlwaysOnTop(true, "screen-saver");
+  watch(cal, "calendar");
   cal.loadFile(path.join(__dirname, "src/calendar.html"));
   cal.on("blur", () => { if (holdCal) return; if (cal && !cal.isDestroyed()) cal.hide(); });
 }
@@ -323,7 +343,8 @@ app.on("second-instance", (_e, _argv, _cwd, data) => {
 });
 app.whenReady().then(() => {
   if (!gotLock) return;
-  createWidget();
+  log("ready", { cfg, displays: screen.getAllDisplays().map((d) => d.workArea) });
+  try { createWidget(); } catch (e) { log("createWidget", e); }
   const img = nativeImage.createFromPath(path.join(__dirname, "build/icon.png")).resize({ width: 16, height: 16 });
   tray = new Tray(img); tray.setToolTip("윈도우캘린더"); refreshMenus();
   tray.on("double-click", () => setHidden(!cfg.hidden));
