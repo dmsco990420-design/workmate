@@ -18,8 +18,10 @@
   <div class="card">
     <h1>원래 윈도우 시계 숨기기</h1>
     <p>작업 표시줄의 윈도우 시계를 숨기면 이 날짜칸만 깔끔하게 보여요.</p>
-    <p style="margin-top:8px"><b>설정 → 시간 및 언어 → 날짜 및 시간</b>에서<br>
+    <p style="margin-top:8px" id="how11"><b>설정 → 시간 및 언어 → 날짜 및 시간</b>에서<br>
       <b>‘시스템 트레이에 시간 및 날짜 표시’</b>를 끄거나<br><b>‘숨기기’</b>를 켜 주세요.</p>
+    <p style="margin-top:8px;display:none" id="how10"><b>설정 → 개인 설정 → 작업 표시줄</b>에서<br>
+      <b>‘시스템 아이콘 켜기 또는 끄기’</b>를 누르고<br><b>‘시계’</b>를 꺼 주세요.</p>
     <p style="margin-top:8px;font-size:13px">‘작업 표시줄 시계 위에 덮기’를 쓸 땐 숨기지 말고 그대로 두세요. 그 자리에 덮어요.</p>
     <div class="btns"><button id="close">닫기</button><button id="open" class="main">설정 열기</button></div>
   </div>
@@ -32,7 +34,7 @@
   }
   $("open").onclick = () => window.dc && window.dc.openClockSettings();
   $("close").onclick = () => window.dc && window.dc.closeGuide();
-  if (window.dc) window.dc.onCfg(applySkin);
+  if (window.dc) window.dc.onCfg((c) => { applySkin(c); $("how10").style.display = c.win10 ? "" : "none"; $("how11").style.display = c.win10 ? "none" : ""; });
 </script>
 </body>
 </html>

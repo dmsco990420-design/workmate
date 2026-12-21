@@ -4,6 +4,9 @@ const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell } = 
 const path = require("path");
 const fs = require("fs");
 const SKINS = require("./src/skins.js");
+const os = require("os");
+// 윈도우 10은 빌드 번호가 22000 아래예요 (윈도우 11은 22000 이상)
+const WIN10 = process.platform === "win32" && Number((os.release().split(".")[2]) || 0) < 22000;
 
 app.setPath("userData", path.join(app.getPath("appData"), "날짜메이트"));
 const BUILD = "dev";                       // 빌드할 때 커밋 번호로 바뀌어요
@@ -107,7 +110,7 @@ const common = {
   webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
 };
 const send = (w, ...a) => { if (w && !w.isDestroyed()) w.webContents.send(...a); };
-const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar() }; [win, cal, guide].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
+const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar(), win10: WIN10 }; [win, cal, guide].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
 
 function createWidget() {
   win = new BrowserWindow({ ...common, ...widgetBounds(), focusable: false, alwaysOnTop: true });
@@ -177,13 +180,13 @@ function menuTemplate() {
 }
 function refreshMenus() { if (tray) tray.setContextMenu(Menu.buildFromTemplate(menuTemplate())); }
 
-ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar() }));
+ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar(), win10: WIN10 }));
 ipcMain.on("size", (_e, w) => { w = Math.max(60, Math.min(420, Number(w) || 236)); if (Math.abs(w - curW) > 1) { curW = w; place(); } });
 ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(480, Number(h) || 352)); if (h !== CAL.h) { CAL.h = h; if (cal && !cal.isDestroyed()) cal.setBounds(aboveWidget(CAL)); } });
 ipcMain.on("toggle-cal", toggleCalendar);
 ipcMain.on("close-cal", () => { if (cal) cal.hide(); });
 ipcMain.on("menu", () => { if (win && !win.isDestroyed()) Menu.buildFromTemplate(menuTemplate()).popup({ window: win }); });
-ipcMain.on("open-clock-settings", () => shell.openExternal("ms-settings:dateandtime"));
+ipcMain.on("open-clock-settings", () => shell.openExternal(WIN10 ? "ms-settings:taskbar" : "ms-settings:dateandtime"));
 ipcMain.on("close-guide", () => { cfg.guideSeen = true; save(); if (guide) guide.close(); });
 
 app.on("second-instance", (_e, _argv, _cwd, data) => {

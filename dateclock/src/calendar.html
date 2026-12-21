@@ -46,7 +46,6 @@
     const first = new Date(y, m, 1).getDay(); const start = new Date(y, m, 1 - first);
     for (let i = 0; i < 42; i++) {
       const d = new Date(start); d.setDate(start.getDate() + i);
-      if (i >= 35 && d.getMonth() !== m) break;            // 다섯 줄로 끝나는 달은 여섯째 줄을 그리지 않아요
       const e = document.createElement("div"); const wd = d.getDay();
       e.className = "d" + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") + (d.getMonth() !== m ? " out" : "") +
         (d.toDateString() === t.toDateString() ? " now" : "");
