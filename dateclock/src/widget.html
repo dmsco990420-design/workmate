@@ -39,7 +39,7 @@
   let cfg = { skin: "black", h24: false, seconds: false };
   const $ = (id) => document.getElementById(id);
   function applySkin() {
-    const s = SKINS.find((k) => k.id === cfg.skin) || SKINS[0];
+    const s = resolveSkin(cfg);
     for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
     $("icon").style.display = s.icon ? "" : "none"; if (s.icon) $("icon").src = s.icon;
     $("card").classList.toggle("noicon", !s.icon);

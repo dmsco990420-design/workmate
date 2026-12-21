@@ -18,7 +18,7 @@
 <script>
   const $ = (id) => document.getElementById(id);
   function applySkin(c) {
-    const s = SKINS.find((k) => k.id === c.skin) || SKINS[0];
+    const s = resolveSkin(c);
     for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
     $("icon").style.display = s.icon ? "" : "none"; $("bell").style.display = s.icon ? "none" : ""; if (s.icon) $("icon").src = s.icon;
   }

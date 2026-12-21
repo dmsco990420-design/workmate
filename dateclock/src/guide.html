@@ -29,7 +29,7 @@
 <script>
   const $ = (id) => document.getElementById(id);
   function applySkin(cfg) {
-    const s = SKINS.find((k) => k.id === cfg.skin) || SKINS[0];
+    const s = resolveSkin(cfg);
     for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
   }
   $("open").onclick = () => window.dc && window.dc.openClockSettings();

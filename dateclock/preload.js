@@ -18,4 +18,8 @@ contextBridge.exposeInMainWorld("dc", {
   onBalloon: (cb) => ipcRenderer.on("balloon", (_e, t) => cb(t)),
   closeBalloon: () => ipcRenderer.send("close-balloon"),
   testAlarm: (t) => ipcRenderer.send("test-alarm", t),
+  setSkin: (id) => ipcRenderer.send("set-skin", id),
+  setColor: (hex) => ipcRenderer.send("set-color", hex),
+  pickImage: () => ipcRenderer.invoke("pick-image"),
+  clearImage: () => ipcRenderer.send("clear-image"),
 });

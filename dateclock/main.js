@@ -1,9 +1,10 @@
 // 날짜메이트 (시험판) — 작업 표시줄 바로 위, 화면 오른쪽 아래 구석에 붙는 스킨 날짜칸
 // 누르면 달력 · 오른쪽 클릭이나 트레이 아이콘으로 스킨 · 12/24시간 · 위치 · 자동 실행 · 끄기
-const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell} = require("electron");
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog } = require("electron");
+const { pathToFileURL } = require("url");
 const path = require("path");
 const fs = require("fs");
-const SKINS = require("./src/skins.js");
+const { SKINS, hexRgb } = require("./src/skins.js");
 const os = require("os");
 // 윈도우 10은 빌드 번호가 22000 아래예요 (윈도우 11은 22000 이상)
 const WIN10 = process.platform === "win32" && Number((os.release().split(".")[2]) || 0) < 22000;
@@ -35,8 +36,14 @@ if (!gotLock) {
 if (gotLock) { try { fs.mkdirSync(app.getPath("userData"), { recursive: true }); fs.writeFileSync(path.join(app.getPath("userData"), "running.json"), JSON.stringify({ pid: process.pid, build: BUILD })); } catch {} }
 
 const CFG = () => path.join(app.getPath("userData"), "settings.json");
-const cfg = { skin: "black", h24: false, seconds: false, corner: "right", guideSeen: false, hidden: false, nudge: 0 };
+const cfg = { skin: "kitty", custom: { bg: "#1f2b47", img: "" }, h24: false, seconds: false, corner: "right", guideSeen: false, hidden: false, nudge: 0 };
 try { Object.assign(cfg, JSON.parse(fs.readFileSync(CFG(), "utf8"))); } catch {}
+{ // 예전 스킨 이름 옮기기
+  const old = { black: "#1c1c1c", white: "#ffffff", navy: "#1f2b47" };
+  if (!cfg.custom || typeof cfg.custom !== "object") cfg.custom = { bg: "#1f2b47", img: "" };
+  if (old[cfg.skin]) { cfg.custom.bg = old[cfg.skin]; cfg.skin = "custom"; }
+  else if (cfg.skin !== "custom" && !SKINS.some((k) => k.id === cfg.skin)) cfg.skin = "kitty";
+}
 const save = () => { try { fs.mkdirSync(app.getPath("userData"), { recursive: true }); fs.writeFileSync(CFG(), JSON.stringify(cfg)); } catch {} };
 
 const GAP = 6;               // 작업 표시줄과 날짜칸 사이 (창 둘레 그림자 여백 8px은 따로)
@@ -166,7 +173,12 @@ const common = {
   webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
 };
 const send = (w, ...a) => { if (w && !w.isDestroyed()) w.webContents.send(...a); };
-const broadcast = () => { save(); const c = { ...cfg, bar: !!onBar(), win10: WIN10 }; [win, cal, guide, balloon].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
+function cfgOut() {
+  let imgUrl = "";
+  try { if (cfg.custom.img && fs.existsSync(cfg.custom.img)) imgUrl = pathToFileURL(cfg.custom.img).href + "?v=" + fs.statSync(cfg.custom.img).mtimeMs; } catch {}
+  return { ...cfg, custom: { ...cfg.custom, imgUrl }, bar: !!onBar(), win10: WIN10 };
+}
+const broadcast = () => { save(); const c = cfgOut(); [win, cal, guide, balloon].forEach((w) => send(w, "cfg", c)); refreshMenus(); place(); };
 
 function createWidget() {
   win = new BrowserWindow({ ...common, ...widgetBounds(), focusable: false, alwaysOnTop: true });
@@ -180,11 +192,12 @@ function createWidget() {
     else if (++n % 8 === 0) win.setAlwaysOnTop(true, "screen-saver");
   }, 500);
 }
+let holdCal = false;                                          // 그림 고르는 창이 떠 있는 동안은 달력을 닫지 않아요
 function createCalendar() {
   cal = new BrowserWindow({ ...common, ...aboveWidget(CAL), alwaysOnTop: true });
   cal.setAlwaysOnTop(true, "screen-saver");
   cal.loadFile(path.join(__dirname, "src/calendar.html"));
-  cal.on("blur", () => { if (cal && !cal.isDestroyed()) cal.hide(); });
+  cal.on("blur", () => { if (holdCal) return; if (cal && !cal.isDestroyed()) cal.hide(); });
 }
 function toggleCalendar() {
   if (!cal || cal.isDestroyed()) createCalendar();
@@ -210,7 +223,10 @@ const autoStart = () => { try { return app.getLoginItemSettings({ path: exePath(
 
 function menuTemplate() {
   return [
-    { label: "스킨", submenu: SKINS.map((s) => ({ label: s.name, type: "radio", checked: cfg.skin === s.id, click: () => { cfg.skin = s.id; broadcast(); } })) },
+    { label: "스킨", submenu: [
+      ...SKINS.map((s) => ({ label: s.name, type: "radio", checked: cfg.skin === s.id, click: () => { cfg.skin = s.id; broadcast(); } })),
+      { label: "내 스킨 (색 · 그림은 날짜칸을 눌러 꾸미기에서)", type: "radio", checked: cfg.skin === "custom", click: () => { cfg.skin = "custom"; broadcast(); } },
+    ] },
     { label: "시간 표시", submenu: [
       { label: "12시간 (오전 · 오후)", type: "radio", checked: !cfg.h24, click: () => { cfg.h24 = false; broadcast(); } },
       { label: "24시간", type: "radio", checked: cfg.h24, click: () => { cfg.h24 = true; broadcast(); } },
@@ -236,10 +252,52 @@ function menuTemplate() {
 }
 function refreshMenus() { if (tray) tray.setContextMenu(Menu.buildFromTemplate(menuTemplate())); }
 
-ipcMain.handle("get-cfg", () => ({ ...cfg, bar: !!onBar(), win10: WIN10 }));
+ipcMain.handle("get-cfg", () => cfgOut());
 ipcMain.on("size", (_e, w) => { w = Math.max(60, Math.min(420, Number(w) || 236)); if (Math.abs(w - curW) > 1) { curW = w; place(); } });
 ipcMain.on("cal-size", (_e, h) => { h = Math.max(200, Math.min(area().height - 70, 900, Number(h) || 640)); if (h !== CAL.h) { CAL.h = h; if (cal && !cal.isDestroyed()) cal.setBounds(aboveWidget(CAL)); } });
 ipcMain.on("toggle-cal", toggleCalendar);
+ipcMain.on("set-skin", (_e, id) => { if (id === "custom" || SKINS.some((k) => k.id === id)) { cfg.skin = id; broadcast(); } });
+ipcMain.on("set-color", (_e, hex) => { if (hexRgb(hex)) { cfg.custom.bg = String(hex).toLowerCase(); cfg.skin = "custom"; broadcast(); } });
+ipcMain.on("clear-image", () => { cfg.custom.img = ""; broadcast(); });
+ipcMain.handle("pick-image", async () => {
+  holdCal = true;
+  try {
+    const r = await dialog.showOpenDialog(cal && !cal.isDestroyed() ? cal : undefined, {
+      title: "날짜칸에 넣을 그림 고르기", properties: ["openFile"],
+      filters: [{ name: "그림", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }] });
+    if (r.canceled || !r.filePaths[0]) return "";
+    let img = nativeImage.createFromPath(r.filePaths[0]);
+    if (img.isEmpty()) return "이 그림은 열 수 없어요 (png · jpg 를 써 주세요)";
+    const sz = img.getSize(); const k = 256 / Math.max(sz.width, sz.height);
+    if (k < 1) img = img.resize({ width: Math.round(sz.width * k), height: Math.round(sz.height * k), quality: "best" });
+    img = clearWhiteBg(img);
+    const dir = path.join(app.getPath("userData"), "images"); fs.mkdirSync(dir, { recursive: true });
+    const out = path.join(dir, "my-icon.png"); fs.writeFileSync(out, img.toPNG());
+    cfg.custom.img = out; cfg.skin = "custom"; broadcast(); return "";
+  } catch (e) { return "그림을 넣지 못했어요"; }
+  finally { holdCal = false; if (cal && !cal.isDestroyed()) cal.focus(); }
+});
+// 네 모서리가 흰색이면, 가장자리와 이어진 흰 바탕만 투명하게 지워요 (캐릭터 안쪽 흰색은 그대로)
+function clearWhiteBg(img) {
+  const { width: w, height: h } = img.getSize(); const b = Buffer.from(img.toBitmap());   // BGRA
+  const white = (i) => b[i + 3] > 200 && b[i] >= 232 && b[i + 1] >= 232 && b[i + 2] >= 232;
+  const corners = [0, w - 1, (h - 1) * w, h * w - 1].filter((p) => white(p * 4)).length;
+  if (corners < 3) return img;
+  const seen = new Uint8Array(w * h); const q = [];
+  const push = (p) => { if (!seen[p] && white(p * 4)) { seen[p] = 1; q.push(p); } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  while (q.length) { const p = q.pop(); const x = p % w, y = (p / w) | 0;
+    if (x > 0) push(p - 1); if (x < w - 1) push(p + 1); if (y > 0) push(p - w); if (y < h - 1) push(p + w); }
+  for (let p = 0; p < w * h; p++) if (seen[p]) b[p * 4 + 3] = 0;
+  for (let p = 0; p < w * h; p++) {                                 // 가장자리 한 줄은 반쯤 투명하게 (계단 줄이기)
+    if (seen[p]) continue; const x = p % w, y = (p / w) | 0;
+    if ((x > 0 && seen[p - 1]) || (x < w - 1 && seen[p + 1]) || (y > 0 && seen[p - w]) || (y < h - 1 && seen[p + w])) {
+      const light = (b[p * 4] + b[p * 4 + 1] + b[p * 4 + 2]) / 3; if (light > 180) b[p * 4 + 3] = Math.min(b[p * 4 + 3], 255 - (light - 180) * 3);
+    }
+  }
+  return nativeImage.createFromBitmap(b, { width: w, height: h });
+}
 ipcMain.handle("get-data", () => data);
 ipcMain.on("set-data", (_e, part) => {
   for (const k of ["ddays", "todos", "alarms"]) if (Array.isArray(part && part[k])) data[k] = part[k].slice(0, 50);

@@ -61,20 +61,42 @@
   .bar i { display: block; height: 100%; background: var(--accent); width: 0; }
   .card.solid .bar { background: rgba(127,127,127,.25); }
   .card.solid .sec { border-top-color: rgba(127,127,127,.25); }
+  .st .lbl { cursor: pointer; display: flex; align-items: center; gap: 5px; }
+  .st .lbl::before { content: "▾"; font-size: 11px; display: inline-block; transition: transform .15s; }
+  .sec.fold .st .lbl::before { transform: rotate(-90deg); }
+  .sec.fold .body, .sec.fold .st .mini { display: none; }
+  .sec.fold .st { margin-bottom: 0; }
+  .fold-cal .calbody, .fold-cal .nav .mv { display: none; }
+  .nav .fb { font-size: 11px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chips button { font-size: 13px; border: 1.5px solid var(--line); border-radius: 13px; padding: 2px 10px; }
+  .chips button.on { background: var(--accent); color: var(--accentInk); border-color: var(--accent); }
+  .sw { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 6px; }
+  .sw button { height: 24px; border-radius: 12px; border: 1.5px solid rgba(127,127,127,.35); }
+  .sw button.on { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .lab2 { font-size: 12px; color: var(--sub); margin: 2px 0 4px; }
+  .imgrow { display: flex; align-items: center; gap: 8px; }
+  .imgrow img { width: 34px; height: 34px; object-fit: contain; }
+  .imgrow button { font-size: 13px; border: 1.5px solid var(--line); border-radius: 13px; padding: 2px 10px; }
 </style>
 </head>
 <body>
   <div class="card" id="card">
+    <div id="calSec">
     <div class="head">
       <div class="title"><img id="icon" alt=""><span id="ym"></span></div>
-      <div class="nav"><button id="prev">&lt;</button><button id="today" class="today">오늘</button><button id="next">&gt;</button></div>
+      <div class="nav"><button id="prev" class="mv">&lt;</button><button id="today" class="today mv">오늘</button><button id="next" class="mv">&gt;</button><button id="calFold" class="fb" title="달력 접기 · 펴기">▴</button></div>
     </div>
+    <div class="calbody">
     <div class="info"><span id="selInfo"></span><b id="selHol"></b></div>
     <div class="grid" id="grid"></div>
     <div class="holi" id="holi"></div>
+    </div>
+    </div>
 
-    <div class="sec">
-      <div class="st"><span>D-day</span><button class="mini" id="ddPlus">+ 추가</button></div>
+    <div class="sec" data-k="dd">
+      <div class="st"><span class="lbl">D-day</span><button class="mini" id="ddPlus">+ 추가</button></div>
+      <div class="body">
       <div id="ddList"></div>
       <div id="ddAdd" style="display:none">
         <div class="add">
@@ -85,26 +107,32 @@
         </div>
         <div class="err" id="ddErr"></div>
       </div>
+      </div>
     </div>
 
-    <div class="sec">
-      <div class="st"><span>오늘 할 일 <span id="todoCnt"></span></span><button class="mini" id="todoClear" style="display:none">완료 지우기</button></div>
+    <div class="sec" data-k="todo">
+      <div class="st"><span class="lbl">오늘 할 일 <span id="todoCnt"></span></span><button class="mini" id="todoClear" style="display:none">완료 지우기</button></div>
+      <div class="body">
       <div id="todoList"></div>
       <div class="add"><input id="todoIn" placeholder="할 일을 적고 Enter" style="flex:1"></div>
+      </div>
     </div>
 
-    <div class="sec">
-      <div class="st"><span>집중 타이머</span><button class="mini" id="preset"></button></div>
+    <div class="sec" data-k="timer">
+      <div class="st"><span class="lbl">집중 타이머 <span id="tmMini"></span></span><button class="mini" id="preset"></button></div>
+      <div class="body">
       <div class="tm">
         <div class="big" id="tmBig">25:00</div>
         <div class="lab" id="tmLab">대기</div>
         <div class="btns"><button class="go" id="tmGo">시작</button><button id="tmReset">처음으로</button></div>
       </div>
       <div class="bar"><i id="tmBar"></i></div>
+      </div>
     </div>
 
-    <div class="sec">
-      <div class="st"><span>알림</span><button class="mini" id="alPlus">+ 추가</button></div>
+    <div class="sec" data-k="alarm">
+      <div class="st"><span class="lbl">알림</span><button class="mini" id="alPlus">+ 추가</button></div>
+      <div class="body">
       <div id="alList"></div>
       <div id="alAdd" style="display:none">
         <div class="add">
@@ -114,6 +142,20 @@
           <button class="ok" id="alOk">추가</button>
         </div>
         <div class="err" id="alErr"></div>
+      </div>
+      </div>
+    </div>
+    <div class="sec" data-k="deco">
+      <div class="st"><span class="lbl">꾸미기</span></div>
+      <div class="body">
+        <div class="chips" id="skinChips"></div>
+        <div class="lab2">바탕색 (고르면 '내 스킨'으로 바뀌어요)</div>
+        <div class="sw" id="swatches"></div>
+        <div class="add" style="margin-bottom:8px"><input id="hexIn" placeholder="#ffd9e6" style="flex:1"><button class="ok" id="hexOk">색 적용</button></div>
+        <div class="lab2">그림</div>
+        <div class="imgrow"><img id="myImg" alt=""><button id="imgPick">그림 넣기</button><button id="imgClear">그림 빼기</button></div>
+        <div class="err" id="decoErr"></div>
+        <div class="lab2" style="margin-top:4px">흰 바탕 그림은 바탕을 알아서 지워요</div>
       </div>
     </div>
   </div>
@@ -131,7 +173,7 @@
   let tm = { mode: "idle", left: 0, total: 0, paused: false, preset: [25, 5] };
 
   function applySkin() {
-    const s = SKINS.find((k) => k.id === cfg.skin) || SKINS[0];
+    const s = resolveSkin(cfg);
     for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
     $("icon").style.display = s.icon ? "" : "none"; if (s.icon) $("icon").src = s.icon;
     const solid = s.line === s.bg;                                   // 테두리 색이 바탕과 같으면 칸 · 구분선을 흐린 회색으로
@@ -154,7 +196,7 @@
   }
   function draw() {
     const y = view.getFullYear(), m = view.getMonth(); const t = new Date();
-    $("ym").textContent = `${y}년 ${m + 1}월`;
+    $("ym").textContent = folded && folded.cal ? `${t.getMonth() + 1}월 ${t.getDate()}일 ${DAYS[t.getDay()]}` : `${y}년 ${m + 1}월`;
     const g = $("grid"); g.innerHTML = ""; const dds = ddayDates();
     ["일", "월", "화", "수", "목", "금", "토"].forEach((w, i) => g.appendChild(el("div", "wd" + (i === 0 ? " sun" : i === 6 ? " sat" : ""), w)));
     const start = new Date(y, m, 1 - new Date(y, m, 1).getDay());
@@ -267,6 +309,7 @@
       $("tmLab").textContent = (tm.mode === "focus" ? "집중" : "휴식") + (tm.paused ? " · 멈춤" : " 중");
       $("tmBar").style.width = tm.total ? (100 * (1 - tm.left / tm.total)).toFixed(1) + "%" : "0";
     }
+    $("tmMini").textContent = tm.mode === "idle" ? "" : `· ${(tm.mode === "focus" ? "집중" : "휴식")} ${mmss(tm.left)}`;
     $("tmGo").textContent = tm.mode !== "idle" && !tm.paused ? "멈춤" : tm.paused ? "계속" : "시작";
   }
   $("tmGo").onclick = () => window.dc && window.dc.timer(tm.mode !== "idle" && !tm.paused ? "pause" : "start");
@@ -312,16 +355,54 @@
   [$("alTime"), $("alText")].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") addAlarm(); }));
   [$("alTime"), $("alText")].forEach((i) => i.addEventListener("input", () => { $("alErr").textContent = ""; }));
 
+  // ── 접기 ──
+  let folded = {}; try { folded = JSON.parse(localStorage.getItem("folded") || "") || {}; } catch { folded = { deco: true }; }
+  if (!Object.keys(folded).length && localStorage.getItem("folded") === null) folded = { deco: true };
+  const saveFold = () => { try { localStorage.setItem("folded", JSON.stringify(folded)); } catch {} };
+  function applyFold() {
+    document.querySelectorAll(".sec[data-k]").forEach((e) => e.classList.toggle("fold", !!folded[e.dataset.k]));
+    $("calSec").classList.toggle("fold-cal", !!folded.cal); $("calFold").textContent = folded.cal ? "▾" : "▴";
+    draw();
+  }
+  document.querySelectorAll(".sec[data-k] .lbl").forEach((l) => l.onclick = () => { const k = l.closest(".sec").dataset.k; folded[k] = !folded[k]; saveFold(); applyFold(); });
+  $("calFold").onclick = () => { folded.cal = !folded.cal; saveFold(); applyFold(); };
+
+  // ── 꾸미기 ──
+  function drawDeco() {
+    const C = $("skinChips"); C.innerHTML = "";
+    for (const [id, name] of [...SKINS.map((k) => [k.id, k.name]), ["custom", "내 스킨"]]) {
+      const b = el("button", cfg.skin === id ? "on" : "", name); b.onclick = () => window.dc && window.dc.setSkin(id); C.appendChild(b);
+    }
+    const S = $("swatches"); S.innerHTML = ""; const cur = ((cfg.custom || {}).bg || "").toLowerCase();
+    for (const [name, hex] of COLORS) {
+      const b = el("button", cfg.skin === "custom" && cur === hex ? "on" : ""); b.style.background = hex; b.title = name;
+      b.onclick = () => window.dc && window.dc.setColor(hex); S.appendChild(b);
+    }
+    const url = (cfg.custom || {}).imgUrl; $("myImg").style.display = url ? "" : "none"; if (url) $("myImg").src = url;
+    $("imgClear").style.display = url ? "" : "none";
+    if (document.activeElement !== $("hexIn")) $("hexIn").value = cfg.skin === "custom" ? cur : "";
+  }
+  function applyHex() {
+    let v = $("hexIn").value.trim(); if (v && v[0] !== "#") v = "#" + v;
+    if (!/^#[0-9a-fA-F]{6}$/.test(v)) { $("decoErr").textContent = "색은 #ffd9e6 처럼 6자리로 적어 주세요"; return; }
+    $("decoErr").textContent = ""; window.dc && window.dc.setColor(v);
+  }
+  $("hexOk").onclick = applyHex;
+  $("hexIn").addEventListener("keydown", (e) => { if (e.key === "Enter") applyHex(); });
+  $("hexIn").addEventListener("input", () => { $("decoErr").textContent = ""; });
+  $("imgPick").onclick = async () => { if (!window.dc) return; $("decoErr").textContent = ""; const r = await window.dc.pickImage(); if (r) $("decoErr").textContent = r; };
+  $("imgClear").onclick = () => window.dc && window.dc.clearImage();
+
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && window.dc) window.dc.closeCalendar(); });
   function drawAll() { draw(); drawDdays(); drawTodos(); drawTimer(); drawAlarms(); }
   if (window.dc) {
-    window.dc.onCfg((c) => { cfg = c; applySkin(); drawAlarms(); });
+    window.dc.onCfg((c) => { cfg = c; applySkin(); drawAlarms(); drawDeco(); resize(); });
     window.dc.onShow(() => { view = new Date(); view.setDate(1); sel = new Date(); drawAll(); });
     window.dc.getData().then((d) => { data = { ddays: [], todos: [], alarms: [], ...d }; drawAll(); });
     window.dc.onData((d) => { data = { ddays: [], todos: [], alarms: [], ...d }; drawDdays(); drawTodos(); drawAlarms(); draw(); });
     window.dc.onTimer((t) => { tm = t; drawTimer(); });
   }
-  applySkin(); drawAll();
+  applySkin(); drawDeco(); applyFold(); drawAll();
 </script>
 </body>
 </html>
