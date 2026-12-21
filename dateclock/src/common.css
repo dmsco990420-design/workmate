@@ -1,0 +1,5 @@
+@font-face { font-family: "corncorn"; src: url("fonts/corncorn.ttf"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; overflow: hidden; font-family: "corncorn", "Malgun Gothic", sans-serif; user-select: none; -webkit-user-select: none; }
+:root { --bg: #1c1c1c; --ink: #fff; --sub: #b9b9b4; --accent: #fff; --accentInk: #1c1c1c; --line: #1c1c1c; }
+.card { background: var(--bg); color: var(--ink); border: 1.5px solid var(--line); border-radius: 18px; box-shadow: 0 4px 14px rgba(0, 0, 0, .16); }

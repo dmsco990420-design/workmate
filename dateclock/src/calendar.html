@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+  body { width: 100vw; height: 100vh; padding: 8px; }
+  .card { width: 100%; padding: 16px 16px 14px; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .head img { width: 30px; height: 30px; object-fit: contain; margin-right: 8px; }
+  .title { display: flex; align-items: center; font-size: 20px; }
+  .nav { display: flex; gap: 6px; }
+  .nav button { font: inherit; font-size: 15px; width: 30px; height: 30px; border-radius: 15px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+  .nav button.today { width: auto; padding: 0 10px; }
+  .nav button:hover { border-color: var(--sub); }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; text-align: center; flex: 1; align-content: start; }
+  .wd { font-size: 13px; color: var(--sub); padding-bottom: 6px; }
+  .d { font-size: 15px; height: 30px; line-height: 30px; width: 30px; margin: 0 auto; border-radius: 15px; }
+  .sun { color: #e2463c; } .sat { color: #3a7fd0; }
+  .out { opacity: .32; }
+  .now { background: var(--accent); color: var(--accentInk) !important; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div class="title"><img id="icon" alt=""><span id="ym"></span></div>
+      <div class="nav"><button id="prev">&lt;</button><button id="today" class="today">오늘</button><button id="next">&gt;</button></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+<script src="skins.js"></script>
+<script>
+  let cfg = { skin: "black" }; const $ = (id) => document.getElementById(id);
+  let view = new Date(); view.setDate(1);
+  function applySkin() {
+    const s = SKINS.find((k) => k.id === cfg.skin) || SKINS[0];
+    for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
+    $("icon").style.display = s.icon ? "" : "none"; if (s.icon) $("icon").src = s.icon;
+  }
+  function draw() {
+    const y = view.getFullYear(), m = view.getMonth(); const t = new Date();
+    $("ym").textContent = `${y}년 ${m + 1}월`;
+    const g = $("grid"); g.innerHTML = "";
+    ["일", "월", "화", "수", "목", "금", "토"].forEach((w, i) => { const e = document.createElement("div"); e.className = "wd" + (i === 0 ? " sun" : i === 6 ? " sat" : ""); e.textContent = w; g.appendChild(e); });
+    const first = new Date(y, m, 1).getDay(); const start = new Date(y, m, 1 - first);
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      if (i >= 35 && d.getMonth() !== m) break;            // 다섯 줄로 끝나는 달은 여섯째 줄을 그리지 않아요
+      const e = document.createElement("div"); const wd = d.getDay();
+      e.className = "d" + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") + (d.getMonth() !== m ? " out" : "") +
+        (d.toDateString() === t.toDateString() ? " now" : "");
+      e.textContent = d.getDate(); g.appendChild(e);
+    }
+    if (window.dc) window.dc.calSize(Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 16);
+  }
+  $("prev").onclick = () => { view.setMonth(view.getMonth() - 1); draw(); };
+  $("next").onclick = () => { view.setMonth(view.getMonth() + 1); draw(); };
+  $("today").onclick = () => { view = new Date(); view.setDate(1); draw(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && window.dc) window.dc.closeCalendar(); });
+  if (window.dc) {
+    window.dc.onCfg((c) => { cfg = c; applySkin(); });
+    window.dc.onShow(() => { view = new Date(); view.setDate(1); draw(); });
+  }
+  applySkin(); draw();
+</script>
+</body>
+</html>

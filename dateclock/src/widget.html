@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+  body { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: flex-end; padding: 8px; }
+  .card { height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 12px; cursor: pointer; }
+  .card.noicon { padding-left: 18px; }
+  .card img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+  .txt { display: flex; flex-direction: column; justify-content: center; line-height: 1; white-space: nowrap; }
+  #time { font-size: 25px; letter-spacing: .3px; }
+  #time small { font-size: 14px; margin-right: 4px; color: var(--sub); }
+  #date { font-size: 14px; color: var(--sub); margin-top: 6px; }
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <img id="icon" alt="">
+    <div class="txt"><div id="time"></div><div id="date"></div></div>
+  </div>
+<script src="skins.js"></script>
+<script>
+  const DAYS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+  let cfg = { skin: "black", h24: false, seconds: false };
+  const $ = (id) => document.getElementById(id);
+  function applySkin() {
+    const s = SKINS.find((k) => k.id === cfg.skin) || SKINS[0];
+    for (const k of ["bg", "ink", "sub", "accent", "accentInk", "line"]) document.documentElement.style.setProperty("--" + k, s[k]);
+    $("icon").style.display = s.icon ? "" : "none"; if (s.icon) $("icon").src = s.icon;
+    $("card").classList.toggle("noicon", !s.icon);
+  }
+  const p2 = (n) => String(n).padStart(2, "0");
+  function tick() {
+    const d = new Date(); let h = d.getHours(); const m = p2(d.getMinutes()); const sec = cfg.seconds ? ":" + p2(d.getSeconds()) : "";
+    if (cfg.h24) $("time").textContent = `${p2(h)}:${m}${sec}`;
+    else { const ap = h < 12 ? "오전" : "오후"; h = h % 12 || 12; $("time").innerHTML = `<small>${ap}</small>${h}:${m}${sec}`; }
+    $("date").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}`;
+    fit();
+  }
+  let lastW = 0;
+  function fit() {            // 글자 길이에 맞춰 창 너비를 알려 줘요 (오른쪽 끝은 그대로)
+    const w = Math.ceil($("card").getBoundingClientRect().width) + 16;
+    if (w !== lastW && window.dc) { lastW = w; window.dc.size(w); }
+  }
+  function loop() { tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 5); }
+  $("card").addEventListener("click", () => window.dc && window.dc.toggleCalendar());
+  $("card").addEventListener("contextmenu", (e) => { e.preventDefault(); window.dc && window.dc.menu(); });
+  if (window.dc) window.dc.onCfg((c) => { cfg = c; applySkin(); tick(); });
+  applySkin(); document.fonts.ready.then(loop);
+</script>
+</body>
+</html>

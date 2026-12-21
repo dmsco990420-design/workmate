@@ -1,0 +1,26 @@
+{
+  "name": "dateclock",
+  "productName": "날짜메이트",
+  "version": "0.1.0",
+  "description": "날짜메이트 — 작업 표시줄 위에 붙는 스킨 날짜칸 (시험판)",
+  "main": "main.js",
+  "author": "bitnalhee",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.bitnalhee.dateclock",
+    "productName": "날짜메이트",
+    "files": ["main.js", "preload.js", "src/**/*", "build/icon.png"],
+    "win": { "target": ["portable", "zip"], "icon": "build/icon.png" },
+    "directories": { "output": "dist" },
+    "portable": { "artifactName": "날짜메이트-${version}.exe", "unpackDirName": false },
+    "copyright": "Unofficial fan-made program. Characters belong to their respective owners."
+  }
+}
