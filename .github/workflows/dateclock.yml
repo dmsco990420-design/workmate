@@ -1,4 +1,4 @@
-name: 날짜메이트 exe 만들기
+name: 윈도우캘린더 exe 만들기
 
 on:
   push:
@@ -36,5 +36,5 @@ jobs:
           git init -q -b exe-dateclock
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "날짜메이트 빌드 ${GITHUB_SHA::7}"
+          git add -A && git commit -qm "윈도우캘린더 빌드 ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" exe-dateclock

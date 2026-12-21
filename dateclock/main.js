@@ -15,7 +15,7 @@ const BUILD = "dev";                       // 빌드할 때 커밋 번호로 바
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function stopOtherCopies() {
   if (process.platform !== "win32") return;
-  const names = [...new Set([path.basename(process.execPath, ".exe"), "날짜메이트"])].map((n) => `'${n.replace(/'/g, "''")}'`).join(",");
+  const names = [...new Set([path.basename(process.execPath, ".exe"), "날짜메이트", "윈도우캘린더"])].map((n) => `'${n.replace(/'/g, "''")}'`).join(",");
   const keep = [process.pid, process.ppid].join(",");
   const ps = `$k=@(${keep}); Get-Process -Name @(${names}) -ErrorAction SilentlyContinue | Where-Object { $k -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue`;
   try { require("child_process").execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(ps, "utf16le").toString("base64")], { windowsHide: true, timeout: 8000, stdio: "ignore" }); } catch {}
@@ -319,13 +319,13 @@ ipcMain.on("close-guide", () => { cfg.guideSeen = true; save(); if (guide) guide
 
 app.on("second-instance", (_e, _argv, _cwd, data) => {
   if (data && data.build && data.build !== BUILD) { app.quit(); return; }      // 새 버전이 켜지면 이쪽은 비켜 줘요
-  setTimeout(() => { if (win && !win.isDestroyed()) setHidden(false); }, 0);   // 창이 다 만들어진 뒤에
+  setTimeout(() => { if (win && !win.isDestroyed()) { setHidden(false); toggleCalendar(); } }, 0);   // 이미 켜져 있으면 달력을 열어서 알려 줘요
 });
 app.whenReady().then(() => {
   if (!gotLock) return;
   createWidget();
   const img = nativeImage.createFromPath(path.join(__dirname, "build/icon.png")).resize({ width: 16, height: 16 });
-  tray = new Tray(img); tray.setToolTip("날짜메이트"); refreshMenus();
+  tray = new Tray(img); tray.setToolTip("윈도우캘린더"); refreshMenus();
   tray.on("double-click", () => setHidden(!cfg.hidden));
   ["display-metrics-changed", "display-added", "display-removed"].forEach((ev) => screen.on(ev, () => setTimeout(place, 300)));
   setInterval(place, 3000);
