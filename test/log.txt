@@ -1,0 +1,21 @@
+실행 파일: dist\win-unpacked\동물의 숲.exe
+창 수: 1 / 모니터 수: 1
+바탕화면 층: {"koffi":true,"owner":true,"bottom":true,"error":"","mode":"focus_owner"}
+장면: {"canvas":true,"size":[1920,1080],"beach":false,"office":true,"bubbles":11}
+화면 맞춤: {"stage":[-69,67,1162,653],"win":[1024,720],"시계까지보임":true,"넓힌방":true}
+장면 부품: {"warp":true,"guide":true,"memo":true,"faces":true}
+여울 말풍선: 여울 무엇을 도와드릴까요
+너굴 한마디: 너굴 좋은 하루 되세
+아이콘 설정: {"open":true,"face":"faces/f01.png","target":"https://naver.com","name":"naver.com","img":"faces/f01.png","now":"지금: naver.com"}
+바탕화면 칸: 바탕화면에 있는 폴더 · 파일이 다 보여요 (이 칸은 연결을 바꿀 수 없어요) / 주소 칸 숨김 true
+바탕화면 아이콘 누르기: 창 뜸 · 항목 4
+메모: 우유 사기
+듀얼 모니터 흉내: {"primary":{"x":0,"y":0,"width":1024,"height":720},"second":{"x":1024,"y":0,"width":1920,"height":1040}}
+모든 모니터: 창 2 [{"x":1024,"y":0,"width":1920,"height":1040},{"x":0,"y":0,"width":1024,"height":720}]
+  창 1: {"office":true,"bubbles":11,"memo":"우유 사기","w":1024,"h":720}
+  창 2: {"office":true,"bubbles":11,"memo":"우유 사기","w":1920,"h":1040}
+다른 모니터에만: 창 1 [{"x":1024,"y":0,"width":1920,"height":1040}]
+다시 주 모니터에만: 창 1 [{"x":0,"y":0,"width":1024,"height":720}]
+모든 모니터: 창 2 / 설정 {"autoStart":true,"hidden":false,"monitor":"all"}
+주 모니터: 창 1
+ok 끝
