@@ -1,0 +1,7 @@
+실행 파일: dist\win-unpacked\동물의 숲 바닷가.exe
+창 수: 1 / 모니터 수: 1
+바탕화면 층: {"koffi":true,"owner":true,"bottom":true,"error":"","mode":"focus_owner"}
+장면: {"canvas":true,"size":[1280,720],"beach":true,"office":false,"bubbles":11}
+모든 모니터: 창 1 / 설정 {"autoStart":true,"hidden":false,"monitor":"all"}
+주 모니터: 창 1
+ok 끝
