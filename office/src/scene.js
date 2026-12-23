@@ -1,32 +1,74 @@
 // ─────────────────────────────────────────────────────────────
-//  동물의 숲 사무소 — 움직이는 장면을 스킨에 붙여요
-//  벽시계 · 불빛은 office.js, 캐릭터 살랑살랑은 warp.js
+//  동물의 숲 — 움직이는 장면을 스킨에 붙여요
+//  벽시계 · 불빛 · 벽 달력은 office.js, 캐릭터 살랑살랑은 warp.js (뒤 배경은 가만히)
+//  오른쪽 안내원(여울)을 누르면 말풍선 · 왼쪽 너굴을 누르면 한마디 (guide.js)
 // ─────────────────────────────────────────────────────────────
 (function () {
   "use strict";
   function start(ctx) {
-    const { S, BASE, hour } = ctx;
+    const { S, BASE, hour, stage, toStage, api, isEdit } = ctx;
     const C = S.scene || {};
     const cv = document.createElement("canvas"); cv.id = "scenecv";
     document.getElementById("bg").after(cv);
     const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = BASE + src; });
-    Promise.all([load("office/office.webp"), load("office/weights.png")]).then(([img, weights]) => {
-      const room = window.OfficeScene.create(cv, { img });
-      let warp = null;
-      try { warp = window.OfficeWarp.create(img, weights); } catch (e) { console.error(e); }   // 안 되면 캐릭터만 가만히
-      window.__office = { room, warp };
-      const gap = 1000 / (C.fps || 30);
-      let lastDraw = 0;
-      const frame = (now) => {
+    Promise.all([load("office/office.webp"), load("office/weights.png"), load("office/cal_front.png"), load("office/plate.webp")])
+      .then(([base, weights, front, plate]) => {
+        const FRONT = { img: front, x: 1030, y: 463 };
+        let day = new Date().toDateString();
+        let img = window.OfficeScene.compose(base, FRONT, new Date());
+        const room = window.OfficeScene.create(cv, { img });
+        let warp = null;
+        try { warp = window.OfficeWarp.create(img, weights, plate); } catch (e) { console.error(e); }   // 안 되면 캐릭터만 가만히
+
+        // 안내원 말풍선 + 너굴 한마디
+        const keyboard = (on) => (api && api.keyboard ? api.keyboard(on) : Promise.resolve());
+        let guide = null;
+        if (window.AcnhGuide) {
+          guide = window.AcnhGuide.create({ host: stage, holidays: window.OfficeScene.HOLI, Wage: window.Wage, chatty: true, keyboard,
+            onTalk: (sec) => { if (warp) warp.talk(1, sec); },
+            buddyTalk: (sec) => { if (warp) warp.talk(0, sec); } });
+          const onGuide = (x, y) => Math.hypot((x - 1322) / 175, (y - 660) / 190) < 1 || Math.hypot(x - 1300, y - 505) < 62;
+          const onTom = (x, y) => y < 858 && (Math.hypot((x - 512) / 152, (y - 700) / 170) < 1 || Math.hypot(x - 425, y - 562) < 48 || Math.hypot(x - 608, y - 562) < 48);
+          stage.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 || (isEdit && isEdit())) return;
+            if (e.target.closest("#dock .bubble, #guide, #g-badge, #buddy, .fixedw, .item, .dicon, #deskpanel, #menu, #drawer, button, input, a")) return;
+            const p = toStage(e.clientX, e.clientY);
+            if (onGuide(p.x, p.y)) { if (guide.isOpen()) guide.close(); else guide.open(); }
+            else if (onTom(p.x, p.y)) guide.poke();
+            else if (guide.isOpen()) guide.close();
+          });
+        }
+        window.__office = { room, warp, guide };
+
+        // 화이트보드 메모 · 말풍선도 방 불빛 따라 밤엔 살짝 어둡게
+        const dimAt = (h, x, y) => { const L = window.OfficeScene.lightAt(h, x, y); return 0.3 * L[0] + 0.59 * L[1] + 0.11 * L[2]; };
+        let lastDim = "";
+        function dim(h) {
+          const memo = document.querySelector('.fixedw[data-widget="memo"]');
+          const k = dimAt(h, 725, 400).toFixed(3);
+          if (k === lastDim) return; lastDim = k;
+          if (memo) memo.style.filter = "brightness(" + k + ")";
+        }
+
+        const gap = 1000 / (C.fps || 30);
+        let lastDraw = 0, lastDay = 0;
+        const frame = (now) => {
+          requestAnimationFrame(frame);
+          if (document.hidden || now - lastDraw < gap - 2) return;
+          lastDraw = now;
+          const d = new Date();
+          if (now - lastDay > 30000) {   // 날짜가 바뀌면 달력을 다시 그려요
+            lastDay = now;
+            const ds = d.toDateString();
+            if (ds !== day) { day = ds; img = window.OfficeScene.compose(base, FRONT, d); if (warp) warp.setImage(img); }   // 같은 그림판을 다시 그려서 room도 그대로 따라와요
+          }
+          const h = hour();
+          room.setTime(h, d.getSeconds() + d.getMilliseconds() / 1000);
+          room.draw(warp ? warp.draw(now / 1000) : null);
+          dim(h);
+        };
         requestAnimationFrame(frame);
-        if (document.hidden || now - lastDraw < gap - 2) return;
-        lastDraw = now;
-        const d = new Date();
-        room.setTime(hour(), d.getSeconds() + d.getMilliseconds() / 1000);
-        room.draw(warp ? warp.draw(now / 1000) : null);
-      };
-      requestAnimationFrame(frame);
-    }).catch((e) => { console.error(e); cv.remove(); });
+      }).catch((e) => { console.error(e); cv.remove(); });
   }
   window.SCENE = { start };
 })();

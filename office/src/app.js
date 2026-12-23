@@ -1,4 +1,4 @@
-// 동물의 숲 사무소 — 스킨 화면 (비눗방울 아이콘 · 꾸미기 · 움직이는 장면은 scene.js)
+// 동물의 숲 — 스킨 화면 (비눗방울 아이콘 · 아이콘 꾸미기 · 꾸미기 · 움직이는 장면은 scene.js)
 (() => {
   "use strict";
   const S = window.SKIN;
@@ -662,13 +662,15 @@
       const shell = document.createElement("div"); shell.className = "b";
       const img = new Image(); img.draggable = false; img.alt = "";
       const iconSrc = (n) => iconUrl(n);
-      if (o.more) { img.src = iconSrc(D.more || "add"); b.dataset.name = "꾸미기"; b.id = "btnMore"; }
+      if (o.more) { img.src = store.moreFace ? faceUrl(store.moreFace) : iconSrc(D.more || "add"); b.dataset.name = "꾸미기"; b.id = "btnMore"; }
+      else if (o.a.face) { img.src = faceUrl(o.a.face); b.dataset.name = o.a.name || "비어 있음"; }
       else if (o.a.img) { img.src = o.a.img; img.className = "app"; b.dataset.name = o.a.name; }
       else { img.src = iconSrc(o.a.icon || "add"); b.dataset.name = o.a.name || "비어 있음"; }
       b.append(shell, img);
       b.addEventListener("mouseenter", () => showTip(b));
       b.addEventListener("mouseleave", hideTip);
       b.addEventListener("click", () => { popAnim(b); if (o.more) setEdit(true); else launch(o.i); });
+      if (o.more && FACES) b.addEventListener("contextmenu", (e) => { e.preventDefault(); hideTip(); openMoreMenu(e); });
       if (!o.more) {
         b.dataset.i = o.i;
         b.addEventListener("contextmenu", (e) => { e.preventDefault(); hideTip(); openMenu(e, o.i); });
@@ -702,6 +704,29 @@
   }
   // 아이콘 그림 묶음 (키티 · 짱구): 같은 이름의 그림이 그 묶음 폴더에 있으면 그걸 써요
   function iconSet() { const L = S.iconSets || []; return L.find((x) => x.id === store.iconSet) || L[0] || { id: "kitty", dir: "" }; }
+  // ── 아이콘 꾸미기: 칸마다 원하는 동물 (skin.facePicker) ──
+  //  a.face / store.moreFace = "icons/" 아래 그림 이름 (예: "faces/f01.png", "acnh/chat.png")
+  const FP = S.facePicker || null;
+  const FACES = FP ? { now: [...S.apps.map((a) => iconRef(a.icon)), iconRef(S.dock.more || "bag.png")], extra: FP.files.map((f) => FP.dir + f) } : null;
+  function iconRef(n) { const set = iconSet(); return (set.dir && (set.files || []).includes(n) ? set.dir : "") + n; }
+  function faceUrl(ref) { return BASE + "icons/" + ref; }
+  let picker = null;
+  function slotFaces() {
+    return [...store.apps.map((a, i) => ({ name: a.name || "비어 있음",
+      src: a.face ? faceUrl(a.face) : a.img ? a.img : iconUrl(a.icon || "add") })),
+      { name: "꾸미기", src: store.moreFace ? faceUrl(store.moreFace) : iconUrl(S.dock.more || "bag.png") }];
+  }
+  function setFace(k, src) {
+    const ref = src ? src.slice((BASE + "icons/").length) : null;
+    if (k >= store.apps.length) store.moreFace = ref; else if (store.apps[k]) store.apps[k].face = ref;
+    save(); renderDock();
+  }
+  function openFaces(k) {
+    if (!FACES || !window.AcnhFaces) return;
+    if (!picker) picker = window.AcnhFaces.create({ host: document.body, now: FACES.now.map(faceUrl), extra: FACES.extra.map(faceUrl),
+      slots: slotFaces, set: setFace, keep: (e) => !!e.target.closest("#menu, #drawer") });
+    closeMenu(); hideTip(); picker.open(k);
+  }
   function iconUrl(n) {
     const f = /\./.test(n) ? n : n + ".svg", set = iconSet();
     return BASE + "icons/" + (set.dir && (set.files || []).includes(f) ? set.dir : "") + f;
@@ -735,8 +760,8 @@
       Object.assign(el.style, { left: left + (blk * G.cols + (kk % G.cols)) * G.cw + "px", top: top + Math.floor(kk / G.cols) * G.ch + "px", width: G.cw + "px" });
       const im = new Image(); im.draggable = false; im.alt = "";
       let name;
-      if (o.more) { im.src = iconUrl(S.dock.more || "bag.png"); name = "꾸미기"; el.id = "deskMore"; }
-      else if (o.app) { const a = o.app; if (a.img) { im.src = a.img; im.className = "sys"; } else im.src = iconUrl(a.icon || "add"); name = a.name || "비어 있음"; }
+      if (o.more) { im.src = store.moreFace ? faceUrl(store.moreFace) : iconUrl(S.dock.more || "bag.png"); name = "꾸미기"; el.id = "deskMore"; }
+      else if (o.app) { const a = o.app; if (a.face) im.src = faceUrl(a.face); else if (a.img) { im.src = a.img; im.className = "sys"; } else im.src = iconUrl(a.icon || "add"); name = a.name || "비어 있음"; }
       else { const f = o.file; if (f.cute) im.src = iconUrl(f.cute + ".png"); else if (f.icon) { im.src = f.icon; im.className = "sys"; } else im.src = iconUrl(f.isDir ? "folder.png" : "note.png"); name = f.name; }
       const lab = document.createElement("span"); lab.textContent = name; el.title = name;
       el.append(im, lab);
@@ -883,6 +908,7 @@
       d.addEventListener("click", () => { closeMenu(); fn(); }); menu.appendChild(d);
     };
     if (store.apps[i] && store.apps[i].special === "desktop") {
+      if (FACES) add("동물 바꾸기…", () => openFaces(i));
       add("바탕화면 열기", () => toggleDeskPanel(i, true));
       add("바탕화면 폴더 열기 (탐색기)", () => api && api.desktopFolder && api.desktopFolder());
       add("이름 바꾸기", () => rename(i, e.clientX, e.clientY));
@@ -892,11 +918,22 @@
       menu.style.top = Math.max(8, e.clientY - r0.height - 8) + "px";
       return;
     }
+    if (FACES) add("동물 바꾸기…", () => openFaces(i));
     add("프로그램 연결하기…", () => pickFor(i, "file"));
     add("폴더 연결하기…", () => pickFor(i, "folder"));
     add("이름 바꾸기", () => rename(i, e.clientX, e.clientY));
     menu.appendChild(document.createElement("hr"));
     add("처음 아이콘으로 되돌리기", () => { store.apps[i] = { ...S.apps[i] }; save(); renderDock(); });
+    menu.classList.add("on");
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r.width - 8)) + "px";
+    menu.style.top = Math.max(8, e.clientY - r.height - 8) + "px";
+  }
+  function openMoreMenu(e) {   // 꾸미기 방울: 동물만 바꿀 수 있어요
+    menu.innerHTML = "";
+    const add = (label, fn) => { const d = document.createElement("div"); d.textContent = label; d.addEventListener("click", () => { closeMenu(); fn(); }); menu.appendChild(d); };
+    add("꾸미기 열기", () => setEdit(true));
+    add("동물 바꾸기…", () => openFaces(store.apps.length));
     menu.classList.add("on");
     const r = menu.getBoundingClientRect();
     menu.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r.width - 8)) + "px";
@@ -928,7 +965,7 @@
   let edit = false;
   if (S.versionOnly) {
     document.body.classList.add("vonly");
-    const hint = document.querySelector("#drawer .dhead .hint"); if (hint) hint.textContent = "배경과 아이콘 모양을 골라요";
+    const hint = document.querySelector("#drawer .dhead .hint"); if (hint) hint.textContent = S.facePicker ? "배경 · 아이콘 모양 · 아이콘 동물을 골라요 (아이콘을 오른쪽 클릭해도 동물을 바꿀 수 있어요)" : "배경과 아이콘 모양을 골라요";
   }
   function setEdit(on) {
     edit = !!on;
@@ -1009,6 +1046,13 @@
         bt.addEventListener("click", () => setIconMode(id)); og.appendChild(bt);
       }
       t.appendChild(og);
+      if (FACES) {
+        const fg = document.createElement("div"); fg.className = "optgroup";
+        const fb = document.createElement("b"); fb.textContent = "아이콘 꾸미기"; fg.appendChild(fb);
+        const bt = document.createElement("button"); bt.type = "button"; bt.className = "opt"; bt.textContent = "동물 바꾸기";
+        bt.addEventListener("click", () => openFaces(0)); fg.appendChild(bt);
+        t.appendChild(fg);
+      }
       if (S.memo) {
       const mg = document.createElement("div"); mg.className = "optgroup";
       const mb = document.createElement("b"); mb.textContent = "메모지"; mg.appendChild(mb);

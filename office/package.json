@@ -1,8 +1,8 @@
 {
   "name": "acnh-office-desk",
-  "productName": "동물의 숲 사무소",
-  "version": "1.0.0",
-  "description": "동물의 숲 사무소 — 바탕화면 꾸미기 스킨",
+  "productName": "동물의 숲",
+  "version": "1.1.0",
+  "description": "동물의 숲 — 움직이는 사무실 바탕화면 꾸미기 스킨",
   "main": "main.js",
   "author": "bitnalhee",
   "license": "UNLICENSED",
@@ -19,7 +19,7 @@
   },
   "build": {
     "appId": "com.bitnalhee.acnhoffice",
-    "productName": "동물의 숲 사무소",
+    "productName": "동물의 숲",
     "files": [
       "main.js",
       "preload.js",
@@ -42,16 +42,16 @@
       "output": "dist"
     },
     "portable": {
-      "artifactName": "동물의 숲 사무소-${version}.exe",
+      "artifactName": "동물의 숲-${version}.exe",
       "unpackDirName": false
     },
     "nsis": {
-      "artifactName": "동물의 숲 사무소 설치-${version}.exe",
+      "artifactName": "동물의 숲 설치-${version}.exe",
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "동물의 숲 사무소",
+      "shortcutName": "동물의 숲",
       "runAfterFinish": true,
       "installerLanguages": [
         "ko_KR"

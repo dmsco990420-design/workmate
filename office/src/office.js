@@ -36,6 +36,74 @@
     const mix = (a, b) => a.map((v, k) => lerp(v, b[k], t));
     return { center: mix(A[1], B[1]), edge: mix(A[2], B[2]), glow: mix(A[3], B[3]), night: Math.max(0, Math.min(1, 1 - (mix(A[2], B[2])[0] - 80) / 175)) };
   }
+  // ── 벽 달력: 오늘 날짜로 새로 그려요 (빨간 날 = 일요일 · 공휴일, 파란 날 = 토요일, 오늘 = 빨간 동그라미)
+  const CAL = { x0: 1037, y0: 362, x1: 1247, y1: 500 };            // 종이 안쪽
+  // 공휴일 (우주항공청 월력요항 기준) — 해가 바뀌면 여기에 더해요
+  const HOLI = {
+    "2026-12-25": "성탄절",
+    "2027-01-01": "신정", "2027-02-06": "설날", "2027-02-07": "설날", "2027-02-08": "설날", "2027-02-09": "대체공휴일",
+    "2027-03-01": "삼일절", "2027-05-01": "노동절", "2027-05-03": "대체공휴일", "2027-05-05": "어린이날", "2027-05-13": "부처님오신날",
+    "2027-06-06": "현충일", "2027-07-17": "제헌절", "2027-07-19": "대체공휴일", "2027-08-15": "광복절", "2027-08-16": "대체공휴일",
+    "2027-09-14": "추석", "2027-09-15": "추석", "2027-09-16": "추석", "2027-10-03": "개천절", "2027-10-04": "대체공휴일",
+    "2027-10-09": "한글날", "2027-10-11": "대체공휴일", "2027-12-25": "성탄절", "2027-12-27": "대체공휴일",
+  };
+  const FONT = '"Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  const ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  function drawCalendar(cx, now) {
+    const Y = now.getFullYear(), M = now.getMonth(), T = now.getDate();
+    const first = new Date(Y, M, 1).getDay(), days = new Date(Y, M + 1, 0).getDate();
+    const rows = Math.ceil((first + days) / 7);
+    const x0 = CAL.x0 + 7, x1 = CAL.x1 - 7, w = x1 - x0, cw = w / 7;
+    const headH = 25, wdH = 13, y0 = CAL.y0 + 5, gy = y0 + headH + wdH, gh = CAL.y1 - 6 - gy, ch = gh / rows;
+    const INK = "#3f342c", RED = "#c9473d", BLUE = "#3c63ad", LINE = "rgba(105, 80, 60, 0.42)";
+    cx.save();
+    cx.textAlign = "center"; cx.textBaseline = "middle";
+    // 머리: 2026년 12월
+    cx.fillStyle = INK; cx.font = `bold 15px ${FONT}`;
+    cx.fillText(`${Y}년 ${M + 1}월`, (x0 + x1) / 2, y0 + headH / 2 + 1);
+    // 요일
+    cx.font = `bold 9px ${FONT}`;
+    "일월화수목금토".split("").forEach((d, i) => { cx.fillStyle = i === 0 ? RED : i === 6 ? BLUE : "#6b5a4c"; cx.fillText(d, x0 + cw * (i + 0.5), y0 + headH + wdH / 2); });
+    // 칸 선
+    cx.strokeStyle = LINE; cx.lineWidth = 1;
+    cx.beginPath();
+    for (let r = 0; r <= rows; r++) { const y = Math.round(gy + ch * r) + 0.5; cx.moveTo(x0, y); cx.lineTo(x1, y); }
+    for (let c = 0; c <= 7; c++) { const x = Math.round(x0 + cw * c) + 0.5; cx.moveTo(x, gy); cx.lineTo(x, gy + gh); }
+    cx.stroke();
+    // 날짜
+    const fs = Math.min(12, ch * 0.62);
+    for (let d = 1; d <= days; d++) {
+      const k = first + d - 1, c = k % 7, r = Math.floor(k / 7);
+      const mx = x0 + cw * (c + 0.5), my = gy + ch * (r + 0.5);
+      const hol = HOLI[ymd(Y, M, d)];
+      if (d === T) {   // 오늘
+        cx.fillStyle = "rgba(255, 226, 120, 0.55)"; cx.fillRect(x0 + cw * c + 1, gy + ch * r + 1, cw - 1.5, ch - 1.5);
+        cx.strokeStyle = RED; cx.lineWidth = 1.6; cx.beginPath(); cx.ellipse(mx, my + 0.5, fs * 0.95, Math.min(ch * 0.44, fs * 0.82), 0, 0, Math.PI * 2); cx.stroke();
+      }
+      cx.fillStyle = hol || c === 0 ? RED : c === 6 ? BLUE : INK;
+      cx.font = `bold ${fs.toFixed(1)}px ${FONT}`;
+      cx.fillText(String(d), mx, my + 1);
+    }
+    cx.restore();
+  }
+  // 바탕 그림 + 오늘 달력 + 달력 앞을 가리는 것(왼쪽 아래 상자 · 오른쪽 캐릭터 머리)을 한 장으로
+  let comp = null;
+  function compose(base, front, now) {
+    if (!comp) { comp = document.createElement("canvas"); comp.width = IW; comp.height = IH; }
+    const cx = comp.getContext("2d");
+    cx.globalCompositeOperation = "source-over";
+    cx.drawImage(base, 0, 0, IW, IH);
+    drawCalendar(cx, now || new Date());
+    if (front) cx.drawImage(front.img, front.x, front.y);
+    return comp;
+  }
+  // 그 자리의 불빛 (화이트보드 메모 글씨를 그림과 같은 밝기로 맞추려고)
+  function lightAt(h, x, y) {
+    const L = look(h), d = Math.hypot(x - 960, y + 60), t = Math.min(1, Math.max(0, (d - 60) / (1350 - 60)));
+    const mid = L.center.map((v, k) => lerp(v, L.edge[k], 0.42));
+    const c = t < 0.5 ? L.center.map((v, k) => lerp(v, mid[k], t / 0.5)) : mid.map((v, k) => lerp(v, L.edge[k], (t - 0.5) / 0.5));
+    return c.map((v) => v / 255);
+  }
   const rgb = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a == null ? 1 : a})`;
 
   function hand(cx, a, o, len, tail, w0, w1) {
@@ -96,5 +164,5 @@
     }
     return { draw, setTime(h, s) { hour = ((h % 24) + 24) % 24; sec = s; }, look };
   }
-  window.OfficeScene = { create, look, CLOCK, IW, IH };
+  window.OfficeScene = { create, look, compose, lightAt, drawCalendar, HOLI, CLOCK, CAL, IW, IH };
 })();

@@ -1,10 +1,11 @@
 // ─────────────────────────────────────────────────────────────
-//  동물의 숲 사무소 — 벽시계가 지금 시각대로 흐르고, 전등 불빛으로 낮 · 밤이 바뀌어요
-//  두 캐릭터는 숨 쉬듯 살랑살랑 (office.js · warp.js · scene.js)
+//  동물의 숲 — 벽시계가 지금 시각대로 흐르고, 전등 불빛으로 낮 · 밤이 바뀌어요
+//  벽 달력은 오늘 날짜로, 화이트보드는 메모판, 두 캐릭터는 숨 쉬듯 살랑살랑 (office.js · warp.js · scene.js)
+//  오른쪽 안내원을 누르면 말풍선 (오늘 안내 · 타이머 · 퇴근까지 · 날씨), 왼쪽 너굴은 한마디 (guide.js)
 //  좌표는 모두 1920×1080 기준이에요.
 // ─────────────────────────────────────────────────────────────
 window.SKIN = {
-  name: "동물의 숲 사무소",
+  name: "동물의 숲",
   stage: { w: 1920, h: 1080 },
 
   background: "office/still.webp",
@@ -38,8 +39,8 @@ window.SKIN = {
   clock: null,
   clockDesigns: [],
 
-  // 메모지 없음
-  memo: null,
+  // 화이트보드 메모 (그림 속 보드 위에 바로 — 옮기지 않아요). scale: 글씨 크기 배율
+  memo: { fixed: true, area: { x: 588, y: 302, w: 272, h: 200 }, scale: 1.32, title: "오늘 할 일", lines: 4, rowH: 30.3, titleH: 30.3, ruled: true },
   memoDesigns: [],
 
   // 비눗방울 아이콘 줄 (가운데 x, 가운데 y, 크기, 간격, 뒤에 반투명 받침, 방울 색)
@@ -53,6 +54,8 @@ window.SKIN = {
     { id: "acnh", name: "동물의 숲", dir: "acnh/", tints: ["226,244,250"], shadow: "30,70,110", bar: "235,248,255",
       files: ["folder.png", "globe.png", "chat.png", "note.png", "calc.png", "photo.png", "download.png", "gear.png", "trash.png", "desk.png", "bag.png"] },
   ],
+  // 아이콘 꾸미기: 칸마다 원하는 동물로 (icons/faces/ 그림) — 오른쪽 클릭 → 동물 바꾸기, 꾸미기 서랍 → 동물 바꾸기
+  facePicker: { dir: "faces/", files: ["f01.png", "f02.png", "f03.png", "f04.png", "f05.png", "f06.png", "f07.png", "f08.png", "f09.png", "f10.png", "f11.png", "f12.png", "f13.png", "f14.png", "f15.png", "f16.png", "f17.png", "f18.png", "f19.png", "f20.png", "f21.png", "f22.png", "f23.png", "f24.png", "f25.png", "f26.png", "f27.png", "f28.png", "f29.png", "f30.png", "f31.png", "f32.png", "f33.png", "f34.png", "f35.png", "f36.png", "f37.png", "f38.png", "f39.png", "f40.png", "f41.png", "f42.png", "f43.png", "f44.png", "f45.png", "f46.png", "f47.png", "f48.png", "f49.png", "f50.png", "f51.png", "f52.png", "f53.png", "f54.png", "f55.png", "f56.png", "f57.png", "f58.png", "f59.png", "f60.png", "f61.png", "f62.png", "f63.png", "f64.png", "f65.png", "f66.png", "f67.png", "f68.png"] },
   // 바탕화면 아이콘 자리 (왼쪽 위부터 3칸씩)
   deskGrid: { x: 34, y: 40, cw: 100, ch: 108, cols: 3, rows: 9 },
   appsVersion: 1,

@@ -1,4 +1,4 @@
-name: 바탕화면 맥북 버전 dmg 만들기 (짱구 · 먼작귀 · 헬로키티 · 비키니시티 · 동물의 숲 바닷가 · 사무소)
+name: 바탕화면 맥북 버전 dmg 만들기 (짱구 · 먼작귀 · 헬로키티 · 비키니시티 · 동물의 숲 바닷가 · 동물의 숲)
 
 on:
   push:
@@ -43,7 +43,7 @@ jobs:
             ascii: AcnhBeach
           - id: office
             dir: office
-            product: 동물의 숲 사무소
+            product: 동물의 숲
             appid: com.bitnalhee.acnhoffice
             ascii: AcnhOffice
     steps:

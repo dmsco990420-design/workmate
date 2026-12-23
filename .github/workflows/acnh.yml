@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [beach, office]
+        app: [office]   # 바닷가는 이번엔 안 만들어요 (사무소 = 동물의 숲만)
     defaults:
       run:
         working-directory: ${{ matrix.app }}

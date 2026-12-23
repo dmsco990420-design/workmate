@@ -1,4 +1,4 @@
-// 동물의 숲 사무소 — 바탕화면 위에 깔리는 스킨 창 (아이콘 실행 · 꾸미기 · 트레이 · 자동 실행 · 모니터 고르기)
+// 동물의 숲 — 바탕화면 위에 깔리는 스킨 창 (아이콘 실행 · 꾸미기 · 트레이 · 자동 실행 · 모니터 고르기)
 //  윈도우 · 맥 둘 다 이 파일 하나로 돌아가요 (맥 부분은 mac.js — 맥 빌드할 때 같이 넣어요)
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog, clipboard } = require("electron");
 const path = require("path");
@@ -6,15 +6,16 @@ const fs = require("fs");
 const { spawn } = require("child_process");
 const MAC = process.platform === "darwin" ? require("./mac.js") : null;   // 맥북용
 
-const NAME = "동물의 숲 사무소";
-app.setPath("userData", path.join(app.getPath("appData"), NAME));
+const NAME = "동물의 숲";
+const DATA = "동물의 숲 사무소";   // 설정 · 메모가 담긴 폴더 (1.0 때 이름 그대로 — 새 버전에서도 이어서 써요)
+app.setPath("userData", path.join(app.getPath("appData"), DATA));
 // ── 한 번에 하나만 켜기 · 새 버전을 실행하면 예전 버전을 끄고 바꾸기 ──
-const BUILD = "2026-12-23-office-1";             // 새로 내보낼 때마다 바꿔요 (빌드할 때 자동으로 바뀌어요)
+const BUILD = "2026-12-23-office-2";             // 새로 내보낼 때마다 바꿔요 (빌드할 때 자동으로 바뀌어요)
 const runPath = () => path.join(app.getPath("userData"), "running.json");
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function stopOtherCopies(pid) {
   if (process.platform !== "win32") return;
-  const names = [...new Set([path.basename(process.execPath, ".exe"), NAME])].map((n) => `'${n.replace(/'/g, "''")}'`).join(",");
+  const names = [...new Set([path.basename(process.execPath, ".exe"), NAME, DATA])].map((n) => `'${n.replace(/'/g, "''")}'`).join(",");
   const keep = [process.pid, process.ppid].join(",");
   const ps = `$k=@(${keep}); ` + (pid ? `Stop-Process -Id ${Number(pid)} -Force -ErrorAction SilentlyContinue; ` : "") +
     `Get-Process -Name @(${names}) -ErrorAction SilentlyContinue | Where-Object { $k -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue`;
