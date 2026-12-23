@@ -10,7 +10,7 @@ const NAME = "동물의 숲";
 const DATA = "동물의 숲 사무소";   // 설정 · 메모가 담긴 폴더 (1.0 때 이름 그대로 — 새 버전에서도 이어서 써요)
 app.setPath("userData", path.join(app.getPath("appData"), DATA));
 // ── 한 번에 하나만 켜기 · 새 버전을 실행하면 예전 버전을 끄고 바꾸기 ──
-const BUILD = "2026-12-23-office-2";             // 새로 내보낼 때마다 바꿔요 (빌드할 때 자동으로 바뀌어요)
+const BUILD = "2026-12-23-office-3";             // 새로 내보낼 때마다 바꿔요 (빌드할 때 자동으로 바뀌어요)
 const runPath = () => path.join(app.getPath("userData"), "running.json");
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function stopOtherCopies(pid) {
@@ -128,6 +128,8 @@ function makeWin(d) {
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
   });
   w.on("close", (e) => { if (!app.isQuitting) { e.preventDefault(); setHidden(true); } });
+  // 화면 프로세스가 사라지면(작업 관리자에서 일부만 끈 경우 등) 빈 창이 남지 않게 프로그램을 통째로 꺼요
+  w.webContents.on("render-process-gone", () => { if (app.isQuitting) return; app.isQuitting = true; app.quit(); });
   w.loadFile(path.join(__dirname, "src", "index.html"));
   w.once("ready-to-show", () => {
     if (!cfg.hidden) w.showInactive();

@@ -519,3 +519,6 @@ body.edit .mhide { display: none; }
 #faces .fc.on, #faces .fs.on .fc { box-shadow: 0 0 0 4px #f0a04b, 0 3px 7px rgba(30, 70, 110, .18); }
 #faces.f-in { animation: fIn .28s cubic-bezier(.3, 1.45, .5, 1); }
 @keyframes fIn { from { transform: translate(-50%, -50%) scale(.85); opacity: 0; } }
+
+/* 아주 넓은 화면(21:9)에서 넓힌 방보다 화면이 더 넓으면 양옆은 어두운 나무색 */
+#viewport { background: #3a2f28; }

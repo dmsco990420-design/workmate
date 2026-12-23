@@ -33,6 +33,8 @@ const [dir, outDir] = process.argv.slice(2);
     await win.evaluate(() => window.__setHour(13)); await win.waitForTimeout(800);
     const R = await win.evaluate(() => { const r = document.getElementById("stage").getBoundingClientRect(); return { x: r.left, y: r.top, k: r.width / 1920 }; });
     const at = (x, y) => [R.x + x * R.k, R.y + y * R.k];
+    put("화면 맞춤: " + JSON.stringify(await win.evaluate(() => { const s = document.getElementById("stage").getBoundingClientRect(), c = document.getElementById("surroundcv");
+      return { stage: [Math.round(s.left), Math.round(s.top), Math.round(s.width), Math.round(s.height)], win: [innerWidth, innerHeight], 시계까지보임: s.top >= -1, 넓힌방: !!(c && c.width) }; })));
     put("장면 부품: " + JSON.stringify(await win.evaluate(() => ({ warp: !!window.__office.warp, guide: !!window.__office.guide,
       memo: !!document.querySelector('.fixedw[data-widget="memo"] input'), faces: !!(window.SKIN.facePicker && window.AcnhFaces) }))));
     await win.evaluate(() => window.__office.guide && window.__office.guide.close()); await win.waitForTimeout(500);

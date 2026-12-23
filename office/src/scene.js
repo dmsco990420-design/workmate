@@ -11,6 +11,32 @@
     const cv = document.createElement("canvas"); cv.id = "scenecv";
     document.getElementById("bg").after(cv);
     const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = BASE + src; });
+    // 그림 바깥으로 이어 그린 방: 무대 뒤에 깔고, 방 불빛(전등 · 노을)을 똑같이 입혀요
+    const SR = S.surround;
+    let surround = null;
+    if (SR) {
+      const sc = document.createElement("canvas"); sc.id = "surroundcv";
+      Object.assign(sc.style, { left: -SR.left + "px", top: -SR.top + "px", width: 1920 + SR.left + SR.right + "px", height: 1080 + SR.top + "px", zIndex: 0, pointerEvents: "none" });
+      stage.prepend(sc);
+      load(SR.src).then((im) => { sc.width = im.naturalWidth; sc.height = im.naturalHeight; surround = { cv: sc, cx: sc.getContext("2d"), im, key: "" }; }).catch(() => sc.remove());
+    }
+    const rgb = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a == null ? 1 : a})`;
+    function lightSurround(h) {
+      if (!surround) return;
+      const key = h.toFixed(2); if (key === surround.key) return; surround.key = key;
+      const { cx, im } = surround, W = im.naturalWidth, H = im.naturalHeight, L = window.OfficeScene.look(h);
+      const lx = 960 + SR.left, ly = -60 + SR.top;
+      cx.globalCompositeOperation = "source-over"; cx.drawImage(im, 0, 0);
+      const g = cx.createRadialGradient(lx, ly, 60, lx, ly, 1350);
+      g.addColorStop(0, rgb(L.center)); g.addColorStop(0.5, rgb(L.center.map((v, k) => v + (L.edge[k] - v) * 0.42))); g.addColorStop(1, rgb(L.edge));
+      cx.globalCompositeOperation = "multiply"; cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      if (L.glow[3] > 0.001) {
+        const gg = cx.createRadialGradient(lx, ly + 80, 30, lx, ly + 80, 900);
+        gg.addColorStop(0, rgb(L.glow, L.glow[3])); gg.addColorStop(1, rgb(L.glow, 0));
+        cx.globalCompositeOperation = "screen"; cx.fillStyle = gg; cx.fillRect(0, 0, W, H);
+      }
+      cx.globalCompositeOperation = "source-over";
+    }
     Promise.all([load("office/office.webp"), load("office/weights.png"), load("office/cal_front.png"), load("office/plate.webp")])
       .then(([base, weights, front, plate]) => {
         const FRONT = { img: front, x: 1030, y: 463 };
@@ -66,7 +92,7 @@
           const h = hour();
           room.setTime(h, d.getSeconds() + d.getMilliseconds() / 1000);
           room.draw(warp ? warp.draw(now / 1000) : null);
-          dim(h);
+          dim(h); lightSurround(h);
         };
         requestAnimationFrame(frame);
       }).catch((e) => { console.error(e); cv.remove(); });

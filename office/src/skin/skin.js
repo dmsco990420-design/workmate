@@ -9,6 +9,8 @@ window.SKIN = {
   stage: { w: 1920, h: 1080 },
 
   background: "office/still.webp",
+  // 그림 바깥으로 이어 그린 방 (위 110 · 양옆 180) — 화면을 덜 꽉 차게, 시계도 안 잘리게
+  surround: { src: "office/surround.webp", left: 180, right: 180, top: 110 },
   backdrop: [],
   view: null, sunlight: null, desk: null, sky: null,
   scene: { type: "office", fps: 30 },

@@ -34,9 +34,17 @@
   function fit() {
     const W = innerWidth, H = innerHeight;
     const cover = W / H >= 1.2;              // 세로로 긴 화면(폰 미리보기)은 잘리지 않게 전체 보이기
-    scale = cover ? Math.max(W / S.stage.w, H / S.stage.h) : Math.min(W / S.stage.w, H / S.stage.h);
-    offX = (W - S.stage.w * scale) / 2;
-    offY = cover ? H - S.stage.h * scale : (H - S.stage.h * scale) / 2;
+    const SR = S.surround;
+    if (cover && SR) {                       // 이어 그린 방까지 넣어서 채우기: 그림이 조금 작아지고, 맨 위(시계)는 안 잘려요
+      const EW = S.stage.w + SR.left + SR.right, EH = S.stage.h + SR.top;
+      scale = Math.min(Math.max(W / EW, H / EH), H / S.stage.h);
+      offX = (W - EW * scale) / 2 + SR.left * scale;
+      offY = H - S.stage.h * scale;
+    } else {
+      scale = cover ? Math.max(W / S.stage.w, H / S.stage.h) : Math.min(W / S.stage.w, H / S.stage.h);
+      offX = (W - S.stage.w * scale) / 2;
+      offY = cover ? H - S.stage.h * scale : (H - S.stage.h * scale) / 2;
+    }
     stage.style.transform = `translate(${offX}px, ${offY}px) scale(${scale})`;
     // 화면이 작아도 ×·크기 손잡이·서랍은 손으로 잡을 만한 크기로
     stage.style.setProperty("--inv", (1 / scale).toFixed(4));
