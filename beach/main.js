@@ -164,7 +164,8 @@ function setHidden(h) {
 ipcMain.handle("copy", (_e, text) => { clipboard.writeText(String(text || "")); return true; });
 ipcMain.handle("keyboard", (e, on) => {
   const w = winOf(e); if (!ok(w)) return;
-  if (on) w.focus(); else pushBottom(w);
+  if (on) { if (MAC) app.focus({ steal: true }); w.focus(); }   // 맥: 글자 적을 때 키보드가 이 앱으로 오게
+  else pushBottom(w);
 });
 
 // ── 아이콘 실행 ───────────────────────────────────────
@@ -314,10 +315,12 @@ async function describe(p) {
   return { target: p, name: name.slice(0, 12), icon, cute: cuteFor(name, tgt, isDir) };
 }
 ipcMain.handle("describe", (_e, p) => describe(p));
+// 파일 고르는 창: 맥에서는 스킨(맨 아래 층)에 붙이지 않고 따로 띄워요 (안 그러면 다른 창 뒤에 숨어요)
+const openDialog = (w, o) => MAC ? (app.focus({ steal: true }), dialog.showOpenDialog(o)) : dialog.showOpenDialog(w, o);
 ipcMain.handle("pick", async (e, kind) => {
   const w = winOf(e); if (!ok(w)) return null;
   try {
-    const r = await dialog.showOpenDialog(w, kind === "folder"
+    const r = await openDialog(w, kind === "folder"
       ? { title: "비눗방울에 연결할 폴더", properties: ["openDirectory"] }
       : { title: "비눗방울에 연결할 프로그램", properties: ["openFile"], defaultPath: MAC ? "/Applications" : undefined,
           filters: [{ name: "프로그램·바로가기", extensions: MAC ? ["app"] : ["exe", "lnk", "url", "bat", "cmd"] }, { name: "모든 파일", extensions: ["*"] }] });
@@ -328,7 +331,7 @@ ipcMain.handle("pick", async (e, kind) => {
 ipcMain.handle("pickImage", async (e) => {
   const w = winOf(e); if (!ok(w)) return null;
   try {
-    const r = await dialog.showOpenDialog(w, { title: "꾸미기에 넣을 사진", properties: ["openFile"],
+    const r = await openDialog(w, { title: "꾸미기에 넣을 사진", properties: ["openFile"],
       filters: [{ name: "사진", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp"] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     const p = r.filePaths[0], ext = path.extname(p).slice(1).toLowerCase();
