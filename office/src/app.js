@@ -35,7 +35,7 @@
     const W = innerWidth, H = innerHeight;
     const cover = W / H >= 1.2;              // 세로로 긴 화면(폰 미리보기)은 잘리지 않게 전체 보이기
     const SR = S.surround;
-    if (cover && SR) {                       // 이어 그린 방까지 넣어서 채우기: 그림이 조금 작아지고, 맨 위(시계)는 안 잘려요
+    if (cover && SR && !window.__noSurround) {   // 이어 그린 방까지 넣어서 채우기: 그림이 조금 작아지고, 맨 위(시계)는 안 잘려요
       const EW = S.stage.w + SR.left + SR.right, EH = S.stage.h + SR.top;
       scale = Math.min(Math.max(W / EW, H / EH), H / S.stage.h);
       offX = (W - EW * scale) / 2 + SR.left * scale;
