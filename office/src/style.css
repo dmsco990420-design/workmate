@@ -444,8 +444,8 @@ body.edit .mhide { display: none; }
 .fixedw #memo .row { border-bottom-color: transparent; padding-top: 0; }
 .fixedw #memo .ck { width: 16px; height: 16px; border-width: 1.9px; background: transparent; box-sizing: border-box; }
 
-/* ── 안내원 말풍선 · 너굴 한마디 · 타이머 표시 (guide.js, 1920×1080 기준) ── */
-/* 안내원 말풍선 */
+/* ── 여울 말풍선 · 너굴 한마디 · 타이머 표시 (guide.js, 1920×1080 기준) ── */
+/* 여울 말풍선 */
 #guide { position: absolute; left: 1505px; top: 540px; width: 400px; z-index: 3350; font-family: "KonKon", "Malgun Gothic", sans-serif; }
 #guide[hidden] { display: none; }
 #guide .g-box { position: relative; background: #fffaf0; border-radius: 30px; padding: 32px 26px 20px; color: #5b4636;

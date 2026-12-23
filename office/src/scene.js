@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  동물의 숲 — 움직이는 장면을 스킨에 붙여요
 //  벽시계 · 불빛 · 벽 달력은 office.js, 캐릭터 살랑살랑은 warp.js (뒤 배경은 가만히)
-//  오른쪽 안내원(여울)을 누르면 말풍선 · 왼쪽 너굴을 누르면 한마디 (guide.js)
+//  오른쪽 여울을 누르면 말풍선 · 왼쪽 너굴을 누르면 한마디 (guide.js)
 // ─────────────────────────────────────────────────────────────
 (function () {
   "use strict";
@@ -46,7 +46,7 @@
         let warp = null;
         try { warp = window.OfficeWarp.create(img, weights, plate); } catch (e) { console.error(e); }   // 안 되면 캐릭터만 가만히
 
-        // 안내원 말풍선 + 너굴 한마디
+        // 여울 말풍선 + 너굴 한마디
         const keyboard = (on) => (api && api.keyboard ? api.keyboard(on) : Promise.resolve());
         let guide = null;
         if (window.AcnhGuide) {

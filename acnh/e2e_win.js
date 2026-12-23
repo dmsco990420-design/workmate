@@ -28,7 +28,7 @@ const [dir, outDir] = process.argv.slice(2);
     await win.evaluate((v) => window.__setHour(v), h); await win.waitForTimeout(1500);
     await win.screenshot({ path: path.join(outDir, `2_hour_${h}.png`) });
   }
-  // 동물의 숲(사무소): 안내원 · 너굴 · 아이콘 꾸미기 · 화이트보드 메모
+  // 동물의 숲(사무소): 여울 · 너굴 · 아이콘 꾸미기 · 화이트보드 메모
   if (await win.evaluate(() => !!window.__office)) {
     await win.evaluate(() => window.__setHour(13)); await win.waitForTimeout(800);
     const R = await win.evaluate(() => { const r = document.getElementById("stage").getBoundingClientRect(); return { x: r.left, y: r.top, k: r.width / 1920 }; });
@@ -39,7 +39,7 @@ const [dir, outDir] = process.argv.slice(2);
       memo: !!document.querySelector('.fixedw[data-widget="memo"] input'), faces: !!(window.SKIN.facePicker && window.AcnhFaces) }))));
     await win.evaluate(() => window.__office.guide && window.__office.guide.close()); await win.waitForTimeout(500);
     await win.mouse.click(...at(1322, 660)); await win.waitForTimeout(1600);
-    put("안내원 말풍선: " + await win.evaluate(() => { const g = document.getElementById("guide"); return g && !g.hidden ? g.innerText.replace(/\s+/g, " ").slice(0, 80) : "안 뜸"; }));
+    put("여울 말풍선: " + await win.evaluate(() => { const g = document.getElementById("guide"); return g && !g.hidden ? g.innerText.replace(/\s+/g, " ").slice(0, 80) : "안 뜸"; }));
     await win.screenshot({ path: path.join(outDir, "3_guide.png") });
     await win.evaluate(() => window.__office.guide.close()); await win.waitForTimeout(400);
     await win.mouse.click(...at(512, 700)); await win.waitForTimeout(1500);

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-//  안내원 말풍선: 누르면 '무엇을 도와드릴까요?' + 오늘 안내 · 타이머 · 퇴근 카운터 · 날씨
+//  여울 말풍선: 누르면 '무엇을 도와드릴까요?' + 오늘 안내 · 타이머 · 퇴근 카운터 · 날씨
 //  가끔 먼저 말도 걸어요 (첫 인사 · 점심 · 퇴근 10분 전 · 퇴근 · 늦은 밤)
 //  좌표는 1920×1080 기준 (host 안에 그려요)
 // ─────────────────────────────────────────────────────────────
@@ -28,7 +28,7 @@
 
     // ── 말풍선 ──
     const root = document.createElement("div"); root.id = "guide"; root.hidden = true;
-    root.innerHTML = '<div class="g-box"><span class="g-name">안내원</span><div class="g-text"></div><div class="g-form"></div><div class="g-btns"></div></div>';
+    root.innerHTML = '<div class="g-box"><span class="g-name">여울</span><div class="g-text"></div><div class="g-form"></div><div class="g-btns"></div></div>';
     const badge = document.createElement("button"); badge.id = "g-badge"; badge.type = "button"; badge.hidden = true;
     o.host.append(root, badge);
     const $t = root.querySelector(".g-text"), $f = root.querySelector(".g-form"), $b = root.querySelector(".g-btns");
@@ -78,7 +78,7 @@
       return null;
     }
     function poke() { const t = Math.random() < 0.35 && timeLine(); buddySay(t || pick(BUD.any)); }
-    // 안내원 말이 다 나온 뒤에 거들기 (chance: 거들 확률)
+    // 여울이 말이 다 나온 뒤에 거들기 (chance: 거들 확률)
     function chimeIn(kind, text, chance = 1) { if (Math.random() < chance) buddySay(pick(BUD[kind]), [...text].length * 22 + 900); }
     // 가끔 혼자 한마디 (40~70분에 한 번쯤)
     if (o.buddyTalk) (function later() { setTimeout(() => { if (root.hidden && bud.hidden && !document.hidden) buddySay(pick(BUD.any)); later(); }, (40 + Math.random() * 30) * 60000); })();
@@ -303,7 +303,7 @@
       if (workday && m >= toMin(W.end) && m < toMin(W.end) + 5 && once("bye", tell("bye", "퇴근 시간이에요! 오늘도 수고 많았어요.", { auto: 14 }))) return;
       if (m >= 23 * 60 + 30 && m < 23 * 60 + 40 && once("night", tell("night", "늦었어요. 오늘은 푹 쉬어요.", { auto: 12 }))) return;
     }
-    // 모니터가 여러 대면 창마다 안내원이 있어요 — 한 창에서 바꾼 타이머 · 설정 · 인사 기록을 다른 창도 같이 써요
+    // 모니터가 여러 대면 창마다 여울이가 있어요 — 한 창에서 바꾼 타이머 · 설정 · 인사 기록을 다른 창도 같이 써요
     addEventListener("storage", (e) => {
       if (e.key !== KEY || !e.newValue) return;
       try { const n = JSON.parse(e.newValue); st = Object.assign(st, n, { wage: Object.assign(st.wage, n.wage || {}) }); } catch (er) {}
