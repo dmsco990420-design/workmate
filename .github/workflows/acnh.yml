@@ -1,0 +1,53 @@
+name: 동물의 숲 바탕화면 exe 만들기 (바닷가 · 사무소)
+
+on:
+  push:
+    branches: [deskmate]
+    paths: ["beach/**", "office/**", "acnh/**", ".github/workflows/acnh.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [beach, office]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 빌드 번호를 커밋마다 새로 (새 exe가 켜져 있던 예전 것을 꼭 바꾸게)
+        shell: bash
+        run: |
+          sed -i "s/const BUILD = \"[^\"]*\"/const BUILD = \"${{ matrix.app }}-${GITHUB_SHA::7}\"/" main.js
+          grep -n "const BUILD" main.js
+      - run: npm install
+      - run: npm run build
+      - name: 실제로 띄워 점검
+        shell: bash
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          npm i --no-save playwright-core@1.49.1
+          cp ../acnh/e2e_win.js .
+          node e2e_win.js . out/test || true
+          cat out/test/log.txt || true
+      - name: exe · zip을 exe-${{ matrix.app }} 브랜치에 저장
+        shell: bash
+        run: |
+          mkdir -p out && cp dist/*.exe out/ && cp dist/*.zip out/
+          cd out && ls -la
+          for f in *.exe *.zip; do [ -f "$f" ] || continue; split -b 45m -d "$f" "$f.part"; rm "$f"; done
+          git init -q -b exe-${{ matrix.app }}
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "${{ matrix.app }} 빌드 ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" exe-${{ matrix.app }}

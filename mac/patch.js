@@ -14,8 +14,9 @@ function rep(file, pairs, strict = true) {
   fs.writeFileSync(P(file), s);
 }
 
-// ── main.js ──
-rep("main.js", [
+// ── main.js ── (처음부터 맥을 알고 있는 main.js — 동물의 숲 바닷가 · 사무소 — 는 그대로 둬요)
+const nativeMac = fs.readFileSync(P("main.js"), "utf8").includes('require("./mac.js")');
+if (!nativeMac) rep("main.js", [
   ['const { spawn } = require("child_process");',
    'const { spawn } = require("child_process");\nconst MAC = process.platform === "darwin" ? require("./mac.js") : null;   // 맥북용'],
   ["function pinToDesktop() {\n  if (!alive() || !loadWin32()) return;",

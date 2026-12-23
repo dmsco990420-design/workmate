@@ -1,0 +1,63 @@
+{
+  "name": "acnh-beach-desk",
+  "productName": "동물의 숲 바닷가",
+  "version": "1.0.0",
+  "description": "동물의 숲 바닷가 — 바탕화면 꾸미기 스킨",
+  "main": "main.js",
+  "author": "bitnalhee",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.bitnalhee.acnhbeach",
+    "productName": "동물의 숲 바닷가",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "build/icon.png"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.png",
+      "legalTrademarks": "Animal Crossing is a trademark of Nintendo."
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "portable": {
+      "artifactName": "동물의 숲 바닷가-${version}.exe",
+      "unpackDirName": false
+    },
+    "nsis": {
+      "artifactName": "동물의 숲 바닷가 설치-${version}.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "동물의 숲 바닷가",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "deleteAppDataOnUninstall": false
+    },
+    "copyright": "Animal Crossing characters and artwork (c) Nintendo. Unofficial fan-made program."
+  }
+}
