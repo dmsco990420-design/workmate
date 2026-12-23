@@ -10,7 +10,7 @@ const NAME = "동물의 숲";
 const DATA = "동물의 숲 사무소";   // 설정 · 메모가 담긴 폴더 (1.0 때 이름 그대로 — 새 버전에서도 이어서 써요)
 app.setPath("userData", path.join(app.getPath("appData"), DATA));
 // ── 한 번에 하나만 켜기 · 새 버전을 실행하면 예전 버전을 끄고 바꾸기 ──
-const BUILD = "2026-12-23-office-4";             // 새로 내보낼 때마다 바꿔요 (빌드할 때 자동으로 바뀌어요)
+const BUILD = "2026-12-23-office-5";             // 새로 내보낼 때마다 바꿔요 (빌드할 때 자동으로 바뀌어요)
 const runPath = () => path.join(app.getPath("userData"), "running.json");
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function stopOtherCopies(pid) {
