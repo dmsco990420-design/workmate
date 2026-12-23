@@ -1,0 +1,31 @@
+앱: dist/mac-universal/헬로키티 바탕화면.app
+아키텍처: x86_64 arm64
+크기: 455M / 33M
+koffi: darwin_x64/koffi.node , darwin_arm64/koffi.node
+서명: Identifier=com.bitnalhee.kittydesk | Signature=adhoc | TeamIdentifier=not set
+실행 파일: /Users/runner/work/workmate/workmate/app/dist/mac-universal/헬로키티 바탕화면.app/Contents/MacOS/KittyDesk / 폴더: builder-debug.yml , mac-universal
+직접 실행 pid=16250 출력: [16442:1223/074754.128389:WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+
+직접 실행 종료: 0 null
+바탕화면 층: {"koffi":true,"owner":false,"bottom":true,"error":"","mode":"mac","level":-2147483602,"want":-2147483602,"behavior":593}
+창 위치: {"x":0,"y":31,"width":1024,"height":674} / 화면: {"x":0,"y":31,"width":1024,"height":674}
+아이콘 연결: {"%USERPROFILE%":"/Users/runner","find:chrome|whale|웨일|edge|firefox":"/Applications/Firefox.app","find:카카오톡|kakaotalk":null,"notepad.exe":"/System/Applications/Notes.app","calc.exe":"/System/Applications/Calculator.app","%USERPROFILE%\\Pictures":"/Users/runner/Pictures","shell:Downloads":"/Users/runner/Downloads","ms-settings:":"/System/Applications/System Settings.app","shell:RecycleBinFolder":"trash:"}
+ok 아이콘 11개
+보관함 창: 1
+바탕화면 항목: 사진 모음 , 계산기 , 할 일.txt
+ok 바탕화면 보관함
+계산기 → {"ok":true}
+ok 계산기 방울 누르기 (launch)
+방울: 0: 1: 2: 3: 4: 5: 6: 7: 8: 9: undefined:
+메모 칸 누른 뒤 앞 앱: Calculator / 글자 칸: INPUT / 창 포커스: true
+메모지에 적힌 글자: "abc" / 앞 앱: Calculator
+진짜 클릭 위치: 708,675 / 앞 앱: Finder
+클릭1: 
+진짜 클릭 1번 뒤: 눌림 1번, 보관함 1, 앞 앱 Finder
+화면 캡처: 
+앞에 있는 앱: Finder
+창 순서(위→아래): Finder(0) > Calculator(0) > 헬로키티 바탕화면(-2147483602) > Finder(-2147483603) > Dock(-2147483624) > Window Server(-2147483626)
+사진 고르기 창 뜬 뒤 창 순서: 헬로키티 바탕화면(0) > Finder(0) > Calculator(0) > 헬로키티 바탕화면(-2147483602) > Finder(-2147483603) > Dock(-2147483624)
+ok 꾸미기 열기
+ok 완료
+ok 밤 하늘
