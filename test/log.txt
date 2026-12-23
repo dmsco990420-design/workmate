@@ -1,0 +1,31 @@
+앱: dist/mac-universal/동물의 숲.app
+아키텍처: x86_64 arm64
+크기: 457M / 33M
+koffi: darwin_x64/koffi.node , darwin_arm64/koffi.node
+서명: Identifier=com.bitnalhee.acnhoffice | Signature=adhoc | TeamIdentifier=not set
+실행 파일: /Users/runner/work/workmate/workmate/app/dist/mac-universal/동물의 숲.app/Contents/MacOS/AcnhOffice / 폴더: builder-debug.yml , mac-universal
+직접 실행 pid=13826 출력: [13962:1223/074628.494476:WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+
+직접 실행 종료: 0 null
+바탕화면 층: {"koffi":true,"owner":false,"bottom":true,"error":"","mode":"mac","level":-2147483602,"want":-2147483602,"behavior":593}
+창 위치: {"x":0,"y":31,"width":1024,"height":674} / 화면: {"x":0,"y":31,"width":1024,"height":674}
+아이콘 연결: {"%USERPROFILE%":"/Users/runner","find:chrome|whale|웨일|edge|firefox":"/Applications/Firefox.app","find:카카오톡|kakaotalk":null,"notepad.exe":"/System/Applications/Notes.app","calc.exe":"/System/Applications/Calculator.app","%USERPROFILE%\\Pictures":"/Users/runner/Pictures","shell:Downloads":"/Users/runner/Downloads","ms-settings:":"/System/Applications/System Settings.app","shell:RecycleBinFolder":"trash:"}
+ok 아이콘 11개
+보관함 창: 0
+바탕화면 항목: 
+ok 바탕화면 보관함
+계산기 → {"ok":true}
+ok 계산기 방울 누르기 (launch)
+방울: 0: 1: 2: 3: 4: 5: 6: 7: 8: 9: undefined:
+메모 칸 누른 뒤 앞 앱: Calculator / 글자 칸: INPUT / 창 포커스: true
+메모지에 적힌 글자: "abc" / 앞 앱: Calculator
+진짜 클릭 위치: 689,678 / 앞 앱: Finder
+클릭1: 
+진짜 클릭 1번 뒤: 눌림 1번, 보관함 1, 앞 앱 Finder
+화면 캡처: 
+앞에 있는 앱: Finder
+창 순서(위→아래): Finder(0) > Calculator(0) > 동물의 숲(-2147483602) > Finder(-2147483603) > Dock(-2147483624) > Window Server(-2147483626)
+사진 고르기 창 뜬 뒤 창 순서: 동물의 숲(0) > Finder(0) > Calculator(0) > 동물의 숲(-2147483602) > Finder(-2147483603) > Dock(-2147483624)
+ok 꾸미기 열기
+ok 완료
+ok 밤 하늘
