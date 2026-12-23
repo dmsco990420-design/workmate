@@ -24,7 +24,8 @@
         const keyboard = (on) => (api && api.keyboard ? api.keyboard(on) : Promise.resolve());
         let guide = null;
         if (window.AcnhGuide) {
-          guide = window.AcnhGuide.create({ host: stage, holidays: window.OfficeScene.HOLI, Wage: window.Wage, chatty: true, keyboard,
+          const visible = () => { const a = toStage(0, 0), b = toStage(innerWidth, innerHeight); return { x0: a.x, x1: b.x }; };
+          guide = window.AcnhGuide.create({ host: stage, holidays: window.OfficeScene.HOLI, Wage: window.Wage, chatty: true, keyboard, visible,
             onTalk: (sec) => { if (warp) warp.talk(1, sec); },
             buddyTalk: (sec) => { if (warp) warp.talk(0, sec); } });
           const onGuide = (x, y) => Math.hypot((x - 1322) / 175, (y - 660) / 190) < 1 || Math.hypot(x - 1300, y - 505) < 62;

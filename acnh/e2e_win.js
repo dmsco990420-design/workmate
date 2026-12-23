@@ -46,11 +46,23 @@ const [dir, outDir] = process.argv.slice(2);
     // 아이콘 꾸미기: 3번째 방울 오른쪽 클릭 → 동물 바꾸기 → 새 친구 첫 번째
     const bb = await win.evaluate(() => { const b = document.querySelectorAll("#dock .bubble")[2].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
     await win.mouse.click(bb[0], bb[1], { button: "right" }); await win.waitForTimeout(500);
-    await win.locator("#menu div", { hasText: "동물 바꾸기" }).first().click(); await win.waitForTimeout(800);
+    await win.locator("#menu div", { hasText: "아이콘 설정" }).first().click(); await win.waitForTimeout(800);
     await win.locator("#faces .g-new .fc").first().click(); await win.waitForTimeout(500);
+    // 사이트 연결: 주소 칸에 적고 → 사이트로 연결
+    await win.locator("#faces .f-url").click(); await win.waitForTimeout(400);
+    await win.keyboard.type("naver.com"); await win.locator("#faces .f-site").click(); await win.waitForTimeout(500);
     await win.screenshot({ path: path.join(outDir, "5_faces.png") });
-    put("아이콘 꾸미기: " + await win.evaluate(() => JSON.stringify({ open: !document.getElementById("faces").hidden,
-      face: JSON.parse(localStorage.getItem("deskmate.v1")).apps[2].face, img: document.querySelectorAll("#dock .bubble img")[2].src.split("/").slice(-2).join("/") })));
+    put("아이콘 설정: " + await win.evaluate(() => { const a = JSON.parse(localStorage.getItem("deskmate.v1")).apps[2];
+      return JSON.stringify({ open: !document.getElementById("faces").hidden, face: a.face, target: a.target, name: a.name,
+        img: document.querySelectorAll("#dock .bubble img")[2].src.split("/").slice(-2).join("/"), now: document.querySelector("#faces .f-now").textContent }); }));
+    // 바탕화면 칸은 연결을 못 바꾸고, 누르면 바탕화면 폴더 · 파일 창이 떠요
+    await win.locator("#faces .fs").nth(9).click(); await win.waitForTimeout(300);
+    put("바탕화면 칸: " + await win.evaluate(() => document.querySelector("#faces .f-now").textContent + " / 주소 칸 숨김 " + (document.querySelector("#faces .f-url").offsetParent === null)));
+    await win.keyboard.press("Escape"); await win.waitForTimeout(400);
+    const db = await win.evaluate(() => { const b = document.querySelectorAll("#dock .bubble")[9].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    await win.mouse.click(db[0], db[1]); await win.waitForTimeout(1500);
+    put("바탕화면 아이콘 누르기: " + await win.evaluate(() => { const p = document.getElementById("deskpanel"); return p ? "창 뜸 · 항목 " + p.querySelectorAll(".dicon, .ditem, img").length : "안 뜸"; }));
+    await win.screenshot({ path: path.join(outDir, "5b_desktop.png") });
     await win.keyboard.press("Escape"); await win.waitForTimeout(400);
     // 메모: 첫 칸에 글자 적기
     await win.locator('.fixedw[data-widget="memo"] input').first().click(); await win.waitForTimeout(600);

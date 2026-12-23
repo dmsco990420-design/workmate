@@ -17,7 +17,8 @@
   const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  // o: { host, holidays, Wage, keyboard(on), onTalk(sec), sampleWeather, chatty, buddyTalk(sec) }
+  // o: { host, holidays, Wage, keyboard(on), onTalk(sec), sampleWeather, chatty, buddyTalk(sec), visible() }
+  //  visible(): 화면에 실제로 보이는 그림 범위 {x0, x1} — 화면 비율 때문에 양옆이 잘리면 말풍선을 안쪽으로 당겨요
   //  buddyTalk가 있으면 왼쪽 너굴도 가끔 한마디씩 거들어요 (누르면 한마디)
   function create(o) {
     let st = { wage: { start: "09:00", end: "18:00", lunchStart: "12:00", lunchEnd: "13:00", salary: 0, payday: 25, workdays: [1, 2, 3, 4, 5] },
@@ -89,6 +90,7 @@
       clearTimeout(autoClose); clearInterval(typeTimer);
       const my = ++sayId;                              // 먼저 하던 말은 멈추고 새 말만
       root.hidden = false; root.classList.remove("g-out"); void root.offsetWidth; root.classList.add("g-in");
+      place();
       $f.innerHTML = ""; $b.innerHTML = "";
       // 글자가 한 자씩 (동물의 숲 말풍선처럼)
       const chars = [...text]; let i = 0;
@@ -106,6 +108,11 @@
         }
         if (opt.auto) autoClose = setTimeout(close, opt.auto * 1000);
       }
+    }
+    function place() {
+      if (!o.visible) return;
+      const v = o.visible(), w = root.offsetWidth || 400;
+      root.style.left = Math.round(Math.max(v.x0 + 12, Math.min(1505, v.x1 - w - 16))) + "px";
     }
     function close() {
       clearTimeout(autoClose); clearInterval(typeTimer); sayId++; typing = null;
