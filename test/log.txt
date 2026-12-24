@@ -1,0 +1,13 @@
+실행 파일: dist\win-unpacked\집게리아 바탕화면.exe
+창 수: 1 / 모니터 수: 1
+바탕화면 층: {"koffi":true,"owner":true,"bottom":true,"error":"","mode":"focus_owner"}
+장면: {"canvas":false,"size":null,"beach":false,"office":false,"bubbles":11}
+듀얼 모니터 흉내: {"primary":{"x":0,"y":0,"width":1024,"height":720},"second":{"x":1024,"y":0,"width":1920,"height":1040}}
+모든 모니터: 창 2 [{"x":1024,"y":0,"width":1920,"height":1040},{"x":0,"y":0,"width":1024,"height":720}]
+  창 1: {"office":false,"bubbles":11,"memo":"","w":1024,"h":720}
+  창 2: {"office":false,"bubbles":11,"memo":"","w":1920,"h":1040}
+다른 모니터에만: 창 1 [{"x":1024,"y":0,"width":1920,"height":1040}]
+다시 주 모니터에만: 창 1 [{"x":0,"y":0,"width":1024,"height":720}]
+모든 모니터: 창 2 / 설정 {"autoStart":true,"hidden":false,"monitor":"all"}
+주 모니터: 창 1
+ok 끝
