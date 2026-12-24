@@ -263,9 +263,17 @@
       nextBub = Date.now() + 22000 + Math.random() * 40000;
       const who = Math.floor(Math.random() * P.heads.length); showBubble(pickLine(now(), who), who);
     }
-    // 말을 걸 수 있는 손님은 맨 앞 파란 물고기 하나 (누르면 오늘 날짜 · 날씨를 물어볼 수 있어요)
-    { const hd = P.heads[0], h = el("div", "k-hot round", L); put(h, hd.x - 60, hd.y - 10, 120, 130); h.title = "말 걸어 보기";
-      h.addEventListener("click", (e) => { e.stopPropagation(); askMenu(); }); }
+    // 손님 누르기: 맨 앞 파란 물고기는 물어볼 것 고르기, 다른 손님은 바로 한마디
+    P.heads.forEach((hd, k) => {
+      const h = el("div", "k-hot round", L);
+      if (k === 0) { put(h, hd.x - 60, hd.y - 10, 120, 130); h.title = "말 걸어 보기"; }
+      else { put(h, hd.x - 55, hd.y - 10, 110, 120); h.title = ""; }
+      h.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (k === 0) return askMenu();
+        showBubble(pickLine(now(), k), k); nextBub = Date.now() + 25000 + Math.random() * 30000;
+      });
+    });
 
     // ── 패널 (설정 · 일지) ──
     let panel = null;
