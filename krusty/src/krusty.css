@@ -1,0 +1,93 @@
+/* 집게리아 계산대 장면 — 좌표는 1920×1080 무대 기준 */
+@font-face { font-family: "KonKon"; src: url("fonts/corncorn.ttf") format("truetype"); font-display: block; }
+.k-bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; user-select: none; transition: opacity 1.2s linear; }
+.k-layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; font-family: "KonKon", sans-serif; z-index: 5; }
+.k-layer > *, .k-lit > * { pointer-events: auto; }
+.k-lit { position: absolute; inset: 0; pointer-events: none; transition: filter 1.2s linear; }
+.k-sign { position: absolute; transition: opacity .18s ease; user-select: none; pointer-events: none; }
+.k-sign.swap { opacity: 0; }
+.k-title { position: absolute; user-select: none; pointer-events: none; }
+
+/* 메모판: 두 칸 × 다섯 줄 · 점선 끝에 동그라미 */
+.k-row { position: absolute; display: flex; align-items: center; gap: 5px; color: #1e2440; }
+.k-txt { font-family: "KonKon", sans-serif; font-size: 20px; line-height: 24px; white-space: nowrap; outline: none; min-width: 2px; max-width: 150px; overflow: hidden; cursor: text; caret-color: #8a2c1f; }
+.k-txt:empty::before { content: attr(data-ph); color: rgba(30,36,64,.38); }
+.k-dots { flex: 1; height: 24px; background-image: radial-gradient(circle, #1e2440 1.15px, transparent 1.45px); background-size: 6px 6px; background-repeat: repeat-x; background-position: 0 15px; cursor: text; }
+.k-ck { width: 14px; height: 14px; border: 2px solid #1e2440; border-radius: 50%; flex: none; position: relative; cursor: pointer; margin-right: 2px; }
+.k-ck:hover { background: rgba(30,36,64,.08); }
+.k-row.done .k-ck::after { content: ""; position: absolute; left: 2px; top: -6px; width: 6px; height: 12px; border: solid #b0281e; border-width: 0 3px 3px 0; transform: rotate(40deg); border-radius: 1px; }
+.k-row.done .k-txt { color: rgba(30,36,64,.55); }
+
+/* 계산기 화면 */
+.k-lcd { position: absolute; cursor: pointer; }
+.k-hot { position: absolute; cursor: pointer; }
+.k-hot.round { border-radius: 50%; }
+
+/* 손님 말풍선: 큰 물방울 · 작은 물방울 */
+.k-bub { position: absolute; inset: 0; pointer-events: none !important; opacity: 0; transform: scale(.7); transition: opacity .22s ease, transform .32s cubic-bezier(.3,1.45,.5,1); }
+.k-bub.on { opacity: 1; transform: none; }
+.k-bub.off { opacity: 0; transform: scale(.85); transition: opacity .25s ease, transform .25s ease; }
+.k-bbox { position: absolute; white-space: nowrap; padding: 0 28px; height: 60px; line-height: 61px; font-size: 24px; color: #5b4636; background: #fffaf0; border: 3px solid #d6be96; border-radius: 32px; box-shadow: 0 6px 12px rgba(40,24,10,.22); }
+.k-drop { position: absolute; display: block; background: #fffaf0; border: 3px solid #d6be96; border-radius: 50%; box-sizing: border-box; box-shadow: 0 3px 6px rgba(40,24,10,.18); }
+
+/* 패널 (설정 · 일지) */
+.k-panel { position: absolute; background: #fffaf0; border: 3px solid #d6be96; border-radius: 30px; box-shadow: 0 14px 34px rgba(40,24,10,.32); padding: 26px 30px 22px; color: #5b4636; font-size: 22px; opacity: 0; transform: scale(.92); transform-origin: 50% 100%; transition: opacity .2s ease, transform .28s cubic-bezier(.3,1.45,.5,1); z-index: 20; box-sizing: border-box; }
+.k-panel.on { opacity: 1; transform: none; }
+.k-ph { font-size: 30px; color: #8a2c1f; margin: 0 0 14px; }
+.k-panel button { font-family: inherit; font-size: 20px; color: #5b4636; background: #f3e7d2; border: 2px solid #d6be96; border-radius: 16px; padding: 4px 14px; cursor: pointer; }
+.k-panel button.on, .k-panel button.primary { background: #f0a04b; border-color: #e08c34; color: #fff; }
+.k-panel button:disabled { opacity: .35; cursor: default; }
+.k-seg { display: inline-flex; gap: 6px; margin-bottom: 14px; }
+.k-seg.small button { font-size: 18px; }
+.k-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.k-grid label { display: flex; align-items: center; gap: 10px; }
+.k-grid label.wide { grid-column: 1 / -1; }
+.k-grid b { font-weight: normal; min-width: 86px; color: #7a5c44; white-space: nowrap; }
+.k-panel input { font-family: inherit; font-size: 20px; color: #3e2f24; background: #fff; border: 2px solid #e2d2b6; border-radius: 12px; padding: 4px 8px; width: 150px; outline: none; box-sizing: border-box; }
+.k-panel input:focus, .k-panel textarea:focus { border-color: #f0a04b; }
+.k-panel input[type="number"] { width: 80px; }
+.k-sep { color: #b39a7a; }
+.k-days { display: inline-flex; gap: 4px; }
+.k-days button { padding: 4px 10px; font-size: 18px; }
+.k-hint { font-size: 17px; color: #9a826a; margin-top: 14px; line-height: 1.35; }
+.k-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.k-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.k-nav button { font-size: 24px; padding: 0 12px; line-height: 30px; }
+.k-date { font-size: 24px; }
+.k-info { font-size: 19px; color: #9a826a; min-height: 24px; margin-bottom: 8px; }
+.k-ta { width: 100%; height: 178px; box-sizing: border-box; resize: none; font-family: inherit; font-size: 22px; line-height: 36px; color: #3e2f24; border: 2px solid #e2d2b6; border-radius: 14px; padding: 0 14px; outline: none;
+  /* 줄: 끝이 부드러운 선이라 화면이 작아져도 두께가 똑같아 보여요 */
+  background: #fff repeating-linear-gradient(transparent 0 31px, #e4d3b6 33.5px, transparent 36px); background-attachment: local; }
+.k-toast { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%) translateY(10px); background: rgba(40,30,22,.86); color: #fff; font-size: 20px; padding: 10px 22px; border-radius: 22px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none !important; white-space: nowrap; }
+.k-toast.on { opacity: 1; transform: translateX(-50%); }
+
+/* 움직이는 조각: 손님은 숨쉬듯 살짝 · 앉은 손님은 윗몸만 · 노트 든 손은 천천히 · 연필 든 손은 끄적끄적 */
+.k-sprites { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; pointer-events: none; }
+.k-spr { position: absolute; will-change: transform; }
+.k-in { position: absolute; left: 0; top: 0; width: 100%; height: 100%; will-change: transform; }
+.k-in img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; transition: opacity 1.2s linear; }
+@keyframes k-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(var(--b, 1.012)); } }
+@keyframes k-sway { 0%, 100% { transform: skewX(var(--s, 0.5deg)); } 50% { transform: skewX(calc(var(--s, 0.5deg) * -1)); } }
+@keyframes k-hold { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+}
+.k-blue { --s: 0.45deg; animation: k-sway 6.4s ease-in-out infinite; } .k-blue .k-in { --b: 1.011; animation: k-breathe 3.6s ease-in-out infinite; }
+.k-yellow { --s: 0.5deg; animation: k-sway 5.6s ease-in-out -2.1s infinite; } .k-yellow .k-in { --b: 1.013; animation: k-breathe 3.1s ease-in-out -1.2s infinite; }
+.k-orange { --s: 0.55deg; animation: k-sway 7.2s ease-in-out -3.4s infinite; } .k-orange .k-in { --b: 1.01; animation: k-breathe 3.9s ease-in-out -2.3s infinite; }
+.k-purple { --s: 0.4deg; animation: k-sway 8s ease-in-out -1.5s infinite; } .k-purple .k-in { --b: 1.014; animation: k-breathe 4.2s ease-in-out -0.6s infinite; }
+.k-granny { --s: 0.5deg; animation: k-sway 6.6s ease-in-out -4s infinite; } .k-granny .k-in { --b: 1.012; animation: k-breathe 3.8s ease-in-out -1.8s infinite; }
+.k-lhand, .k-rhand { animation: k-hold 4.6s ease-in-out infinite; }   /* 두 팔이 같이 천천히 위아래로 */
+@media (prefers-reduced-motion: reduce) { .k-spr, .k-in { animation: none !important; } }
+
+/* 파란 물고기와 이야기하기 */
+.k-talk .k-tbox { pointer-events: auto; width: 440px; height: auto; white-space: normal; line-height: 1.45; padding: 18px 26px 16px; border-radius: 30px; font-size: 22px; box-sizing: border-box; }
+.k-ttxt { word-break: keep-all; }
+.k-tform { margin-top: 12px; }
+.k-tform input { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 21px; color: #3e2f24; background: #fff; border: 2px solid #e2d2b6; border-radius: 14px; padding: 6px 12px; outline: none; }
+.k-tform input:focus { border-color: #f0a04b; }
+.k-tbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.k-tbtns button { font-family: inherit; font-size: 19px; line-height: 1.2; color: #5b4636; background: #f3e7d2; border: 2px solid #d6be96; border-radius: 16px; padding: 5px 14px; cursor: pointer; }
+.k-tbtns button:hover { border-color: #e08c34; }
+.k-tbtns button.primary, .k-tbtns button.on { background: #f0a04b; border-color: #e08c34; color: #fff; }
+.k-tbtns button.k-quiet { background: transparent; border-color: transparent; color: #9a826a; }
+.k-trow { display: flex; align-items: center; gap: 8px; font-size: 21px; color: #5b4636; }
+.k-trow input { width: 110px !important; }

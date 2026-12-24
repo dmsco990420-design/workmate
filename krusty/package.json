@@ -1,0 +1,63 @@
+{
+  "name": "krusty-desk",
+  "productName": "집게리아 바탕화면",
+  "version": "1.0.0",
+  "description": "집게리아 바탕화면 — 낮 · 밤이 바뀌는 계산대 바탕화면 (메모 · 월급 계산기 · 손님 말풍선)",
+  "main": "main.js",
+  "author": "bitnalhee",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.bitnalhee.krustydesk",
+    "productName": "집게리아 바탕화면",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "build/icon.png"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.png",
+      "legalTrademarks": "SpongeBob SquarePants and all related titles, logos and characters are trademarks of Viacom International Inc."
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "portable": {
+      "artifactName": "집게리아 바탕화면-${version}.exe",
+      "unpackDirName": false
+    },
+    "nsis": {
+      "artifactName": "집게리아 바탕화면 설치-${version}.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "집게리아 바탕화면",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "deleteAppDataOnUninstall": false
+    },
+    "copyright": "SpongeBob SquarePants created by Stephen Hillenburg. (c) Viacom International Inc. (Nickelodeon). Unofficial fan-made program."
+  }
+}

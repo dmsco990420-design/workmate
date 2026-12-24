@@ -1,0 +1,108 @@
+name: 집게리아 바탕화면 exe · dmg 만들기
+
+on:
+  push:
+    branches: [deskmate]
+    paths: ["krusty/**", ".github/workflows/krusty.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  win:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: krusty
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 빌드 번호를 커밋마다 새로
+        shell: bash
+        run: |
+          sed -i "s/const BUILD = \"[^\"]*\"/const BUILD = \"krusty-${GITHUB_SHA::7}\"/" main.js
+          grep -n "const BUILD" main.js
+      - run: npm install
+      - run: npm run build
+      - name: 실제로 띄워 점검
+        shell: bash
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          npm i --no-save playwright-core@1.49.1
+          cp ../acnh/e2e_win.js .
+          node e2e_win.js . out/test || true
+          cat out/test/log.txt || true
+      - name: exe · zip을 exe-krusty 브랜치에 저장
+        shell: bash
+        run: |
+          mkdir -p out && cp dist/*.exe out/ && cp dist/*.zip out/
+          cd out && ls -la
+          for f in *.exe *.zip; do [ -f "$f" ] || continue; split -b 45m -d "$f" "$f.part"; rm "$f"; done
+          git init -q -b exe-krusty
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "krusty 빌드 ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" exe-krusty
+
+  mac:
+    runs-on: macos-latest
+    env:
+      PRODUCT: 집게리아 바탕화면
+      APPID: com.bitnalhee.krustydesk
+      ASCII: KrustyDesk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: cur
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 맥용으로 준비
+        run: |
+          cp -R cur/krusty app
+          sed -i '' "s/const BUILD = \"[^\"]*\"/const BUILD = \"mac-krusty-${GITHUB_SHA::7}\"/" app/main.js
+          grep -n "const BUILD" app/main.js
+          node cur/mac/patch.js app "$PRODUCT" "$APPID" "$ASCII"
+          cp cur/mac/e2e_mac.js app/
+      - run: npm install
+        working-directory: app
+      - run: npm run build:mac
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: 앱 이름을 한글로 · dmg로 묶기
+        working-directory: app
+        run: |
+          set -e
+          cd dist/mac-universal
+          mv "$ASCII.app" "$PRODUCT.app"
+          codesign --verify --deep --strict "$PRODUCT.app" && echo "서명 확인"
+          cd ../..
+          VER=$(node -p "require('./package.json').version")
+          mkdir -p dmgsrc ../out
+          cp -R "dist/mac-universal/$PRODUCT.app" dmgsrc/
+          ln -s /Applications dmgsrc/Applications
+          sed "s/{NAME}/$PRODUCT/g" "../cur/mac/처음 여는 방법.txt" > "dmgsrc/처음 여는 방법.txt"
+          hdiutil create -volname "$PRODUCT" -srcfolder dmgsrc -ov -format ULMO "../out/$PRODUCT-맥-${VER}.dmg"
+          ls -la ../out
+      - name: 실제 맥에서 띄워 점검
+        working-directory: app
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          npm i --no-save playwright-core@1.49.1
+          node e2e_mac.js . ../out/test || true
+          cat ../out/test/log.txt || true
+      - name: dmg를 mac-krusty 브랜치에 저장
+        run: |
+          cd out && ls -la
+          for f in *.dmg; do split -b 45m "$f" "$f.part"; rm "$f"; done
+          git init -q -b mac-krusty
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "집게리아 바탕화면 맥 빌드 ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" mac-krusty
